@@ -1,0 +1,30 @@
+micronaut:
+  application:
+    name: operacao-service
+  server:
+    port: ${PORT:8084}
+
+datasources:
+  default:
+    url: ${DB_URL:`jdbc:mysql://localhost:3306/iloca_operacao`}
+    username: ${DB_USER:iloca}
+    password: ${DB_PASSWORD:iloca}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    db-type: mysql
+    dialect: MYSQL
+
+jpa:
+  default:
+    properties:
+      hibernate:
+        hbm2ddl:
+          auto: update   # TODO: trocar por Flyway/Liquibase antes de produção
+
+kafka:
+  bootstrap:
+    servers: ${KAFKA_BOOTSTRAP_SERVERS:`localhost:9092`}
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false

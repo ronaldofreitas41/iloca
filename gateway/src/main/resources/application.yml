@@ -1,0 +1,42 @@
+micronaut:
+  application:
+    name: gateway
+  server:
+    port: ${PORT:8080}
+    cors:
+      enabled: true
+      configurations:
+        web:
+          allowed-origins:
+            - ${FRONT_ORIGIN:`http://localhost:3000`}
+  security:
+    authentication: bearer
+    token:
+      jwt:
+        signatures:
+          jwks:
+            keycloak:
+              url: ${JWKS_URL:`http://localhost:8180/realms/iloca/protocol/openid-connect/certs`}
+    intercept-url-map:
+      - pattern: /health/**
+        access: [isAnonymous()]
+      - pattern: /api/**
+        access: [isAuthenticated()]
+
+# Roteamento: /api/{chave}/** -> URL do serviço
+iloca:
+  gateway:
+    routes:
+      iam: ${IAM_URL:`http://localhost:8081`}
+      cadastros: ${CADASTROS_URL:`http://localhost:8082`}
+      comercial: ${COMERCIAL_URL:`http://localhost:8083`}
+      operacao: ${OPERACAO_URL:`http://localhost:8084`}
+      financeiro: ${FINANCEIRO_URL:`http://localhost:8085`}
+      alertas: ${ALERTAS_URL:`http://localhost:8086`}
+      documentos: ${DOCUMENTOS_URL:`http://localhost:8087`}
+      auditoria: ${AUDITORIA_URL:`http://localhost:8088`}
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false
