@@ -1,0 +1,60 @@
+package br.com.iloca.cadastros.common.equipamento;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.micronaut.serde.annotation.Serdeable;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Serdeable
+public record EquipamentoResponseDTO(
+        @JsonProperty("id") Long id,
+        @JsonProperty("empresa_emitente_id") Long empresaEmitenteId,
+        @JsonProperty("modalidade_financiamento") String modalidadeFinanciamento,
+        @JsonProperty("inmetro_venc") LocalDate inmetroVenc,
+        @JsonProperty("outros_nome") String outrosNome,
+        @JsonProperty("outros_venc") LocalDate outrosVenc,
+        @JsonProperty("financiamento_gerado") Boolean financiamentoGerado,
+        @JsonProperty("placa") String placa,
+        @JsonProperty("serie") String serie,
+        @JsonProperty("frota") String frota,
+        @JsonProperty("tipo") String tipo,
+        @JsonProperty("marca") String marca,
+        @JsonProperty("modelo") String modelo,
+        @JsonProperty("ano") String ano,
+        @JsonProperty("renavam") String renavam,
+        @JsonProperty("chassi") String chassi,
+        @JsonProperty("km_atual") BigDecimal kmAtual,
+        @JsonProperty("horimetro") BigDecimal horimetro,
+        @JsonProperty("status") String status,
+        @JsonProperty("observacoes") String observacoes,
+        @JsonProperty("criado_em") LocalDateTime criadoEm,
+        @JsonProperty("atualizado_em") LocalDateTime atualizadoEm,
+        @JsonProperty("crv") String crv,
+        @JsonProperty("estado") String estado,
+        @JsonProperty("dt_km_atual") LocalDateTime dtKmAtual,
+        @JsonProperty("prorietario") String prorietario,
+        @JsonProperty("crlv") String crlv,
+        @JsonProperty("valor_aquisi__o") BigDecimal valorAquisi_O,
+        @JsonProperty("data_aquisicao") LocalDateTime dataAquisicao,
+        @JsonProperty("situacao_financeira") String situacaoFinanceira,
+        @JsonProperty("quantidade_parcelas") String quantidadeParcelas,
+        @JsonProperty("tipo_parcela") String tipoParcela,
+        @JsonProperty("valor_parcela") BigDecimal valorParcela,
+        @JsonProperty("parcelas_pagas") String parcelasPagas,
+        @JsonProperty("data_primeira_parcela") LocalDateTime dataPrimeiraParcela,
+        @JsonProperty("banco_financiamento") String bancoFinanciamento,
+        @JsonProperty("data_levantamento") LocalDateTime dataLevantamento,
+        @JsonProperty("valor_quitacao_atual") BigDecimal valorQuitacaoAtual,
+        @JsonProperty("valor_atualizado") BigDecimal valorAtualizado,
+        @JsonProperty("desvalorizacao_anual") String desvalorizacaoAnual,
+        @JsonProperty("possui_implemento") Integer possuiImplemento,
+        @JsonProperty("tipo_implemento") String tipoImplemento,
+        @JsonProperty("marca_implemento") String marcaImplemento,
+        @JsonProperty("modelo_implemento") String modeloImplemento,
+        @JsonProperty("valor_implemento") BigDecimal valorImplemento,
+        @JsonProperty("data_compra_implemento") LocalDateTime dataCompraImplemento,
+        @JsonProperty("obs_implemento") String obsImplemento,
+        @JsonProperty("vencimento_licenca_antt") LocalDateTime vencimentoLicencaAntt,
+        @JsonProperty("cronotacografo_venc") LocalDateTime cronotacografoVenc,
+        @JsonProperty("seguro_id") String seguroId) {}

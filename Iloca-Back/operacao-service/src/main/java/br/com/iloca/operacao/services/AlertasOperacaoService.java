@@ -1,0 +1,107 @@
+package br.com.iloca.operacao.services;
+
+import br.com.iloca.shared.report.ConsultaJdbc;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.util.Hoje;
+import br.com.iloca.shared.util.Json;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.micronaut.serde.annotation.Serdeable;
+import jakarta.inject.Singleton;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Fatia do painel Gestão à vista que pertence à operação: seguros a vencer e revisões vencidas. */
+@Singleton
+public class AlertasOperacaoService {
+
+    private static final int DIAS_SEGURO = 15;
+
+    @Serdeable
+    public record Seguro(
+            @JsonProperty("id") String id,
+            @JsonProperty("seguradora") String seguradora,
+            @JsonProperty("numero_apolice") String numeroApolice,
+            @JsonProperty("data_fim") LocalDate dataFim,
+            @JsonProperty("diasParaVencer") Long diasParaVencer,
+            @JsonProperty("placas") List<String> placas) {}
+
+    /** equipamentoId é resolvido para placa/descrição pelo alertas-service (o equipamento pertence ao cadastros). */
+    @Serdeable
+    public record Revisao(
+            @JsonProperty("id") String id,
+            @JsonProperty("equipamentoId") String equipamentoId,
+            @JsonProperty("tipo") String tipo,
+            @JsonProperty("faltaKm") Double faltaKm,
+            @JsonProperty("faltaHr") Double faltaHr) {}
+
+    private final ConsultaJdbc jdbc;
+    private final Json json;
+
+    public AlertasOperacaoService(ConsultaJdbc jdbc, Json json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    /** Apólices vencidas ou que vencem em até 15 dias (exceto canceladas). */
+    public List<Seguro> seguros(Sessao s) {
+        Long tenant = s.exigir("seguro", Acao.VER);
+        LocalDate hoje = Hoje.data();
+        List<Seguro> saida = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.linhas("""
+                SELECT id, seguradora, numero_apolice, data_fim, placas FROM seguros
+                WHERE empresa_id = ? AND data_fim IS NOT NULL AND data_fim <= ? AND (status IS NULL OR status <> 'Cancelado')
+                ORDER BY data_fim""", tenant, hoje.plusDays(DIAS_SEGURO))) {
+            LocalDate fim = LocalDate.parse(String.valueOf(r.get("data_fim")));
+            saida.add(new Seguro(String.valueOf(r.get("id")), (String) r.get("seguradora"), (String) r.get("numero_apolice"), fim,
+                    ChronoUnit.DAYS.between(hoje, fim), placas(r.get("placas"))));
+        }
+        return saida;
+    }
+
+    /** Revisões em que a quilometragem ou as horas atuais já passaram da próxima revisão (ou marcadas como vencidas). */
+    public List<Revisao> revisoes(Sessao s) {
+        Long tenant = s.exigir("acomp_revisao", Acao.VER);
+        List<Revisao> saida = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.linhas("""
+                SELECT id, equipamento_id, tipo, km_proxima, horas_proxima, status, observacoes FROM revisoes
+                WHERE empresa_id = ? ORDER BY id DESC""", tenant)) {
+            Object obs = r.get("observacoes") == null ? null : json.paraObjeto(String.valueOf(r.get("observacoes")));
+            Double kmAtual = null;
+            Double hrAtual = null;
+            if (obs instanceof Map<?, ?> m) {
+                kmAtual = numero(m.get("kmAtual"));
+                hrAtual = numero(m.get("hrAtual"));
+            }
+            Double faltaKm = r.get("km_proxima") instanceof Number kp && kmAtual != null && kmAtual > 0 ? kp.doubleValue() - kmAtual : null;
+            Double faltaHr = r.get("horas_proxima") instanceof Number hp && hrAtual != null && hrAtual > 0 ? hp.doubleValue() - hrAtual : null;
+            boolean vencida = (faltaKm != null && faltaKm <= 0) || (faltaHr != null && faltaHr <= 0) || "vencida".equals(r.get("status"));
+            if (!vencida) continue;
+            saida.add(new Revisao(String.valueOf(r.get("id")), r.get("equipamento_id") == null ? null : String.valueOf(r.get("equipamento_id")),
+                    (String) r.get("tipo"), faltaKm, faltaHr));
+        }
+        return saida;
+    }
+
+    private static Double numero(Object v) {
+        if (v == null) return null;
+        try {
+            double d = v instanceof Number n ? n.doubleValue() : Double.parseDouble(String.valueOf(v));
+            return Double.isFinite(d) ? d : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private List<String> placas(Object bruto) {
+        Object lista = bruto == null ? null : json.paraObjeto(String.valueOf(bruto));
+        if (!(lista instanceof List<?> itens)) return List.of();
+        List<String> saida = new ArrayList<>();
+        for (Object o : itens) saida.add(String.valueOf(o));
+        return saida;
+    }
+}

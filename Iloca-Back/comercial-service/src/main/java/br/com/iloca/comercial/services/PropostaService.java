@@ -1,0 +1,143 @@
+package br.com.iloca.comercial.services;
+
+import br.com.iloca.comercial.common.proposta.Proposta;
+import br.com.iloca.comercial.common.proposta.PropostaRequestDTO;
+import br.com.iloca.comercial.common.proposta.PropostaResponseDTO;
+import br.com.iloca.comercial.repositories.PropostaRepository;
+import br.com.iloca.shared.crud.CrudService;
+import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.util.Conv;
+import jakarta.inject.Singleton;
+import br.com.iloca.shared.util.Json;
+import br.com.iloca.shared.util.Ids;
+
+@Singleton
+public class PropostaService extends CrudService<Proposta, String, PropostaRequestDTO, PropostaResponseDTO> {
+
+    private final Json json;
+
+    public PropostaService(PropostaRepository repository, Auditor auditor, Json json) {
+        super(repository, auditor, "propostas");
+        this.json = json;
+    }
+
+    @Override
+    protected Proposta nova() {
+        return new Proposta();
+    }
+
+    @Override
+    protected void aplicar(Proposta entidade, PropostaRequestDTO r) {
+        if (r.empresaEmitenteId() != null) entidade.setEmpresaEmitenteId(r.empresaEmitenteId());
+        if (r.data() != null) entidade.setData(Conv.data(r.data(), "data"));
+        if (r.validade() != null) entidade.setValidade(Conv.data(r.validade(), "validade"));
+        if (r.contratante() != null) entidade.setContratante(r.contratante());
+        if (r.obra() != null) entidade.setObra(r.obra());
+        if (r.veiculo() != null) entidade.setVeiculo(r.veiculo());
+        if (r.modelo() != null) entidade.setModelo(r.modelo());
+        if (r.ano() != null) entidade.setAno(r.ano());
+        if (r.qtd() != null) entidade.setQtd(Conv.inteiro(r.qtd(), "qtd"));
+        if (r.cobrancaModo() != null) entidade.setCobrancaModo(r.cobrancaModo());
+        if (r.turnoFechado() != null) entidade.setTurnoFechado(Conv.inteiro(r.turnoFechado(), "turnoFechado"));
+        if (r.valorFechado() != null) entidade.setValorFechado(Conv.decimal(r.valorFechado(), "valorFechado"));
+        if (r.km() != null) entidade.setKm(r.km());
+        if (r.horimetro() != null) entidade.setHorimetro(r.horimetro());
+        if (r.mostrarKmHr() != null) entidade.setMostrarKmHr(Conv.bool(r.mostrarKmHr()));
+        if (r.linhas() != null) entidade.setLinhas(json.paraTexto(r.linhas()));
+        if (r.franquia() != null) entidade.setFranquia(r.franquia());
+        if (r.obs() != null) entidade.setObs(r.obs());
+        if (r.mobilTipo() != null) entidade.setMobilTipo(r.mobilTipo());
+        if (r.mobilValor() != null) entidade.setMobilValor(Conv.decimal(r.mobilValor(), "mobilValor"));
+        if (r.duracao() != null) entidade.setDuracao(r.duracao());
+        if (r.tempoLocacao() != null) entidade.setTempoLocacao(Conv.inteiro(r.tempoLocacao(), "tempoLocacao"));
+        if (r.multaTipo() != null) entidade.setMultaTipo(r.multaTipo());
+        if (r.fidelidade() != null) entidade.setFidelidade(Conv.inteiro(r.fidelidade(), "fidelidade"));
+        if (r.multaPct() != null) entidade.setMultaPct(Conv.decimal(r.multaPct(), "multaPct"));
+        if (r.resp() != null) entidade.setResp(r.resp());
+        if (r.seguro() != null) entidade.setSeguro(r.seguro());
+        if (r.ciclo() != null) entidade.setCiclo(r.ciclo());
+        if (r.pagamento() != null) entidade.setPagamento(r.pagamento());
+        if (r.criadoEm() != null) entidade.setCriadoEm(Conv.dataHora(r.criadoEm(), "criadoEm"));
+        if (r.criadoPor() != null) entidade.setCriadoPor(r.criadoPor());
+        if (r.numero() != null) entidade.setNumero(r.numero());
+        if (r.email() != null) entidade.setEmail(r.email());
+        if (r.fotos() != null) entidade.setFotos(json.paraTexto(r.fotos()));
+        if (r.aprovada() != null) entidade.setAprovada(Conv.bool(r.aprovada()));
+        if (r.ctAssinado() != null) entidade.setCtAssinado(Conv.bool(r.ctAssinado()));
+        if (r.equipsExtra() != null) entidade.setEquipsExtra(json.paraTexto(r.equipsExtra()));
+        if (r.temSeguro() != null) entidade.setTemSeguro(r.temSeguro());
+        if (r.manutTipo() != null) entidade.setManutTipo(r.manutTipo());
+        if (r.incluirTurnos() != null) entidade.setIncluirTurnos(Conv.bool(r.incluirTurnos()));
+        if (r.emitente() != null) entidade.setEmitente(r.emitente());
+        if (r.frasesExcluidas() != null) entidade.setFrasesExcluidas(json.paraTexto(r.frasesExcluidas()));
+        if (r.frasesPersonalizadas() != null) entidade.setFrasesPersonalizadas(json.paraTexto(r.frasesPersonalizadas()));
+        if (r.clausula() != null) entidade.setClausula(r.clausula());
+    }
+
+    @Override
+    protected PropostaResponseDTO responder(Proposta entidade) {
+        return new PropostaResponseDTO(entidade.getId(),
+                entidade.getEmpresaEmitenteId(),
+                entidade.getData(),
+                entidade.getValidade(),
+                entidade.getContratante(),
+                entidade.getObra(),
+                entidade.getVeiculo(),
+                entidade.getModelo(),
+                entidade.getAno(),
+                entidade.getQtd(),
+                entidade.getCobrancaModo(),
+                entidade.getTurnoFechado(),
+                entidade.getValorFechado(),
+                entidade.getKm(),
+                entidade.getHorimetro(),
+                entidade.getMostrarKmHr(),
+                json.paraObjeto(entidade.getLinhas()),
+                entidade.getFranquia(),
+                entidade.getObs(),
+                entidade.getMobilTipo(),
+                entidade.getMobilValor(),
+                entidade.getDuracao(),
+                entidade.getTempoLocacao(),
+                entidade.getMultaTipo(),
+                entidade.getFidelidade(),
+                entidade.getMultaPct(),
+                entidade.getResp(),
+                entidade.getSeguro(),
+                entidade.getCiclo(),
+                entidade.getPagamento(),
+                entidade.getCriadoEm(),
+                entidade.getCriadoPor(),
+                entidade.getNumero(),
+                entidade.getEmail(),
+                json.paraObjeto(entidade.getFotos()),
+                entidade.getAprovada(),
+                entidade.getCtAssinado(),
+                json.paraObjeto(entidade.getEquipsExtra()),
+                entidade.getTemSeguro(),
+                entidade.getManutTipo(),
+                entidade.getIncluirTurnos(),
+                entidade.getEmitente(),
+                json.paraObjeto(entidade.getFrasesExcluidas()),
+                json.paraObjeto(entidade.getFrasesPersonalizadas()),
+                entidade.getClausula());
+    }
+
+    @Override
+    protected String idDe(Proposta entidade) {
+        return entidade.getId();
+    }
+
+    @Override
+    protected String resumo(Proposta entidade) {
+        return "Proposta " + entidade.getId() + " - " + entidade.getNumero();
+    }
+
+    @Override
+    protected void antesDeCriar(Proposta entidade, PropostaRequestDTO r, Sessao sessao) {
+        entidade.setId(Ids.novo());
+
+    }
+}

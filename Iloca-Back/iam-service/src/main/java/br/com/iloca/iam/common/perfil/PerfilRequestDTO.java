@@ -1,0 +1,12 @@
+package br.com.iloca.iam.common.perfil;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.micronaut.serde.annotation.Serdeable;
+
+import java.util.List;
+
+@Serdeable
+public record PerfilRequestDTO(
+        @JsonProperty("nome") String nome,
+        @JsonProperty("descricao") String descricao,
+        @JsonProperty("permissoes") List<String> permissoes) {}

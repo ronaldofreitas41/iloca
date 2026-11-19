@@ -1,0 +1,271 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Building2, Edit, KeyRound, Menu, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
+import { Sidebar } from "@/components/layout/sidebar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { chamarApi, mensagemErro } from "@/lib/api-client";
+import { deleteRegistro } from "@/lib/utils";
+import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+
+/**
+ * Empresas = clientes do sistema (tenants). Tela exclusiva do SUPER_ADMIN:
+ * cadastra a empresa e cria o primeiro ADMIN dela; o ADMIN cuida do resto (usuários, permissões).
+ */
+type Empresa = {
+  id: number;
+  nome: string;
+  razao_social?: string | null;
+  cnpj?: string | null;
+  telefone?: string | null;
+  email?: string | null;
+  cidade?: string | null;
+  estado?: string | null;
+  ativo?: boolean | null;
+};
+
+type EmpresaForm = {
+  nome: string;
+  razao_social: string;
+  cnpj: string;
+  telefone: string;
+  email: string;
+  cidade: string;
+  estado: string;
+  ativo: boolean;
+};
+
+type AdminForm = { nome: string; login: string; senha: string };
+
+const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true };
+const adminVazio: AdminForm = { nome: "", login: "", senha: "" };
+
+export function Empresas() {
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [busca, setBusca] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editando, setEditando] = useState<Empresa | null>(null);
+  const [form, setForm] = useState<EmpresaForm>(empresaVazia);
+  const [admin, setAdmin] = useState<AdminForm>(adminVazio);
+  const [criarAdmin, setCriarAdmin] = useState(true);
+  const [adminDe, setAdminDe] = useState<Empresa | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  async function carregar() {
+    try {
+      const resposta = await fetch("/api/empresas", { credentials: "include" });
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados?.error || "Não foi possível carregar as empresas.");
+      setEmpresas(Array.isArray(dados) ? dados : dados.data ?? []);
+    } catch (erro) {
+      alert(mensagemErro(erro));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  useEffect(() => {
+    carregar();
+  }, []);
+
+  const filtradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return empresas;
+    return empresas.filter((e) => [e.nome, e.razao_social, e.cnpj, e.cidade, e.email].some((v) => String(v ?? "").toLowerCase().includes(termo)));
+  }, [empresas, busca]);
+
+  const { sortedItems: ordenadas, sortKey, sortDirection, toggleSort } = useSortableData(filtradas);
+
+  function nova() {
+    setEditando(null);
+    setForm(empresaVazia);
+    setAdmin(adminVazio);
+    setCriarAdmin(true);
+    setDialogOpen(true);
+  }
+
+  function editar(empresa: Empresa) {
+    setEditando(empresa);
+    setForm({
+      nome: empresa.nome ?? "",
+      razao_social: empresa.razao_social ?? "",
+      cnpj: empresa.cnpj ?? "",
+      telefone: empresa.telefone ?? "",
+      email: empresa.email ?? "",
+      cidade: empresa.cidade ?? "",
+      estado: empresa.estado ?? "",
+      ativo: empresa.ativo !== false,
+    });
+    setDialogOpen(true);
+  }
+
+  async function salvar() {
+    if (salvando) return;
+    if (!form.nome.trim()) return alert("Informe o nome da empresa.");
+    if (!editando && criarAdmin) {
+      if (!admin.nome.trim() || !admin.login.trim()) return alert("Informe o nome e o login do administrador.");
+      if (admin.senha.length < 8) return alert("A senha do administrador deve ter ao menos 8 caracteres, com letras e números.");
+    }
+    setSalvando(true);
+    try {
+      if (editando) {
+        await chamarApi(`/api/empresas/${editando.id}`, "PUT", form);
+      } else {
+        const criada = await chamarApi<Empresa>("/api/empresas", "POST", { ...form, cnpj: form.cnpj.trim() || null });
+        if (criarAdmin) {
+          try {
+            await chamarApi(`/api/empresas/${criada.id}/admin`, "POST", admin);
+          } catch (erro) {
+            alert(`Empresa criada, mas o administrador não foi criado: ${mensagemErro(erro)}`);
+          }
+        }
+      }
+      setDialogOpen(false);
+      await carregar();
+    } catch (erro) {
+      alert(mensagemErro(erro));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function criarPrimeiroAdmin() {
+    if (!adminDe || salvando) return;
+    if (!admin.nome.trim() || !admin.login.trim()) return alert("Informe o nome e o login do administrador.");
+    if (admin.senha.length < 8) return alert("A senha deve ter ao menos 8 caracteres, com letras e números.");
+    setSalvando(true);
+    try {
+      await chamarApi(`/api/empresas/${adminDe.id}/admin`, "POST", admin);
+      alert(`Administrador "${admin.login}" criado para ${adminDe.nome}.`);
+      setAdminDe(null);
+    } catch (erro) {
+      alert(mensagemErro(erro));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function alternarAtivo(empresa: Empresa) {
+    try {
+      await chamarApi(`/api/empresas/${empresa.id}`, "PUT", { ativo: empresa.ativo === false });
+      await carregar();
+    } catch (erro) {
+      alert(mensagemErro(erro));
+    }
+  }
+
+  async function excluir(empresa: Empresa) {
+    try {
+      if (!(await deleteRegistro(`/api/empresas/${empresa.id}`))) return;
+      await carregar();
+    } catch (erro) {
+      alert(mensagemErro(erro));
+    }
+  }
+
+  const alterar = <K extends keyof EmpresaForm>(campo: K, valor: EmpresaForm[K]) => setForm((atual) => ({ ...atual, [campo]: valor }));
+  const alterarAdmin = (campo: keyof AdminForm, valor: string) => setAdmin((atual) => ({ ...atual, [campo]: valor }));
+
+  const camposAdmin = (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <div className="space-y-2"><Label>Nome do administrador</Label><Input value={admin.nome} onChange={(e) => alterarAdmin("nome", e.target.value)} /></div>
+      <div className="space-y-2"><Label>Login</Label><Input value={admin.login} autoComplete="off" onChange={(e) => alterarAdmin("login", e.target.value)} /></div>
+      <div className="space-y-2"><Label>Senha inicial</Label><Input type="password" value={admin.senha} autoComplete="new-password" onChange={(e) => alterarAdmin("senha", e.target.value)} /></div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="fixed inset-y-0 left-0 z-40 hidden md:flex"><Sidebar collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} /></div>
+      {menuOpen && <div className="fixed inset-0 z-50 flex md:hidden"><div className="absolute inset-0 bg-black/40" onClick={() => setMenuOpen(false)} /><div className="relative z-10 flex h-full"><Sidebar onClose={() => setMenuOpen(false)} /><button type="button" onClick={() => setMenuOpen(false)} aria-label="Fechar menu" className="absolute left-[calc(100%+12px)] top-4 rounded-lg bg-card p-2"><X className="h-5 w-5" /></button></div></div>}
+      <div className={`min-h-screen transition-[padding-left] duration-300 ${sidebarCollapsed ? "md:pl-18" : "md:pl-65"}`}>
+        <header className="sticky top-0 z-30 flex min-h-20 items-center justify-between gap-4 border-b border-border bg-background/95 px-4 py-4 backdrop-blur sm:px-6 lg:px-9">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Abrir menu" className="rounded-xl border border-border bg-card p-2 md:hidden"><Menu className="h-4 w-4" /></button>
+            <h1 className="text-lg font-bold sm:text-2xl">Empresas</h1>
+          </div>
+          <Button onClick={nova}><Plus className="mr-2 h-4 w-4" />Nova empresa</Button>
+        </header>
+        <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
+          <div className="rounded-xl border border-blue-300 bg-blue-50/60 p-4 text-sm dark:bg-blue-950/20">
+            <p className="font-semibold text-blue-800 dark:text-blue-300">Como funciona</p>
+            <p className="mt-1 text-muted-foreground">Cada empresa tem os próprios usuários e dados, totalmente isolados das demais. Cadastre a empresa e crie o administrador dela: ele cria os demais usuários e define as permissões. Empresa inativa não consegue entrar no sistema.</p>
+          </div>
+          <Card><CardContent className="pt-6"><div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" placeholder="Buscar por nome, CNPJ, cidade ou e-mail..." value={busca} onChange={(e) => setBusca(e.target.value)} /></div></CardContent></Card>
+          <Card>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Building2 className="h-5 w-5 text-primary" />Empresas cadastradas ({filtradas.length})</CardTitle></CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <SortableTableHead<Empresa> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.nome} />
+                      <SortableTableHead<Empresa> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cnpj} />
+                      <SortableTableHead<Empresa> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => `${e.cidade || ""} ${e.estado || ""}`} />
+                      <SortableTableHead<Empresa> label="E-mail" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.email} />
+                      <TableHead>Ativa</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {ordenadas.map((empresa) => (
+                      <TableRow key={empresa.id}>
+                        <TableCell className="font-medium">{empresa.nome}{empresa.razao_social ? <span className="block text-xs font-normal text-muted-foreground">{empresa.razao_social}</span> : null}</TableCell>
+                        <TableCell>{empresa.cnpj || "-"}</TableCell>
+                        <TableCell>{[empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-"}</TableCell>
+                        <TableCell>{empresa.email || "-"}</TableCell>
+                        <TableCell><Switch checked={empresa.ativo !== false} onCheckedChange={() => alternarAtivo(empresa)} aria-label="Empresa ativa" /></TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="icon" title="Criar administrador" aria-label="Criar administrador" onClick={() => { setAdmin(adminVazio); setAdminDe(empresa); }}><UserPlus className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" aria-label="Editar empresa" onClick={() => editar(empresa)}><Edit className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" aria-label="Excluir empresa" onClick={() => excluir(empresa)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                {!carregando && filtradas.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma empresa cadastrada.</p>}
+              </div>
+            </CardContent>
+          </Card>
+        </main>
+      </div>
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader><DialogTitle>{editando ? "Editar empresa" : "Nova empresa"}</DialogTitle><DialogDescription>Dados cadastrais da empresa cliente.</DialogDescription></DialogHeader>
+          <div className="grid gap-4 py-2 sm:grid-cols-2">
+            {([["nome", "Nome fantasia"], ["razao_social", "Razão social"], ["cnpj", "CNPJ"], ["telefone", "Telefone"], ["email", "E-mail"], ["cidade", "Cidade"], ["estado", "UF"]] as [keyof EmpresaForm, string][]).map(([campo, label]) => (
+              <div key={campo} className="space-y-2"><Label>{label}</Label><Input value={String(form[campo] ?? "")} onChange={(e) => alterar(campo, e.target.value as never)} /></div>
+            ))}
+            <div className="flex items-center gap-3 sm:col-span-2"><Switch checked={form.ativo} onCheckedChange={(v) => alterar("ativo", v)} /><Label>Empresa ativa</Label></div>
+          </div>
+          {!editando && (
+            <div className="space-y-3 rounded-xl border border-border p-4">
+              <div className="flex items-center gap-3"><Switch checked={criarAdmin} onCheckedChange={setCriarAdmin} /><Label className="flex items-center gap-2"><KeyRound className="h-4 w-4" />Criar o administrador da empresa agora</Label></div>
+              {criarAdmin && camposAdmin}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 border-t border-border pt-4"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button></div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={adminDe !== null} onOpenChange={(aberto) => !aberto && setAdminDe(null)}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader><DialogTitle>Criar administrador</DialogTitle><DialogDescription>{adminDe?.nome} — o administrador cria os demais usuários e define as permissões. Só é possível criar o primeiro administrador de cada empresa.</DialogDescription></DialogHeader>
+          {camposAdmin}
+          <div className="flex justify-end gap-2 border-t border-border pt-4"><Button variant="outline" onClick={() => setAdminDe(null)}>Cancelar</Button><Button onClick={criarPrimeiroAdmin} disabled={salvando}>{salvando ? "Criando..." : "Criar administrador"}</Button></div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

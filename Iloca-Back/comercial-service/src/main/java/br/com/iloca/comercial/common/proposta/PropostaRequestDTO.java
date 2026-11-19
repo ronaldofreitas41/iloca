@@ -1,0 +1,52 @@
+package br.com.iloca.comercial.common.proposta;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import io.micronaut.serde.annotation.Serdeable;
+
+/** Corpo de criação/edição. Campos ausentes não alteram o registro; empresa_id nunca é aceito do cliente. */
+@Serdeable
+public record PropostaRequestDTO(
+        @JsonProperty("empresaId") String empresaEmitenteId,
+        @JsonProperty("data") Object data,
+        @JsonProperty("validade") Object validade,
+        @JsonProperty("contratante") String contratante,
+        @JsonProperty("obra") String obra,
+        @JsonProperty("veiculo") String veiculo,
+        @JsonProperty("modelo") String modelo,
+        @JsonProperty("ano") String ano,
+        @JsonProperty("qtd") Object qtd,
+        @JsonProperty("cobrancaModo") String cobrancaModo,
+        @JsonProperty("turnoFechado") Object turnoFechado,
+        @JsonProperty("valorFechado") Object valorFechado,
+        @JsonProperty("km") String km,
+        @JsonProperty("horimetro") String horimetro,
+        @JsonProperty("mostrarKmHr") Object mostrarKmHr,
+        @JsonProperty("linhas") Object linhas,
+        @JsonProperty("franquia") String franquia,
+        @JsonProperty("obs") String obs,
+        @JsonProperty("mobilTipo") String mobilTipo,
+        @JsonProperty("mobilValor") Object mobilValor,
+        @JsonProperty("duracao") String duracao,
+        @JsonProperty("tempoLocacao") Object tempoLocacao,
+        @JsonProperty("multaTipo") String multaTipo,
+        @JsonProperty("fidelidade") Object fidelidade,
+        @JsonProperty("multaPct") Object multaPct,
+        @JsonProperty("resp") String resp,
+        @JsonProperty("seguro") String seguro,
+        @JsonProperty("ciclo") String ciclo,
+        @JsonProperty("pagamento") String pagamento,
+        @JsonProperty("criadoEm") Object criadoEm,
+        @JsonProperty("criadoPor") String criadoPor,
+        @JsonProperty("numero") String numero,
+        @JsonProperty("email") String email,
+        @JsonProperty("fotos") Object fotos,
+        @JsonProperty("aprovada") Object aprovada,
+        @JsonProperty("ctAssinado") Object ctAssinado,
+        @JsonProperty("equipsExtra") Object equipsExtra,
+        @JsonProperty("temSeguro") String temSeguro,
+        @JsonProperty("manutTipo") String manutTipo,
+        @JsonProperty("incluirTurnos") Object incluirTurnos,
+        @JsonProperty("emitente") String emitente,
+        @JsonProperty("frasesExcluidas") Object frasesExcluidas,
+        @JsonProperty("frasesPersonalizadas") Object frasesPersonalizadas,
+        @JsonProperty("clausula") String clausula) {}

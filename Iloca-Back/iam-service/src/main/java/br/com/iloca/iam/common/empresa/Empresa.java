@@ -1,0 +1,77 @@
+package br.com.iloca.iam.common.empresa;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+
+/** Empresa = tenant. Só o SUPER_ADMIN cadastra e gerencia. */
+@Entity
+@Table(name = "empresas")
+@Getter
+@Setter
+@NoArgsConstructor
+public class Empresa {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "nome", nullable = false, length = 150)
+    private String nome;
+
+    @Column(name = "razao_social", length = 200)
+    private String razaoSocial;
+
+    @Column(name = "cpf", length = 20)
+    private String cpf;
+
+    @Column(name = "cnpj", length = 20)
+    private String cnpj;
+
+    @Column(name = "inscricao_estadual", length = 30)
+    private String inscricaoEstadual;
+
+    @Column(name = "telefone", length = 30)
+    private String telefone;
+
+    @Column(name = "email", length = 150)
+    private String email;
+
+    @Column(name = "endereco", length = 255)
+    private String endereco;
+
+    @Column(name = "cidade", length = 100)
+    private String cidade;
+
+    @Column(name = "estado", length = 2)
+    private String estado;
+
+    @Column(name = "cep", length = 10)
+    private String cep;
+
+    @Column(name = "ativo", nullable = false)
+    private Boolean ativo = true;
+
+    @Column(name = "logo", columnDefinition = "text")
+    private String logo;
+
+    @Column(name = "cor_primaria", length = 9)
+    private String corPrimaria;
+
+    @Column(name = "cor_secundaria", length = 9)
+    private String corSecundaria;
+
+    @Column(name = "criado_em", nullable = false)
+    private LocalDateTime criadoEm = LocalDateTime.now();
+
+    @Column(name = "atualizado_em", nullable = false)
+    private LocalDateTime atualizadoEm = LocalDateTime.now();
+
+    @PreUpdate
+    void tocar() {
+        this.atualizadoEm = LocalDateTime.now();
+    }
+}

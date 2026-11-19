@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif"><defs><marker id="a334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#334155"/></marker><marker id="s334155" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#334155"/></marker><marker id="aea580c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ea580c"/></marker><marker id="sea580c" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#ea580c"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="640" y="32" font-size="22" font-weight="700" text-anchor="middle" fill="#0f172a">Ciclo de uma requisição e isolamento por empresa</text>
+<text x="640" y="54" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">Exemplo: POST /api/clientes — a empresa é sempre a do JWT, nunca a do corpo da requisição</text>
+<rect x="20" y="74" width="120" height="40" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text x="80" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#1e293b">Front-end</text>
+<line x1="80" y1="114" x2="80" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="202" y="74" width="120" height="40" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="262" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#4c1d95">Gateway</text>
+<line x1="262" y1="114" x2="262" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="392" y="74" width="120" height="40" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="452" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#1e3a8a">Controller</text>
+<line x1="452" y1="114" x2="452" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="590" y="74" width="120" height="40" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="650" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#1e3a8a">Service</text>
+<line x1="650" y1="114" x2="650" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="790" y="74" width="120" height="40" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="850" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#1e3a8a">Repository</text>
+<line x1="850" y1="114" x2="850" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="970" y="74" width="120" height="40" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1030" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#14532d">PostgreSQL</text>
+<line x1="1030" y1="114" x2="1030" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<rect x="1130" y="74" width="120" height="40" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+<text x="1190" y="96" font-size="13" font-weight="700" text-anchor="middle" fill="#7c2d12">Kafka</text>
+<line x1="1190" y1="114" x2="1190" y2="720" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 5"/>
+<path d="M80 160 L262 160" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<rect x="24.319999999999993" y="141" width="293.36" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="171" y="154" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">POST /api/clientes · Authorization: Bearer JWT</text>
+<rect x="39.55000000000001" y="192" width="444.9" height="34" rx="8" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
+<text x="262" y="214" font-size="11" font-weight="600" text-anchor="middle" fill="#1e293b">valida assinatura e expiração do JWT · escolhe o serviço pelo recurso</text>
+<path d="M262 268 L452 268" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<rect x="234.95999999999998" y="249" width="244.08" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="357" y="262" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">POST /clientes (repassa o mesmo token)</text>
+<rect x="244.8" y="300" width="414.4" height="34" rx="8" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
+<text x="452" y="322" font-size="11" font-weight="600" text-anchor="middle" fill="#1e293b">revalida o JWT · Sessao.de(auth) → empresaId, perfil, permissões</text>
+<path d="M452 376 L650 376" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<rect x="490.56" y="357" width="120.88000000000001" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="551" y="370" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">criar(sessao, dto)</text>
+<rect x="412.3" y="408" width="475.4" height="34" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="650" y="430" font-size="11" font-weight="600" text-anchor="middle" fill="#1e293b">exigir('clientes', EDITAR) → 403 sem permissão · tenant = empresaId do JWT</text>
+<path d="M650 484 L850 484" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<rect x="634.12" y="465" width="231.76000000000002" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="750" y="478" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">save(entidade) com empresa_id do JWT</text>
+<path d="M850 538 L1030 538" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#a334155)"/>
+<rect x="858" y="519" width="164.00000000000003" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="940" y="532" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">INSERT ... empresa_id = ?</text>
+<path d="M1030 592 L650 592" fill="none" stroke="#334155" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a334155)"/>
+<rect x="785.72" y="573" width="108.56" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="840" y="586" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">registro gravado</text>
+<path d="M650 646 L1190 646" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<rect x="791.8" y="627" width="256.40000000000003" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="920" y="640" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">iloca.auditoria  (CRIAR · clientes · id)</text>
+<path d="M452 700 L80 700" fill="none" stroke="#334155" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a334155)"/>
+<rect x="184" y="681" width="164.00000000000003" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="266" y="694" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">201 Created + ResponseDTO</text>
+<rect x="40" y="728" width="1200" height="52" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="640" y="750" font-size="13.5" font-weight="700" text-anchor="middle" fill="#14532d">Leitura, edição e exclusão</text>
+<text x="640" y="770.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#334155">findByIdAndEmpresaId(id, empresaId) — um ID de outra empresa não existe para quem pergunta: a resposta é 404, nunca o dado.</text></svg>

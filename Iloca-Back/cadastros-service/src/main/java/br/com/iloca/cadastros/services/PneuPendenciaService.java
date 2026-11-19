@@ -1,0 +1,68 @@
+package br.com.iloca.cadastros.services;
+
+import br.com.iloca.cadastros.common.pneupendencia.PneuPendencia;
+import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaRequestDTO;
+import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaResponseDTO;
+import br.com.iloca.cadastros.repositories.PneuPendenciaRepository;
+import br.com.iloca.shared.crud.CrudService;
+import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.util.Conv;
+import jakarta.inject.Singleton;
+
+@Singleton
+public class PneuPendenciaService extends CrudService<PneuPendencia, Long, PneuPendenciaRequestDTO, PneuPendenciaResponseDTO> {
+
+
+    public PneuPendenciaService(PneuPendenciaRepository repository, Auditor auditor) {
+        super(repository, auditor, "pneus");
+
+    }
+
+    @Override
+    protected PneuPendencia nova() {
+        return new PneuPendencia();
+    }
+
+    @Override
+    protected void aplicar(PneuPendencia entidade, PneuPendenciaRequestDTO r) {
+        if (r.osId() != null) entidade.setOsId(r.osId());
+        if (r.osNum() != null) entidade.setOsNum(r.osNum());
+        if (r.placa() != null) entidade.setPlaca(r.placa());
+        if (r.pneuSaidaId() != null) entidade.setPneuSaidaId(r.pneuSaidaId());
+        if (r.status() != null) entidade.setStatus(r.status());
+        if (r.pneuEntradaId() != null) entidade.setPneuEntradaId(r.pneuEntradaId());
+        if (r.criadoEm() != null) entidade.setCriadoEm(Conv.dataHora(r.criadoEm(), "criado_em"));
+        if (r.concluidoEm() != null) entidade.setConcluidoEm(Conv.dataHora(r.concluidoEm(), "concluido_em"));
+    }
+
+    @Override
+    protected PneuPendenciaResponseDTO responder(PneuPendencia entidade) {
+        return new PneuPendenciaResponseDTO(entidade.getId(),
+                entidade.getOsId(),
+                entidade.getOsNum(),
+                entidade.getPlaca(),
+                entidade.getPneuSaidaId(),
+                entidade.getStatus(),
+                entidade.getPneuEntradaId(),
+                entidade.getCriadoEm(),
+                entidade.getConcluidoEm());
+    }
+
+    @Override
+    protected Long idDe(PneuPendencia entidade) {
+        return entidade.getId();
+    }
+
+    @Override
+    protected String resumo(PneuPendencia entidade) {
+        return "PneuPendencia " + entidade.getId() + " - " + entidade.getPlaca();
+    }
+
+    @Override
+    protected void antesDeCriar(PneuPendencia entidade, PneuPendenciaRequestDTO r, Sessao sessao) {
+
+
+    }
+}

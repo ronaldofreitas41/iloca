@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="790" viewBox="0 0 1240 790" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif"><defs></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="620" y="32" font-size="22" font-weight="700" text-anchor="middle" fill="#0f172a">Modelo de dados por serviço</text>
+<text x="620" y="54" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">Cada serviço é dono das suas tabelas; toda tabela de negócio tem empresa_id NOT NULL</text>
+<rect x="30" y="80" width="380" height="128" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="42" y="102" font-size="13" font-weight="700" text-anchor="start" fill="#4c1d95">iam-service  ·  iloca_iam</text>
+<text x="44" y="128" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ empresas  (tenants)</text>
+<text x="44" y="146" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ usuarios  (FK → empresas)</text>
+<text x="44" y="164" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ perfis  (FK → empresas)</text>
+<text x="44" y="182" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ login_tentativas</text>
+<rect x="30" y="230" width="380" height="182" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="42" y="252" font-size="13" font-weight="700" text-anchor="start" fill="#1e3a8a">comercial-service  ·  iloca_comercial</text>
+<text x="44" y="278" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ propostas</text>
+<text x="44" y="296" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ proposta_frases</text>
+<text x="44" y="314" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ tabelas_precos</text>
+<text x="44" y="332" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ prazos</text>
+<text x="44" y="350" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ contratos</text>
+<text x="44" y="368" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ contrato_equipamentos  → contratos</text>
+<text x="44" y="386" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ sequencias</text>
+<rect x="30" y="440" width="380" height="92" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
+<text x="42" y="462" font-size="13" font-weight="700" text-anchor="start" fill="#713f12">alertas · auditoria</text>
+<text x="44" y="488" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ alertas: pendencias_manuais, sequencias</text>
+<text x="44" y="506" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ auditoria: auditoria  (empresa_id, usuário, ação, módulo)</text>
+<rect x="430" y="80" width="380" height="362" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="442" y="102" font-size="13" font-weight="700" text-anchor="start" fill="#1e3a8a">cadastros-service  ·  iloca_cadastros</text>
+<text x="444" y="128" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ clientes</text>
+<text x="444" y="146" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ parceiros</text>
+<text x="444" y="164" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ funcionarios</text>
+<text x="444" y="182" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ equipamentos</text>
+<text x="444" y="200" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ equipamento_fotos  → equipamentos</text>
+<text x="444" y="218" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ implementos</text>
+<text x="444" y="236" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ estoque</text>
+<text x="444" y="254" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ estoque_movimentacoes  → estoque</text>
+<text x="444" y="272" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ pneus</text>
+<text x="444" y="290" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ pneus_historico  → pneus</text>
+<text x="444" y="308" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ romaneios</text>
+<text x="444" y="326" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ romaneio_itens  → romaneios, pneus</text>
+<text x="444" y="344" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ pneu_pendencias</text>
+<text x="444" y="362" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ checklists</text>
+<text x="444" y="380" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ checklist_itens  → checklists</text>
+<text x="444" y="398" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ configuracoes</text>
+<text x="444" y="416" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ sequencias</text>
+<rect x="830" y="80" width="380" height="254" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="842" y="102" font-size="13" font-weight="700" text-anchor="start" fill="#1e3a8a">operacao-service  ·  iloca_operacao</text>
+<text x="844" y="128" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ medicoes</text>
+<text x="844" y="146" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ mobilizacoes</text>
+<text x="844" y="164" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ manutencoes</text>
+<text x="844" y="182" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ revisoes</text>
+<text x="844" y="200" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ vendas</text>
+<text x="844" y="218" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ venda_itens  → vendas</text>
+<text x="844" y="236" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ nfs</text>
+<text x="844" y="254" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ nf_itens  → nfs</text>
+<text x="844" y="272" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ seguros</text>
+<text x="844" y="290" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ tratativas</text>
+<text x="844" y="308" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ sequencias</text>
+<rect x="830" y="350" width="380" height="200" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="842" y="372" font-size="13" font-weight="700" text-anchor="start" fill="#14532d">financeiro-service  ·  iloca_financeiro</text>
+<text x="844" y="398" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ despesas</text>
+<text x="844" y="416" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ contas_receber</text>
+<text x="844" y="434" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ contas_bancarias</text>
+<text x="844" y="452" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ movimentacoes_bancarias  → contas_bancarias</text>
+<text x="844" y="470" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ investimentos</text>
+<text x="844" y="488" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ ajudas_motorista</text>
+<text x="844" y="506" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ prejuizos</text>
+<text x="844" y="524" font-size="11" font-weight="400" text-anchor="start" fill="#334155">▪ sequencias</text>
+<rect x="430" y="480" width="380" height="150" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text x="442" y="502" font-size="13.5" font-weight="700" text-anchor="start" fill="#1e293b">Regras do modelo</text>
+<text x="442" y="522" font-size="11" font-weight="400" text-anchor="start" fill="#334155">empresa_id NOT NULL + índice em toda tabela</text>
+<text x="442" y="538" font-size="11" font-weight="400" text-anchor="start" fill="#334155">Itens → pai com ON DELETE CASCADE</text>
+<text x="442" y="554" font-size="11" font-weight="400" text-anchor="start" fill="#334155">Numeração por empresa: MED-000001, DESP-…</text>
+<text x="442" y="570" font-size="11" font-weight="400" text-anchor="start" fill="#334155">Datas/valores: DATE, TIMESTAMP, NUMERIC(p,s)</text>
+<text x="442" y="586" font-size="11" font-weight="400" text-anchor="start" fill="#334155">Colunas JSON ficam em TEXT</text>
+<rect x="30" y="560" width="380" height="100" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/>
+<text x="42" y="582" font-size="13.5" font-weight="700" text-anchor="start" fill="#7f1d1d">Entre serviços não há JOIN</text>
+<text x="42" y="602" font-size="11" font-weight="400" text-anchor="start" fill="#334155">cliente_id em contrato, medicao_id em conta a</text>
+<text x="42" y="618" font-size="11" font-weight="400" text-anchor="start" fill="#334155">receber etc. são apenas ids; a sincronização</text>
+<text x="42" y="634" font-size="11" font-weight="400" text-anchor="start" fill="#334155">acontece por eventos Kafka</text>
+<rect x="30" y="690" width="1180" height="80" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="620" y="712" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e3a8a">Migrations (Flyway)</text>
+<text x="620" y="732.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#334155">Cada serviço tem src/main/resources/db/migration/V1__schema.sql, gerado de tools/gerar-servicos.mjs a partir do modelo legado (somente a estrutura — nenhum dado foi migrado).</text>
+<text x="620" y="749" font-size="11.5" font-weight="400" text-anchor="middle" fill="#334155">hbm2ddl = none: o banco só muda por migration versionada.</text></svg>

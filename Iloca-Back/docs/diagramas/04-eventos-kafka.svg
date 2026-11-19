@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="700" viewBox="0 0 1240 700" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif"><defs><marker id="aea580c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ea580c"/></marker><marker id="sea580c" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#ea580c"/></marker><marker id="a2563eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2563eb"/></marker><marker id="s2563eb" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#2563eb"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="620" y="32" font-size="22" font-weight="700" text-anchor="middle" fill="#0f172a">Comunicação entre serviços</text>
+<text x="620" y="54" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">Kafka para eventos assíncronos · HTTP síncrono apenas para consultas pontuais</text>
+<text x="170" y="86" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">PRODUTORES</text>
+<text x="620" y="86" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">TÓPICOS KAFKA</text>
+<text x="1070" y="86" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">CONSUMIDORES</text>
+<rect x="40" y="100" width="260" height="120" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="170" y="122" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e3a8a">operacao-service</text>
+<text x="170" y="142" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Aprovar medição:</text>
+<text x="170" y="158" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">trava a linha (FOR UPDATE) → grava</text>
+<text x="170" y="174" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">→ commit → publica o evento</text>
+<text x="170" y="190" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">(nunca antes do commit)</text>
+<rect x="40" y="320" width="260" height="70" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="170" y="342" font-size="13.5" font-weight="700" text-anchor="middle" fill="#4c1d95">iam-service</text>
+<text x="170" y="362" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Empresa criada / inativada</text>
+<rect x="40" y="440" width="260" height="90" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text x="170" y="462" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e293b">todos os serviços</text>
+<text x="170" y="482" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Cada criar / editar / excluir /</text>
+<text x="170" y="498" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">baixar / aprovar publica</text>
+<text x="170" y="514" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">um evento de auditoria</text>
+<rect x="470" y="104" width="300" height="46" rx="23" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+<text x="620" y="126" font-size="13" font-weight="700" text-anchor="middle" fill="#7c2d12">iloca.medicao.aprovada</text>
+<rect x="470" y="174" width="300" height="46" rx="23" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+<text x="620" y="196" font-size="13" font-weight="700" text-anchor="middle" fill="#7c2d12">iloca.medicao.retornada</text>
+<rect x="470" y="332" width="300" height="46" rx="23" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="620" y="354" font-size="13" font-weight="700" text-anchor="middle" fill="#7c2d12">iloca.empresas</text>
+<rect x="470" y="458" width="300" height="46" rx="23" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+<text x="620" y="480" font-size="13" font-weight="700" text-anchor="middle" fill="#7c2d12">iloca.auditoria</text>
+<rect x="940" y="100" width="260" height="130" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1070" y="122" font-size="13.5" font-weight="700" text-anchor="middle" fill="#14532d">financeiro-service</text>
+<text x="1070" y="142" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Aprovada → conta a receber</text>
+<text x="1070" y="158" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">(contratante) ou despesas</text>
+<text x="1070" y="174" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">(parceiro / corretor)</text>
+<text x="1070" y="190" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Retornada → remove lançamentos</text>
+<text x="1070" y="206" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Idempotente (ignora duplicado)</text>
+<rect x="940" y="320" width="260" height="70" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="1070" y="342" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e293b">demais serviços</text>
+<text x="1070" y="362" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">(disponível para reagir)</text>
+<rect x="940" y="440" width="260" height="90" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
+<text x="1070" y="462" font-size="13.5" font-weight="700" text-anchor="middle" fill="#713f12">auditoria-service</text>
+<text x="1070" y="482" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Grava a trilha com o empresa_id</text>
+<text x="1070" y="498" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">do evento · GET /auditoria</text>
+<text x="1070" y="514" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">(ADMIN vê só a própria empresa)</text>
+<path d="M300 126 L470 126" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M300 196 L470 196" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M770 126 L940 126" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M770 196 L940 196" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M300 355 L470 355" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#aea580c)"/>
+<path d="M770 355 L940 355" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#aea580c)"/>
+<path d="M300 481 L470 481" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M770 481 L940 481" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M170 220 L170 290 L1000 290 L1000 230" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a2563eb)"/>
+<rect x="302.79999999999995" y="272" width="564.4000000000001" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="585" y="285" font-size="11" font-weight="600" text-anchor="middle" fill="#1e3a8a">HTTP (somente leitura): GET /lancamentos-medicao/{id}/baixas — antes de retornar a medição</text>
+<path d="M1200 215 L1224 215 L1224 556 L240 556 L240 580" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a2563eb)"/>
+<rect x="40" y="580" width="400" height="64" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="240" y="602" font-size="13.5" font-weight="700" text-anchor="middle" fill="#4c1d95">iam-service  POST /auth/confirmar-senha</text>
+<text x="240" y="621.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Acerto de saldo e ações sensíveis exigem a senha</text>
+<text x="240" y="637" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">do próprio usuário, conferida no iam</text>
+<rect x="571.76" y="540" width="336.48" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="740" y="553" font-size="11" font-weight="600" text-anchor="middle" fill="#1e3a8a">HTTP: financeiro → iam (confirmar a senha do usuário)</text>
+<rect x="40" y="660" width="1160" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+<line x1="60" y1="675" x2="110" y2="675" stroke="#ea580c" stroke-width="2.2"/>
+<text x="118" y="679" font-size="11" font-weight="400" text-anchor="start" fill="#1e293b">evento Kafka (assíncrono, consistência eventual)</text>
+<line x1="450" y1="675" x2="500" y2="675" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="508" y="679" font-size="11" font-weight="400" text-anchor="start" fill="#1e293b">chamada HTTP síncrona entre serviços (revalida o JWT)</text></svg>

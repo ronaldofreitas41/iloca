@@ -1,0 +1,87 @@
+package br.com.iloca.cadastros.services;
+
+import br.com.iloca.cadastros.common.parceiro.Parceiro;
+import br.com.iloca.cadastros.common.parceiro.ParceiroRequestDTO;
+import br.com.iloca.cadastros.common.parceiro.ParceiroResponseDTO;
+import br.com.iloca.cadastros.repositories.ParceiroRepository;
+import br.com.iloca.shared.crud.CrudService;
+import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.util.Conv;
+import jakarta.inject.Singleton;
+
+@Singleton
+public class ParceiroService extends CrudService<Parceiro, Long, ParceiroRequestDTO, ParceiroResponseDTO> {
+
+
+    public ParceiroService(ParceiroRepository repository, Auditor auditor) {
+        super(repository, auditor, "parceiros");
+
+    }
+
+    @Override
+    protected Parceiro nova() {
+        return new Parceiro();
+    }
+
+    @Override
+    protected void aplicar(Parceiro entidade, ParceiroRequestDTO r) {
+        if (r.banco() != null) entidade.setBanco(r.banco());
+        if (r.agencia() != null) entidade.setAgencia(r.agencia());
+        if (r.conta() != null) entidade.setConta(r.conta());
+        if (r.tipoConta() != null) entidade.setTipoConta(r.tipoConta());
+        if (r.titular() != null) entidade.setTitular(r.titular());
+        if (r.documentoTitular() != null) entidade.setDocumentoTitular(r.documentoTitular());
+        if (r.tipoCadastro() != null) entidade.setTipoCadastro(r.tipoCadastro());
+        if (r.nome() != null) entidade.setNome(r.nome());
+        if (r.cnpj() != null) entidade.setCnpj(r.cnpj());
+        if (r.email() != null) entidade.setEmail(r.email());
+        if (r.telefone() != null) entidade.setTelefone(r.telefone());
+        if (r.endereco() != null) entidade.setEndereco(r.endereco());
+        if (r.cidade() != null) entidade.setCidade(r.cidade());
+        if (r.estado() != null) entidade.setEstado(r.estado());
+        if (r.cep() != null) entidade.setCep(r.cep());
+        if (r.observacoes() != null) entidade.setObservacoes(r.observacoes());
+        if (r.pix() != null) entidade.setPix(r.pix());
+    }
+
+    @Override
+    protected ParceiroResponseDTO responder(Parceiro entidade) {
+        return new ParceiroResponseDTO(entidade.getId(),
+                entidade.getBanco(),
+                entidade.getAgencia(),
+                entidade.getConta(),
+                entidade.getTipoConta(),
+                entidade.getTitular(),
+                entidade.getDocumentoTitular(),
+                entidade.getTipoCadastro(),
+                entidade.getNome(),
+                entidade.getCnpj(),
+                entidade.getEmail(),
+                entidade.getTelefone(),
+                entidade.getEndereco(),
+                entidade.getCidade(),
+                entidade.getEstado(),
+                entidade.getCep(),
+                entidade.getObservacoes(),
+                entidade.getPix());
+    }
+
+    @Override
+    protected Long idDe(Parceiro entidade) {
+        return entidade.getId();
+    }
+
+    @Override
+    protected String resumo(Parceiro entidade) {
+        return "Parceiro " + entidade.getId() + " - " + entidade.getNome();
+    }
+
+    @Override
+    protected void antesDeCriar(Parceiro entidade, ParceiroRequestDTO r, Sessao sessao) {
+        if (entidade.getNome() == null || entidade.getNome().isBlank()) throw ApiException.invalido("Informe o campo nome.");
+        if (entidade.getCnpj() == null || entidade.getCnpj().isBlank()) throw ApiException.invalido("Informe o campo cnpj.");
+
+    }
+}

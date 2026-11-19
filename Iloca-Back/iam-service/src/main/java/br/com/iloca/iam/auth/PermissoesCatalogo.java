@@ -1,0 +1,52 @@
+package br.com.iloca.iam.auth;
+
+import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.Sessao;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Catálogo dos módulos que o ADMIN pode liberar. Cada módulo tem três chaves:
+ * "modulo" (acessar), "modulo:editar" (criar/alterar) e "modulo:excluir".
+ * Não existe chave de administração aqui: ninguém ganha poder de ADMIN por permissão.
+ */
+public final class PermissoesCatalogo {
+
+    public static final List<String> MODULOS = List.of(
+            "acomp_revisao", "ajuda", "ajudas_motoristas", "checklist", "clientes", "configuracoes",
+            "contas_pagar", "contas_receber", "contas_vencidas", "contratos", "dashboard", "estoque",
+            "fluxo", "frota", "funcionarios", "manutencao", "medicoes", "mobilizacao", "nf_e", "parceiros",
+            "pendencias", "pneus", "prejuizos", "propostas", "relatorios", "seguro", "tratativas", "venda_avaria");
+
+    private PermissoesCatalogo() {}
+
+    public static List<String> todas() {
+        List<String> todas = new ArrayList<>();
+        for (String m : MODULOS) {
+            todas.add(Sessao.chave(m, Acao.VER));
+            todas.add(Sessao.chave(m, Acao.EDITAR));
+            todas.add(Sessao.chave(m, Acao.EXCLUIR));
+        }
+        return todas;
+    }
+
+    /** Padrão de um usuário novo sem permissões explícitas: só visualizar os módulos. */
+    public static List<String> padrao() {
+        return new ArrayList<>(MODULOS);
+    }
+
+    /** Rejeita chaves fora do catálogo (impede inventar permissões) e remove duplicadas. */
+    public static List<String> validar(List<String> pedidas) {
+        Set<String> validas = new LinkedHashSet<>();
+        Set<String> catalogo = new LinkedHashSet<>(todas());
+        for (String p : pedidas) {
+            if (!catalogo.contains(p)) throw ApiException.invalido("Permissão desconhecida: " + p);
+            validas.add(p);
+        }
+        return new ArrayList<>(validas);
+    }
+}

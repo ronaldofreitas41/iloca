@@ -1,0 +1,98 @@
+micronaut:
+  application:
+    name: gateway
+  server:
+    port: ${PORT:8080}
+    cors:
+      enabled: true
+      configurations:
+        web:
+          allowed-origins:
+            - ${FRONT_ORIGIN:`http://localhost:3000`}
+  security:
+    authentication: bearer
+    token:
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: ${JWT_SECRET}   # o mesmo segredo do iam-service (emissor do token)
+    intercept-url-map:
+      - pattern: /health/**
+        access: [isAnonymous()]
+      - pattern: /api/auth/login
+        access: [isAnonymous()]
+      - pattern: /api/iam/auth/login
+        access: [isAnonymous()]
+      - pattern: /api/**
+        access: [isAuthenticated()]
+
+# /api/{servico}/** -> URL do serviço (remove o prefixo); /api/{recurso}/** -> serviço dono do recurso
+iloca:
+  gateway:
+    routes:
+      iam: ${IAM_URL:`http://localhost:8081`}
+      cadastros: ${CADASTROS_URL:`http://localhost:8082`}
+      comercial: ${COMERCIAL_URL:`http://localhost:8083`}
+      operacao: ${OPERACAO_URL:`http://localhost:8084`}
+      financeiro: ${FINANCEIRO_URL:`http://localhost:8085`}
+      alertas: ${ALERTAS_URL:`http://localhost:8086`}
+      documentos: ${DOCUMENTOS_URL:`http://localhost:8087`}
+      auditoria: ${AUDITORIA_URL:`http://localhost:8088`}
+    recursos:
+      auth: iam
+      empresas: iam
+      usuarios: iam
+      perfis: iam
+      clientes: cadastros
+      parceiros: cadastros
+      funcionarios: cadastros
+      equipamentos: cadastros
+      equipamento-fotos: cadastros
+      implementos: cadastros
+      estoque: cadastros
+      estoque-movimentacoes: cadastros
+      pneus: cadastros
+      pneus-historico: cadastros
+      romaneios: cadastros
+      romaneio-itens: cadastros
+      pneu-pendencias: cadastros
+      checklists: cadastros
+      checklist-itens: cadastros
+      configuracoes: cadastros
+      propostas: comercial
+      proposta-frases: comercial
+      tabelas-precos: comercial
+      prazos: comercial
+      contratos: comercial
+      contrato-equipamentos: comercial
+      medicoes: operacao
+      mobilizacoes: operacao
+      manutencoes: operacao
+      revisoes: operacao
+      vendas: operacao
+      venda-itens: operacao
+      nfs: operacao
+      nf-itens: operacao
+      seguros: operacao
+      tratativas: operacao
+      despesas: financeiro
+      contas-receber: financeiro
+      contas-bancarias: financeiro
+      movimentacoes-bancarias: financeiro
+      investimentos: financeiro
+      ajudas-motorista: financeiro
+      prejuizos: financeiro
+      fluxo: financeiro
+      contas-vencidas: financeiro
+      relatorios-financeiro: financeiro
+      relatorios-operacao: operacao
+      relatorios-cadastros: cadastros
+      pendencias-manuais: alertas
+      pendencias: alertas
+      auditoria: auditoria
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false

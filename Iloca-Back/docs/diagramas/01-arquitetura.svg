@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="830" viewBox="0 0 1240 830" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif"><defs><marker id="a7c3aed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7c3aed"/></marker><marker id="s7c3aed" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#7c3aed"/></marker><marker id="aea580c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#ea580c"/></marker><marker id="sea580c" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#ea580c"/></marker></defs><rect width="100%" height="100%" fill="#ffffff"/><text x="620" y="32" font-size="22" font-weight="700" text-anchor="middle" fill="#0f172a">Arquitetura geral</text>
+<text x="620" y="54" font-size="12.5" font-weight="400" text-anchor="middle" fill="#475569">Front-end → gateway → microsserviços → PostgreSQL, com Kafka para eventos assíncronos</text>
+<rect x="520" y="72" width="200" height="56" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text x="620" y="94" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e293b">Front-end</text>
+<text x="620" y="114" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">Next.js (navegador)</text>
+<rect x="420" y="168" width="400" height="70" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="620" y="190" font-size="13.5" font-weight="700" text-anchor="middle" fill="#4c1d95">API Gateway  :8080</text>
+<text x="620" y="210" font-size="11" font-weight="400" text-anchor="middle" fill="#334155">valida JWT · CORS · roteia /api/{recurso}/** e /api/{serviço}/**</text>
+<path d="M620 128 L620 168" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<rect x="632.2" y="140" width="225.60000000000002" height="18" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="745" y="153" font-size="11" font-weight="600" text-anchor="middle" fill="#0f172a">HTTPS + Authorization: Bearer &lt;JWT&gt;</text>
+<rect x="30" y="280" width="1180" height="238" rx="14" fill="#f1f5f9" fill-opacity="0.35" stroke="#64748b" stroke-width="1.4" stroke-dasharray="8 5"/>
+<text x="44" y="300" font-size="12.5" font-weight="700" text-anchor="start" fill="#1e293b"></text>
+<rect x="44" y="322" width="136" height="172" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.6"/>
+<text x="112" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#4c1d95">iam-service :8081</text>
+<text x="112" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Login · JWT</text>
+<text x="112" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Empresas (tenants)</text>
+<text x="112" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Usuários</text>
+<text x="112" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Perfis / permissões</text>
+<text x="112" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="112" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_iam</text>
+<rect x="190" y="322" width="136" height="172" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="258" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#1e3a8a">cadastros :8082</text>
+<text x="258" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Clientes · Parceiros</text>
+<text x="258" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Funcionários</text>
+<text x="258" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Frota · Implementos</text>
+<text x="258" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Estoque · Pneus</text>
+<text x="258" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Checklists</text>
+<text x="258" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_cadastros</text>
+<rect x="336" y="322" width="136" height="172" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="404" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#1e3a8a">comercial :8083</text>
+<text x="404" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Propostas</text>
+<text x="404" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Contratos</text>
+<text x="404" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Tabelas de preços</text>
+<text x="404" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Prazos</text>
+<text x="404" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="404" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_comercial</text>
+<rect x="482" y="322" width="136" height="172" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="550" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#1e3a8a">operacao :8084</text>
+<text x="550" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Medições</text>
+<text x="550" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Mobilizações</text>
+<text x="550" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Manutenção / OS</text>
+<text x="550" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Vendas · NFs</text>
+<text x="550" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Seguros · Revisões</text>
+<text x="550" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_operacao</text>
+<rect x="628" y="322" width="136" height="172" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="696" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#14532d">financeiro :8085</text>
+<text x="696" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Contas a pagar</text>
+<text x="696" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Contas a receber</text>
+<text x="696" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Contas bancárias</text>
+<text x="696" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Prejuízos</text>
+<text x="696" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Investimentos</text>
+<text x="696" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_financeiro</text>
+<rect x="774" y="322" width="136" height="172" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="842" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#1e3a8a">alertas :8086</text>
+<text x="842" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Pendências</text>
+<text x="842" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="842" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="842" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="842" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="842" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_alertas</text>
+<rect x="920" y="322" width="136" height="172" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="988" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#1e293b">documentos :8087</text>
+<text x="988" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Metadados</text>
+<text x="988" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">S3 / MinIO</text>
+<text x="988" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">(esqueleto)</text>
+<text x="988" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="988" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="988" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_documentos</text>
+<rect x="1066" y="322" width="136" height="172" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.6"/>
+<text x="1134" y="344" font-size="12" font-weight="700" text-anchor="middle" fill="#713f12">auditoria :8088</text>
+<text x="1134" y="363.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Consome auditoria</text>
+<text x="1134" y="379" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Trilha por empresa</text>
+<text x="1134" y="394.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">Somente ADMIN</text>
+<text x="1134" y="410" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="1134" y="425.5" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155"></text>
+<text x="1134" y="441" font-size="10.5" font-weight="400" text-anchor="middle" fill="#334155">BD iloca_auditoria</text>
+<line x1="620" y1="238" x2="620" y2="262" stroke="#7c3aed" stroke-width="1.8"/>
+<line x1="112" y1="262" x2="1134" y2="262" stroke="#7c3aed" stroke-width="1.8"/>
+<path d="M112 262 L112 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M258 262 L258 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M404 262 L404 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M550 262 L550 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M696 262 L696 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M842 262 L842 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M988 262 L988 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<path d="M1134 262 L1134 322" fill="none" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a7c3aed)"/>
+<rect x="30" y="590" width="1180" height="64" rx="12" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/>
+<text x="620" y="616" font-size="15" font-weight="700" text-anchor="middle" fill="#7c2d12">Apache Kafka</text>
+<text x="620" y="638" font-size="12" font-weight="400" text-anchor="middle" fill="#7c2d12">iloca.auditoria  ·  iloca.medicao.aprovada  ·  iloca.medicao.retornada  ·  iloca.empresas        (↓ serviços publicam   ↑ consomem)</text>
+<path d="M112 494 L112 590" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M258 494 L258 590" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M404 494 L404 590" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M550 494 L550 590" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M696 500 L696 590" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)" marker-start="url(#sea580c)"/>
+<path d="M842 494 L842 590" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<path d="M1134 590 L1134 494" fill="none" stroke="#ea580c" stroke-width="1.8" marker-end="url(#aea580c)"/>
+<rect x="44" y="285.5" width="654.0000000000001" height="19.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="49" y="300" font-size="12.5" font-weight="600" text-anchor="start" fill="#1e293b">Microsserviços — Micronaut 5 · Java 25 · cada serviço revalida o JWT e tem seu próprio banco</text>
+<rect x="30" y="690" width="1180" height="50" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+<text x="620" y="712" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e3a8a">PostgreSQL 16</text>
+<text x="620" y="732.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#334155">um banco por serviço (database-per-service) · migrations Flyway · empresa_id NOT NULL em toda tabela de negócio</text>
+<rect x="30" y="758" width="1180" height="50" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text x="620" y="780" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1e293b">shared (biblioteca comum)</text>
+<text x="620" y="800.5" font-size="11.5" font-weight="400" text-anchor="middle" fill="#334155">TenantEntity/TenantRepository · Sessao (JWT + permissões) · CrudService · erros · auditoria Kafka · numeração por empresa</text></svg>

@@ -1,0 +1,75 @@
+micronaut:
+  application:
+    name: documentos-service
+  server:
+    port: ${PORT:8087}
+    thread-selection: AUTO   # controllers bloqueantes (JPA, BCrypt, HTTP) rodam fora do event loop
+  object-storage:
+    aws:
+      default:
+        enabled: true
+        bucket: iloca-documentos
+        endpoint-override: ${S3_ENDPOINT:`http://localhost:9000`}
+        path-style-access-enabled: true
+        region: us-east-1
+        access-key-id: ${S3_ACCESS_KEY:iloca}
+        secret-access-key: ${S3_SECRET_KEY:iloca-secret}
+
+  router:
+    static-resources:
+      swagger:
+        paths: classpath:META-INF/swagger
+        mapping: /swagger/**
+      swagger-ui:
+        paths: classpath:META-INF/swagger/views/swagger-ui
+        mapping: /swagger-ui/**
+  security:
+    authentication: bearer
+    token:
+      jwt:
+        signatures:
+          secret:
+            generator:
+              secret: ${JWT_SECRET}   # obrigatório; mesmo valor em todos os serviços (HS256, 32+ caracteres)
+    intercept-url-map:
+      - pattern: /health/**
+        access: [isAnonymous()]
+      - pattern: /swagger/**
+        access: [isAnonymous()]
+      - pattern: /swagger-ui/**
+        access: [isAnonymous()]
+      - pattern: /**
+        access: [isAuthenticated()]
+  serde:
+    serialization:
+      inclusion: ALWAYS   # mantém os campos null na resposta, como a API anterior
+
+datasources:
+  default:
+    url: ${DB_URL:`jdbc:postgresql://localhost:5432/iloca_documentos`}
+    username: ${DB_USER:iloca}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    db-type: postgres
+    dialect: POSTGRES
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+
+jpa:
+  default:
+    properties:
+      hibernate:
+        hbm2ddl:
+          auto: none   # o schema é versionado pelo Flyway (src/main/resources/db/migration)
+
+kafka:
+  bootstrap:
+    servers: ${KAFKA_BOOTSTRAP_SERVERS:`localhost:9092`}
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false

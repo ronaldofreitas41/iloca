@@ -1,0 +1,79 @@
+package br.com.iloca.iam.controllers;
+
+import br.com.iloca.iam.common.empresa.EmpresaRequestDTO;
+import br.com.iloca.iam.common.empresa.EmpresaResponseDTO;
+import br.com.iloca.iam.common.usuario.UsuarioRequestDTO;
+import br.com.iloca.iam.common.usuario.UsuarioResponseDTO;
+import br.com.iloca.iam.services.EmpresaService;
+import br.com.iloca.shared.crud.Mensagem;
+import br.com.iloca.shared.crud.Pagina;
+import br.com.iloca.shared.security.Sessao;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.annotation.*;
+import io.micronaut.security.authentication.Authentication;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
+@Controller("/empresas")
+@Tag(name = "Empresas")
+public class EmpresaController {
+
+    private final EmpresaService service;
+
+    public EmpresaController(EmpresaService service) {
+        this.service = service;
+    }
+
+    @Get
+    public Pagina<EmpresaResponseDTO> listar(Authentication auth) {
+        return new Pagina<>(service.listar(Sessao.de(auth)), 1);
+    }
+
+    /** Dados da empresa do próprio usuário (logo, cores). */
+    @Get("/atual")
+    public EmpresaResponseDTO atual(Authentication auth) {
+        return service.atual(Sessao.de(auth));
+    }
+
+    /**
+     * Empresas "do grupo" para escolher como emitente em frota, medições e propostas:
+     * cada empresa enxerga somente a si mesma (em lista, no formato que as telas já consomem).
+     */
+    @Get("/emitentes")
+    public Pagina<EmpresaResponseDTO> emitentes(Authentication auth) {
+        return new Pagina<>(java.util.List.of(service.atual(Sessao.de(auth))), 1);
+    }
+
+    @Get("/{id}")
+    public EmpresaResponseDTO buscar(Authentication auth, @PathVariable Long id) {
+        return service.buscar(Sessao.de(auth), id);
+    }
+
+    @Post
+    @Status(HttpStatus.CREATED)
+    public EmpresaResponseDTO criar(Authentication auth, @Body EmpresaRequestDTO body) {
+        return service.criar(Sessao.de(auth), body);
+    }
+
+    @Put("/{id}")
+    public EmpresaResponseDTO atualizar(Authentication auth, @PathVariable Long id, @Body EmpresaRequestDTO body) {
+        return service.atualizar(Sessao.de(auth), id, body);
+    }
+
+    @Patch("/{id}")
+    public EmpresaResponseDTO editar(Authentication auth, @PathVariable Long id, @Body EmpresaRequestDTO body) {
+        return service.atualizar(Sessao.de(auth), id, body);
+    }
+
+    @Delete("/{id}")
+    public Mensagem excluir(Authentication auth, @PathVariable Long id) {
+        service.excluir(Sessao.de(auth), id);
+        return new Mensagem("Registro excluído com sucesso.");
+    }
+
+    /** SUPER_ADMIN cria o primeiro ADMIN da empresa. */
+    @Post("/{id}/admin")
+    @Status(HttpStatus.CREATED)
+    public UsuarioResponseDTO criarAdmin(Authentication auth, @PathVariable Long id, @Body UsuarioRequestDTO body) {
+        return service.criarPrimeiroAdmin(Sessao.de(auth), id, body);
+    }
+}

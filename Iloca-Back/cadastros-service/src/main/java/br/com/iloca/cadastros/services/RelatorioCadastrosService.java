@@ -1,0 +1,126 @@
+package br.com.iloca.cadastros.services;
+
+import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.report.ConsultaJdbc;
+import br.com.iloca.shared.report.Relatorio;
+import br.com.iloca.shared.report.Relatorios;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.Sessao;
+import jakarta.inject.Singleton;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static br.com.iloca.shared.report.Relatorios.GERAL;
+import static br.com.iloca.shared.report.Relatorios.arredondar;
+import static br.com.iloca.shared.report.Relatorios.col;
+import static br.com.iloca.shared.report.Relatorios.montar;
+import static br.com.iloca.shared.report.Relatorios.txt;
+
+/** Relatórios de estoque e pneus. */
+@Singleton
+public class RelatorioCadastrosService {
+
+    private static final Map<String, String> SITUACAO = Map.of(
+            "estoque", "Em estoque", "instalado", "Instalado", "reforma", "Em reforma", "vendido", "Vendido", "inutilizado", "Inutilizado");
+    private static final Map<String, String> MOVIMENTO = Map.of(
+            "entrada", "Entrada", "saida_os", "Saída por OS", "saida_inutilizacao", "Saída por inutilização",
+            "saida_venda", "Saída por venda", "retorno_estoque", "Retorno ao estoque");
+
+    private final ConsultaJdbc jdbc;
+
+    public RelatorioCadastrosService(ConsultaJdbc jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Relatorio gerar(Sessao s, String tipo, String inicio, String fim) {
+        Long tenant = s.exigir("relatorios", Acao.VER);
+        return switch (tipo == null ? "" : tipo) {
+            case "estoque" -> estoque(tenant);
+            case "pneus-estoque" -> pneusEstoque(tenant);
+            case "pneus" -> pneus(tenant, Relatorios.periodo(inicio, fim));
+            default -> throw ApiException.naoEncontrado("Relatório inexistente neste serviço: " + tipo);
+        };
+    }
+
+    private Relatorio estoque(Long t) {
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> i : jdbc.linhas("""
+                SELECT codigo, descricao, categoria, quantidade, estoque_minimo, custo_unitario FROM estoque
+                WHERE empresa_id = ? AND ativo IS NOT FALSE ORDER BY descricao""", t)) {
+            double qtd = i.get("quantidade") instanceof Number n ? n.doubleValue() : 0;
+            double custo = i.get("custo_unitario") instanceof Number n ? n.doubleValue() : 0;
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("empresa", GERAL);
+            l.put("codigo", txt(i.get("codigo")));
+            l.put("descricao", txt(i.get("descricao")));
+            l.put("categoria", txt(i.get("categoria")));
+            l.put("quantidade", qtd);
+            l.put("minimo", i.get("estoque_minimo") instanceof Number n ? n.doubleValue() : 0);
+            l.put("custo", custo);
+            l.put("total", arredondar(qtd * custo));
+            linhas.add(l);
+        }
+        return montar("Estoque (posição atual)",
+                List.of(col("codigo", "Código"), col("descricao", "Descrição"), col("categoria", "Categoria"), col("quantidade", "Qtd", "numero"),
+                        col("minimo", "Mínimo", "numero"), col("custo", "Custo un.", "moeda"), col("total", "Total", "moeda")),
+                linhas, List.of("quantidade", "total"));
+    }
+
+    private Relatorio pneusEstoque(Long t) {
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> p : jdbc.linhas("""
+                SELECT numero, marca, modelo, medida, condicao, situacao, local, valor FROM pneus
+                WHERE empresa_id = ? AND situacao <> 'inutilizado' ORDER BY numero""", t)) {
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("empresa", GERAL);
+            l.put("numero", txt(p.get("numero")));
+            l.put("marca", txt(p.get("marca")));
+            l.put("modelo", txt(p.get("modelo")));
+            l.put("medida", txt(p.get("medida")));
+            l.put("condicao", txt(p.get("condicao")));
+            String sit = String.valueOf(p.get("situacao"));
+            l.put("situacao", SITUACAO.getOrDefault(sit, sit));
+            l.put("local", txt(p.get("local")));
+            l.put("quantidade", 1.0);
+            l.put("valor", Relatorios.numero(p.get("valor")));
+            linhas.add(l);
+        }
+        return montar("Pneus em estoque (posição atual)",
+                List.of(col("numero", "Pneu nº"), col("marca", "Marca"), col("modelo", "Modelo"), col("medida", "Medida"),
+                        col("condicao", "Condição"), col("situacao", "Situação"), col("local", "Local"),
+                        col("quantidade", "Qtd", "numero"), col("valor", "Valor", "moeda")),
+                linhas, List.of("quantidade", "valor"));
+    }
+
+    /** Entradas e saídas no período (o romaneio de reforma não entra). */
+    private Relatorio pneus(Long t, Relatorios.Periodo p) {
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> m : jdbc.linhas("""
+                SELECT h.data, h.tipo, h.pneu_id, h.placa, p.numero, p.marca, p.modelo, p.condicao
+                FROM pneus_historico h LEFT JOIN pneus p ON p.id = h.pneu_id AND p.empresa_id = h.empresa_id
+                WHERE h.empresa_id = ? AND h.data >= ? AND h.data < ?
+                  AND h.tipo NOT LIKE 'romaneio%' AND h.tipo NOT LIKE '%reforma%' ORDER BY h.data, h.id""", t, p.inicio(), p.fimExclusivo())) {
+            String tipo = String.valueOf(m.get("tipo"));
+            boolean entrada = tipo.equals("entrada") || tipo.equals("retorno_estoque");
+            String marca = m.get("marca") == null ? "-" : m.get("marca") + (m.get("modelo") != null ? " " + m.get("modelo") : "");
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("empresa", GERAL);
+            l.put("data", m.get("data"));
+            l.put("movimento", MOVIMENTO.getOrDefault(tipo, tipo));
+            l.put("pneu", m.get("numero") != null ? m.get("numero") : m.get("pneu_id"));
+            l.put("marca", marca);
+            l.put("condicao", txt(m.get("condicao")));
+            l.put("placa", txt(m.get("placa")));
+            l.put("entradas", entrada ? 1.0 : 0.0);
+            l.put("saidas", entrada ? 0.0 : 1.0);
+            linhas.add(l);
+        }
+        return montar("Pneus: estoque, entradas e saídas",
+                List.of(col("data", "Data", "data"), col("movimento", "Movimento"), col("pneu", "Pneu nº"), col("marca", "Marca/modelo"),
+                        col("condicao", "Condição"), col("placa", "Placa"), col("entradas", "Entradas", "numero"), col("saidas", "Saídas", "numero")),
+                linhas, List.of("entradas", "saidas"));
+    }
+}
