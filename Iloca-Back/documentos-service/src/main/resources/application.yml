@@ -74,14 +74,6 @@ flyway:
       clean-disabled: true           # nunca permitir flyway clean
       baseline-on-migrate: false
 
-jpa:
-  default:
-    properties:
-      hibernate:
-        default_schema: ${database.schema}
-        hbm2ddl:
-          auto: none   # o schema é versionado pelo Flyway (src/main/resources/db/migration)
-
 kafka:
   bootstrap:
     servers: ${KAFKA_BOOTSTRAP_SERVERS:`localhost:9092`}

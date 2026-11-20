@@ -17,7 +17,6 @@ class DataSourceConfigTest {
             Environment env = ctx.getEnvironment().start();
             assertThat(env.getProperty("datasources.default.url", String.class).orElseThrow())
                     .isEqualTo("jdbc:postgresql://localhost:5432/iloca_bd?currentSchema=" + SCHEMA);
-            assertThat(env.getProperty("jpa.default.properties.hibernate.default_schema", String.class)).contains(SCHEMA);
             assertThat(env.getProperty("flyway.datasources.default.schemas", String.class)).contains(SCHEMA);
             assertThat(env.getProperty("flyway.datasources.default.default-schema", String.class)).contains(SCHEMA);
             assertThat(env.getProperty("flyway.datasources.default.enabled", Boolean.class)).contains(false);
