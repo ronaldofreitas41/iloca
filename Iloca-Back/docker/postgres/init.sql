@@ -1,10 +1,11 @@
--- Um banco por serviço (database-per-service) na mesma instância PostgreSQL local.
--- Executado apenas na primeira inicialização do volume.
-CREATE DATABASE iloca_iam OWNER iloca;
-CREATE DATABASE iloca_cadastros OWNER iloca;
-CREATE DATABASE iloca_comercial OWNER iloca;
-CREATE DATABASE iloca_operacao OWNER iloca;
-CREATE DATABASE iloca_financeiro OWNER iloca;
-CREATE DATABASE iloca_alertas OWNER iloca;
-CREATE DATABASE iloca_documentos OWNER iloca;
-CREATE DATABASE iloca_auditoria OWNER iloca;
+-- SOMENTE para o PostgreSQL local descartável (perfil "localdb" do docker-compose).
+-- Executa apenas na primeira inicialização do volume, dentro do database iloca_bd.
+-- Um database, um schema por serviço. Em produção (Locaweb) use docs/sql/01_criar_schemas.sql (revisão manual).
+CREATE SCHEMA IF NOT EXISTS iloca_iam;
+CREATE SCHEMA IF NOT EXISTS iloca_cadastros;
+CREATE SCHEMA IF NOT EXISTS iloca_comercial;
+CREATE SCHEMA IF NOT EXISTS iloca_operacao;
+CREATE SCHEMA IF NOT EXISTS iloca_financeiro;
+CREATE SCHEMA IF NOT EXISTS iloca_alertas;
+CREATE SCHEMA IF NOT EXISTS iloca_documentos;
+CREATE SCHEMA IF NOT EXISTS iloca_auditoria;

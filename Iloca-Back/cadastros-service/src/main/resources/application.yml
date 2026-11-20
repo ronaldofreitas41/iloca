@@ -33,24 +33,41 @@ micronaut:
     serialization:
       inclusion: ALWAYS   # mantém os campos null na resposta, como a API anterior
 
+# Um único database PostgreSQL (DB_NAME) com um schema por serviço. O search_path da conexão fica fixo em
+# DB_SCHEMA (currentSchema), então o JDBC puro (SequenciaService, ConsultaJdbc) também só enxerga este schema.
+database:
+  host: ${DB_HOST:localhost}
+  port: ${DB_PORT:5432}
+  name: ${DB_NAME:iloca_bd}
+  schema: ${DB_SCHEMA:iloca_cadastros}
+
 datasources:
   default:
-    url: ${DB_URL:`jdbc:postgresql://localhost:5432/iloca_cadastros`}
-    username: ${DB_USER:iloca}
-    password: ${DB_PASSWORD}
+    url: jdbc:postgresql://${database.host}:${database.port}/${database.name}?currentSchema=${database.schema}
+    username: ${DB_USER:iloca_bd}
+    password: ${DB_PASSWORD}   # obrigatório; nunca versionar
     driver-class-name: org.postgresql.Driver
     db-type: postgres
     dialect: POSTGRES
+    schema-generate: NONE
 
+# Flyway DESLIGADO por padrão (FLYWAY_ENABLED=false): produção só recebe DDL por script revisado e manual.
+# Em ambiente local/descartável, FLYWAY_ENABLED=true aplica as migrations SOMENTE no schema deste serviço.
 flyway:
   datasources:
     default:
-      enabled: true
+      enabled: ${FLYWAY_ENABLED:false}
+      schemas: ${database.schema}
+      default-schema: ${database.schema}
+      create-schemas: false          # schemas são criados por script SQL manual
+      clean-disabled: true           # nunca permitir flyway clean
+      baseline-on-migrate: false
 
 jpa:
   default:
     properties:
       hibernate:
+        default_schema: ${database.schema}
         hbm2ddl:
           auto: none   # o schema é versionado pelo Flyway (src/main/resources/db/migration)
 

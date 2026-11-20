@@ -33,14 +33,14 @@ e auditoria trafegam pelo Kafka.
 ![Arquitetura geral](docs/diagramas/01-arquitetura.png)
 
 Princípios:
-- **Baixo acoplamento:** database-per-service, sem JOIN entre serviços; integração por eventos Kafka.
+- **Baixo acoplamento:** um único database PostgreSQL com **um schema por serviço** (sem JOIN entre schemas), sem JOIN entre serviços; integração por eventos Kafka.
 - **Segurança em camadas:** JWT validado no gateway e em cada serviço; permissão e tenant checados no backend em toda operação.
 - **Evolução versionada:** o schema só muda por migration Flyway (`hbm2ddl = none`).
 - **Sem duplicação:** o que é comum (tenant, JWT, erros, auditoria, numeração, CRUD base) vive no módulo `shared`.
 
 ## 2. Serviços
 
-| Módulo | Porta | Banco | Responsabilidade |
+| Módulo | Porta | Schema (database `iloca_bd`) | Responsabilidade |
 |---|---|---|---|
 | `shared` | — | — | biblioteca: tenant, JWT/permissões, erros, auditoria (Kafka), numeração por empresa, `CrudService` |
 | `gateway` | 8080 | — | valida JWT, CORS, roteia `/api/{recurso}/**` (compatível com o front atual) e `/api/{serviço}/**` |
@@ -149,21 +149,26 @@ kafka/               Topics.java · producer/ · consumer/ · event/
 Pré-requisitos: **Java 25** e **Docker**. Copie `.env.example` para `.env` e preencha os valores.
 
 ```bash
-docker compose up -d postgres kafka          # infraestrutura
+docker compose up -d kafka minio              # infraestrutura (o PostgreSQL é o remoto; local descartável: --profile localdb up -d postgres)
 ./mvnw -DskipTests package                   # compila todos os módulos
 java -jar iam-service/target/iam-service-0.1.jar   # um serviço (com as variáveis abaixo exportadas)
 docker compose --profile apps up -d --build  # infra + todos os serviços + gateway
 ```
 
-Se a porta 5432 do host já estiver em uso, defina `POSTGRES_PORT=5433` e use
-`DB_URL=jdbc:postgresql://localhost:5433/iloca_<servico>`. Para um PostgreSQL gerenciado, aponte `DB_URL`, `DB_USER` e `DB_PASSWORD` para ele.
+**Banco:** um único PostgreSQL (`iloca_bd`, Locaweb) com os schemas `iloca_iam`, `iloca_cadastros`, `iloca_comercial`,
+`iloca_operacao`, `iloca_financeiro`, `iloca_alertas`, `iloca_documentos` e `iloca_auditoria`. Cada serviço fixa o schema na conexão
+(`currentSchema`), no Hibernate (`default_schema`) e no Flyway (`schemas`). O **Flyway vem desligado** (`FLYWAY_ENABLED=false`);
+o DDL de produção é aplicado manualmente a partir de `docs/sql/`. Detalhes e scripts: `docs/sql/`.
 
 ### Variáveis de ambiente
 
 | Variável | Onde | Obrigatória | Descrição |
 |---|---|---|---|
 | `JWT_SECRET` | todos + gateway | sim | segredo HS256 (32+ caracteres), **o mesmo em todos** |
-| `DB_URL` / `DB_USER` / `DB_PASSWORD` | serviços | senha sim | `jdbc:postgresql://host:5432/iloca_<servico>` |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` | serviços | host sim | `iloca_bd.postgresql.dbaas.com.br` / `5432` / `iloca_bd` |
+| `DB_USER` / `DB_PASSWORD` | serviços | senha sim | usuário (padrão `iloca_bd`) e senha — **nunca versionar** |
+| `DB_SCHEMA` | serviços | não | já tem o padrão de cada serviço (ex.: `iloca_iam`); o compose fixa por serviço |
+| `FLYWAY_ENABLED` | serviços | não | padrão `false`; `true` só em PostgreSQL local descartável |
 | `KAFKA_BOOTSTRAP_SERVERS` | serviços | não | padrão `localhost:9092` |
 | `SUPER_ADMIN_LOGIN` / `SUPER_ADMIN_PASSWORD` | iam | 1ª subida | cria o SUPER_ADMIN uma única vez (login padrão `ronaldo`). **Troque a senha inicial** |
 | `IAM_URL` | financeiro, operacao | não | padrão `http://localhost:8081` |
@@ -171,7 +176,7 @@ Se a porta 5432 do host já estiver em uso, defina `POSTGRES_PORT=5433` e use
 | `*_URL` dos serviços | gateway | não | destinos do roteamento |
 | `FRONT_ORIGIN` | gateway | não | origem CORS (`http://localhost:3000`) |
 | `JWT_FUSO` | iam | não | fuso da meia-noite que encerra a sessão (padrão `America/Sao_Paulo`) |
-| `POSTGRES_PASSWORD` / `POSTGRES_PORT` | compose | senha sim | senha e porta publicada do Postgres local |
+| `POSTGRES_PORT` | compose (`localdb`) | não | porta do Postgres local descartável (usa `DB_PASSWORD`) |
 
 Nenhum segredo fica no código; o `.env` não é versionado.
 

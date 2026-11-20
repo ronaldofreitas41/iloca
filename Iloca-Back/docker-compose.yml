@@ -2,27 +2,32 @@
 #
 # Só infra (rode os serviços pela IDE / mvn mn:run):  docker compose up -d
 # Infra + todos os serviços e o gateway:             docker compose --profile apps up -d --build
-# Antes de subir: cp .env.example .env  e defina POSTGRES_PASSWORD, JWT_SECRET e SUPER_ADMIN_PASSWORD.
+# Banco: um único PostgreSQL (Locaweb) com um schema por serviço; defina DB_HOST/DB_PASSWORD/... no .env.
+# PostgreSQL local descartável para desenvolvimento:  docker compose --profile localdb up -d postgres
+#   (com DB_HOST=host.docker.internal ou localhost e FLYWAY_ENABLED=true no .env; ver docs/sql/README.md)
+# Antes de subir: cp .env.example .env  e defina DB_*, JWT_SECRET e SUPER_ADMIN_PASSWORD.
 # Com a UI do Kafka:                                 docker compose --profile ui up -d   -> http://localhost:8089
 # Derrubar:                                          docker compose down      (mantém dados)
-# Derrubar e zerar:                                  docker compose down -v
+# Derrubar e zerar (volume local):                  docker compose down -v   (nunca toca o banco da Locaweb)
 
 services:
 
+  # APENAS desenvolvimento local (perfil "localdb"). Em produção/VPS NÃO se sobe PostgreSQL: usa-se o da Locaweb.
   postgres:
     image: postgres:16-alpine
     container_name: iloca-postgres
+    profiles: ["localdb"]
     environment:
-      POSTGRES_USER: iloca
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
-      POSTGRES_DB: postgres
+      POSTGRES_USER: iloca_bd
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-}
+      POSTGRES_DB: iloca_bd
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # só loopback, nunca exposto publicamente
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U iloca"]
+      test: ["CMD-SHELL", "pg_isready -U iloca_bd -d iloca_bd"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -100,8 +105,6 @@ services:
         MODULE: iam-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -111,9 +114,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       SUPER_ADMIN_LOGIN: ${SUPER_ADMIN_LOGIN:-ronaldo}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_iam
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_iam
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   cadastros-service:
@@ -123,8 +130,6 @@ services:
         MODULE: cadastros-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -133,9 +138,13 @@ services:
       PORT: 8082
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_cadastros
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_cadastros
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   comercial-service:
@@ -145,8 +154,6 @@ services:
         MODULE: comercial-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -155,9 +162,13 @@ services:
       PORT: 8083
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_comercial
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_comercial
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   operacao-service:
@@ -167,8 +178,6 @@ services:
         MODULE: operacao-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -178,9 +187,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
       FINANCEIRO_URL: http://financeiro-service:8085
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_operacao
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_operacao
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   financeiro-service:
@@ -190,8 +203,6 @@ services:
         MODULE: financeiro-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -201,9 +212,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
       OPERACAO_URL: http://operacao-service:8084
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_financeiro
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_financeiro
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   alertas-service:
@@ -213,8 +228,6 @@ services:
         MODULE: alertas-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -226,9 +239,13 @@ services:
       CADASTROS_URL: http://cadastros-service:8082
       OPERACAO_URL: http://operacao-service:8084
       COMERCIAL_URL: http://comercial-service:8083
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_alertas
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_alertas
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   documentos-service:
@@ -238,8 +255,6 @@ services:
         MODULE: documentos-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -248,9 +263,13 @@ services:
       PORT: 8087
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_documentos
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_documentos
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: iloca
@@ -263,8 +282,6 @@ services:
         MODULE: auditoria-service
     profiles: ["apps"]
     depends_on:
-      postgres:
-        condition: service_healthy
       kafka:
         condition: service_started
     ports:
@@ -273,9 +290,13 @@ services:
       PORT: 8088
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
-      DB_URL: jdbc:postgresql://postgres:5432/iloca_auditoria
-      DB_USER: iloca
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-iloca}
+      DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_NAME: ${DB_NAME:-iloca_bd}
+      DB_SCHEMA: iloca_auditoria
+      DB_USER: ${DB_USER:-iloca_bd}
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
 volumes:
