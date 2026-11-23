@@ -100,7 +100,7 @@ export function ComponenteEstoque() {
   });
 
   // Movimentação de estoque (entrada, saída e ajuste de saldo) feita aqui mesmo, sem sair da aba.
-  type Movimento = { id: string; tipo: string; quantidade: string | number; saldo_anterior: string | number; saldo_novo: string | number; motivo?: string | null; usuario?: string | null; origem?: string | null; criado_em: string };
+  type Movimento = { id: string; tipo: string; quantidade: string | number; saldo_anterior: string | number; saldo_novo: string | number; motivo?: string | null; usuario?: string | null; origem?: string | null; criado_em: string; custo_unitario?: string | number | null; fornecedor?: string | null };
   const [movOpen, setMovOpen] = useState(false);
   const [movCodigo, setMovCodigo] = useState("");
   const [movTipo, setMovTipo] = useState<"entrada" | "saida" | "ajuste">("entrada");
@@ -109,6 +109,9 @@ export function ComponenteEstoque() {
   const [movObs, setMovObs] = useState("");
   const [movSalvando, setMovSalvando] = useState(false);
   const [movHistorico, setMovHistorico] = useState<Movimento[]>([]);
+  const [movCompras, setMovCompras] = useState<Movimento[]>([]);
+  const [movCusto, setMovCusto] = useState("");
+  const [movFornecedor, setMovFornecedor] = useState("");
   const movItem = itens.find((i) => i.codigo === movCodigo);
   const movSaldoAtual = Number(movItem?.quantidade ?? 0);
   const movNumero = Number(movQtd.replace(",", "."));
@@ -117,7 +120,15 @@ export function ComponenteEstoque() {
     : movTipo === "entrada" ? movSaldoAtual + movNumero : movTipo === "saida" ? movSaldoAtual - movNumero : movNumero;
 
   async function carregarHistorico(codigo: string) {
-    if (!codigo) return setMovHistorico([]);
+    if (!codigo) {
+      setMovCompras([]);
+      return setMovHistorico([]);
+    }
+    // Últimas compras (entradas) do item: valor de custo e data, para comparar com a nova compra.
+    fetch(`/api/estoque/movimentacoes?codigo=${encodeURIComponent(codigo)}&tipo=entrada&limite=3`)
+      .then((r) => r.json())
+      .then((d) => setMovCompras(Array.isArray(d?.data) ? d.data : []))
+      .catch(() => setMovCompras([]));
     try {
       const res = await fetch(`/api/estoque/movimentacoes?codigo=${encodeURIComponent(codigo)}&limite=8`);
       const dados = await res.json();
@@ -134,6 +145,8 @@ export function ComponenteEstoque() {
     setMovQtd("");
     setMovMotivo("");
     setMovObs("");
+    setMovCusto("");
+    setMovFornecedor("");
     setMovOpen(true);
     carregarHistorico(codigo);
   }
@@ -149,7 +162,7 @@ export function ComponenteEstoque() {
       const res = await fetch("/api/estoque/movimentacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo: movItem.codigo, tipo: movTipo, quantidade: movNumero, motivo: movMotivo, observacoes: movObs }),
+        body: JSON.stringify({ codigo: movItem.codigo, tipo: movTipo, quantidade: movNumero, motivo: movMotivo, observacoes: movObs, ...(movTipo === "entrada" ? { custo_unitario: Number(movCusto.replace(",", ".")) || null, fornecedor: movFornecedor.trim() } : {}) }),
       });
       if (!res.ok) {
         const erro = await res.json().catch(() => null);
@@ -160,6 +173,8 @@ export function ComponenteEstoque() {
       setMovQtd("");
       setMovMotivo("");
       setMovObs("");
+      setMovCusto("");
+      setMovFornecedor("");
     } catch (erro) {
       alert(erro instanceof Error ? erro.message : "Não foi possível registrar a movimentação.");
     } finally {
@@ -781,6 +796,38 @@ export function ComponenteEstoque() {
                 <Input type="number" min="0" step="0.001" value={movQtd} onChange={(e) => setMovQtd(e.target.value)} className="h-10 bg-input border-border" />
               </div>
             </div>
+            {movTipo === "entrada" && movItem && (
+              <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Valor de custo unitário desta compra (R$)</Label>
+                    <Input inputMode="decimal" placeholder="0,00" value={movCusto} onChange={(e) => setMovCusto(e.target.value)} className="h-10 bg-input border-border" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Fornecedor</Label>
+                    <Input value={movFornecedor} onChange={(e) => setMovFornecedor(e.target.value)} className="h-10 bg-input border-border" />
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Compras anteriores deste item</p>
+                  {movCompras.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">Nenhuma compra anterior registrada.</p>
+                  ) : (
+                    <ul className="divide-y divide-border rounded-md border border-border text-xs">
+                      {movCompras.map((c) => (
+                        <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                          <span>
+                            <strong>{c.custo_unitario != null ? formatCurrency(Number(c.custo_unitario)) : "custo não informado"}</strong>
+                            {" "}× {Number(c.quantidade)}{c.fornecedor ? ` — ${c.fornecedor}` : ""}
+                          </span>
+                          <span className="text-muted-foreground">{new Date(c.criado_em).toLocaleDateString("pt-BR")}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
             {movItem && (
               <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs">
                 Saldo atual: <strong>{movSaldoAtual}</strong>

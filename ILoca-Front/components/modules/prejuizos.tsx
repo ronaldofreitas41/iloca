@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
 
 type Prejuizo = {
   id: string | number;
@@ -126,10 +126,9 @@ export function Prejuizos() {
   }
 
   async function excluir(prejuizo: Prejuizo) {
-    if (!window.confirm(`Excluir o prejuízo ${prejuizo.numero || ""}${prejuizo.cliente ? ` de ${prejuizo.cliente}` : ""}? Esta ação não pode ser desfeita.`)) return;
     try {
-      await chamarApi(`/api/prejuizos/${prejuizo.id}`, "DELETE");
-      await carregar();
+      // Pede a senha de exclusão (master) antes de enviar o DELETE.
+      if (await deleteRegistro(`/api/prejuizos/${prejuizo.id}`)) await carregar();
     } catch (erro) {
       alert(mensagemErro(erro));
     }

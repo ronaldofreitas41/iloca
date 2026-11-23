@@ -52,6 +52,7 @@ iloca:
       implementos: cadastros
       estoque: cadastros
       estoque-movimentacoes: cadastros
+      lista-compras: cadastros
       pneus: cadastros
       pneus-historico: cadastros
       romaneios: cadastros

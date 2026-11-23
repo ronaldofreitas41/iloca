@@ -653,6 +653,7 @@ export function Equipamentos() {
 
             <section className="space-y-3 rounded-lg border border-border p-3">
               <p className="text-sm font-semibold">Vencimentos (alerta em Pendências 10 dias antes)</p>
+              <p className="text-xs text-muted-foreground">Deixe a data em branco para não gerar alerta.</p>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label>Cronotacógrafo — vencimento</Label>

@@ -54,12 +54,15 @@ function compareValues(left: unknown, right: unknown): number {
   });
 }
 
-export function useSortableData<T>(items: readonly T[]) {
+export function useSortableData<T>(
+  items: readonly T[],
+  initial?: { key: string; direction: SortDirection; getValue: SortValueGetter<T> },
+) {
   const [sort, setSort] = useState<{
     key: string;
     direction: SortDirection;
     getValue: SortValueGetter<T>;
-  } | null>(null);
+  } | null>(initial ?? null);
 
   const sortedItems = useMemo(() => {
     if (!sort) return [...items];

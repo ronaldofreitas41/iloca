@@ -17,4 +17,6 @@ public record EstoqueMovimentacaoRequestDTO(
         @JsonProperty("observacoes") String observacoes,
         @JsonProperty("origem") String origem,
         @JsonProperty("usuario") String usuario,
-        @JsonProperty("criado_em") Object criadoEm) {}
+        @JsonProperty("criado_em") Object criadoEm,
+        @JsonProperty("custo_unitario") Object custoUnitario,
+        @JsonProperty("fornecedor") String fornecedor) {}

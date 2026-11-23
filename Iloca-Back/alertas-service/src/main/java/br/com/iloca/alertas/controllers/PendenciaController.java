@@ -31,7 +31,7 @@ public class PendenciaController {
 
     /** Ações sobre as pendências manuais. */
     @Post
-    public Ok acao(Authentication auth, @Body PendenciaAcaoRequestDTO body) {
-        return service.executar(Sessao.de(auth), body);
+    public Ok acao(Authentication auth, @Header("Authorization") String authorization, @Body PendenciaAcaoRequestDTO body) {
+        return service.executar(Sessao.de(auth), authorization, body);
     }
 }

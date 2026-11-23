@@ -20,6 +20,8 @@ micronaut:
         url: ${OPERACAO_URL:`http://localhost:8084`}
       comercial:
         url: ${COMERCIAL_URL:`http://localhost:8083`}
+      financeiro:
+        url: ${FINANCEIRO_URL:`http://localhost:8085`}
   security:
     authentication: bearer
     token:

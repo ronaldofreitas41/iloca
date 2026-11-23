@@ -11,4 +11,6 @@ public record PendenciaAcaoRequestDTO(
         @JsonProperty("titulo") String titulo,
         @JsonProperty("descricao") String descricao,
         @JsonProperty("vencimento") Object vencimento,
-        @JsonProperty("responsavel") String responsavel) {}
+        @JsonProperty("responsavel") String responsavel,
+        @JsonProperty("ajudaId") Object ajudaId,
+        @JsonProperty("mes") String mes) {}

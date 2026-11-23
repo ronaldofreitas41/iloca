@@ -48,7 +48,8 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Proposta } from "@/lib/types";
-import { deleteRegistro, formatarData } from "@/lib/utils";
+import { deleteRegistro, formatarData, formatCurrency } from "@/lib/utils";
+import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
 import {
   PageSizeSelect,
   PaginationControls,
@@ -344,6 +345,7 @@ export function Propostas() {
   const [pageSize, setPageSize] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProposta, setEditingProposta] = useState<Proposta | null>(null);
+  const [consultando, setConsultando] = useState<Proposta | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
@@ -516,7 +518,11 @@ export function Propostas() {
     sortKey,
     sortDirection,
     toggleSort,
-  } = useSortableData(filteredPropostas);
+  } = useSortableData(filteredPropostas, {
+    key: "numero",
+    direction: "desc",
+    getValue: (item) => item.numero || item.id,
+  });
 
   useEffect(() => {
     setPage(1);
@@ -798,14 +804,6 @@ export function Propostas() {
                         getValue={(item) => item.contratante}
                       />
                       <SortableTableHead<Proposta>
-                        label="Obra"
-                        sortKey="obra"
-                        activeSortKey={sortKey}
-                        direction={sortDirection}
-                        onSort={toggleSort}
-                        getValue={(item) => item.obra}
-                      />
-                      <SortableTableHead<Proposta>
                         label="Equipamento / Modelo"
                         sortKey="veiculo"
                         activeSortKey={sortKey}
@@ -848,9 +846,6 @@ export function Propostas() {
                           </div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          {proposta.obra || "-"}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
                           <div className="font-semibold text-foreground">{proposta.veiculo || "-"}</div>
                           <div>Modelo: {proposta.modelo || "-"}</div>
                         </TableCell>
@@ -876,6 +871,7 @@ export function Propostas() {
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
+                            <BotaoLupa titulo="Consultar proposta" onClick={() => setConsultando(proposta)} />
                             <Button
                               variant="ghost"
                               size="icon"
@@ -950,6 +946,60 @@ export function Propostas() {
           </Card>
         </main>
       </div>
+
+      <ConsultaDialog
+        aberto={!!consultando}
+        onFechar={() => setConsultando(null)}
+        titulo={consultando ? `Proposta ${consultando.numero || consultando.id}` : "Proposta"}
+        descricao={consultando?.contratante}
+        secoes={consultando ? [
+          {
+            titulo: "Geral",
+            campos: [
+              { rotulo: "Contratante", valor: consultando.contratante },
+              { rotulo: "E-mail", valor: consultando.email },
+              { rotulo: "Obra", valor: consultando.obra },
+              { rotulo: "Emissão", valor: consultando.data },
+              { rotulo: "Validade", valor: consultando.validade },
+              { rotulo: "Criada por", valor: consultando.criadoPor },
+            ],
+          },
+          {
+            titulo: "Equipamento",
+            campos: [
+              { rotulo: "Equipamento", valor: consultando.veiculo },
+              { rotulo: "Modelo", valor: consultando.modelo },
+              { rotulo: "Ano", valor: consultando.ano },
+              { rotulo: "Quantidade", valor: consultando.qtd },
+              { rotulo: "Km", valor: consultando.mostrarKmHr ? consultando.km : "" },
+              { rotulo: "Horímetro", valor: consultando.mostrarKmHr ? consultando.horimetro : "" },
+              { rotulo: "Franquia", valor: consultando.franquia },
+            ],
+            tabela: consultando.linhas?.length
+              ? {
+                  colunas: ["Turno", "Valor/hora", "Garantia", "Valor mensal"],
+                  linhas: consultando.linhas.map((l) => [l.turno, formatCurrency(l.vh), l.gar, formatCurrency(l.vm)]),
+                }
+              : undefined,
+          },
+          {
+            titulo: "Condições comerciais",
+            campos: [
+              { rotulo: "Cobrança", valor: consultando.cobrancaModo === "hora" ? "Por hora trabalhada" : "Valor fechado (mensal)" },
+              { rotulo: "Valor fechado", valor: consultando.valorFechado ? formatCurrency(Number(consultando.valorFechado)) : "" },
+              { rotulo: "Mobilização", valor: consultando.mobilValor ? `${consultando.mobilTipo || ""} ${formatCurrency(consultando.mobilValor)}` : "" },
+              { rotulo: "Duração", valor: consultando.duracao },
+              { rotulo: "Tempo de locação", valor: consultando.tempoLocacao },
+              { rotulo: "Multa", valor: consultando.multaPct ? `${consultando.multaPct}%` : "" },
+              { rotulo: "Responsabilidade", valor: consultando.resp },
+              { rotulo: "Seguro", valor: consultando.seguro },
+              { rotulo: "Ciclo de medição", valor: consultando.ciclo },
+              { rotulo: "Pagamento", valor: consultando.pagamento },
+              { rotulo: "Observações", valor: consultando.obs },
+            ],
+          },
+        ] : []}
+      />
 
       {/* Modal / Dialog de Cadastro/Edição */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen} disablePointerDismissal>

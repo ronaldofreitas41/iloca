@@ -47,6 +47,17 @@ function prazo(dias: number | null) {
   return `vence em ${dias} dia(s)`;
 }
 
+/** Linha vencida: fundo preto com texto claro e faixa vermelha, para destacar a pendência. */
+const FUNDO_VENCIDO =
+  "border-l-4 border-red-600 bg-black text-white [&_.text-muted-foreground]:!text-gray-300 [&_.text-red-700]:!text-red-300 [&_a]:!text-white";
+const vencido = (dias: number | null | undefined) => dias !== null && dias !== undefined && dias < 0;
+const passou = (data?: string | null) => {
+  if (!data) return false;
+  const hoje = new Date();
+  const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
+  return data.slice(0, 10) < iso;
+};
+
 function dataHora(iso?: string | null) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -238,7 +249,7 @@ export function Pendencias() {
 
           <Bloco destaque titulo="Pendências cadastradas" descricao="Criadas por usuários. Ao concluir, saem da lista; as vencidas de meses anteriores são removidas na virada do mês." quantidade={dados.manuais.length}>
             {dados.manuais.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-amber-500 bg-amber-50/60 px-5 py-4 text-base">
+              <li key={m.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-base ${vencido(m.diasParaVencer) ? FUNDO_VENCIDO : "border-l-4 border-amber-500 bg-amber-50/60"}`}>
                 <span className="min-w-0">
                   <strong className="text-lg">{m.titulo}</strong>
                   {(m.remarcacoes ?? 0) > 0 && (
@@ -276,7 +287,7 @@ export function Pendencias() {
 
           <Bloco titulo="Contratos próximos do vencimento" descricao="Faltam 15 dias ou menos para o fim do período. Combine um novo contrato com o cliente: depois de vencido, o contrato não gera mais medições." quantidade={dados.contratos.length}>
             {dados.contratos.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <li key={c.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${vencido(c.diasParaVencer) ? FUNDO_VENCIDO : ""}`}>
                 <span>
                   <strong>{c.numero}</strong> — {c.contratante || "Sem contratante"}{c.obra ? ` · ${c.obra}` : ""}
                   <span className={`block text-xs ${c.diasParaVencer !== null && c.diasParaVencer < 0 ? "text-red-700" : "text-muted-foreground"}`}>
@@ -290,7 +301,7 @@ export function Pendencias() {
 
           <Bloco titulo="Medições a gerar" descricao="Contratos aprovados cujo ciclo de medição fecha hoje (ou já fechou) e ainda não têm a medição lançada." quantidade={dados.medicoesAGerar.length}>
             {dados.medicoesAGerar.map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <li key={m.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${m.diasAtraso > 0 ? FUNDO_VENCIDO : ""}`}>
                 <span>
                   <strong>Gerar a medição do contrato {m.numero}</strong>{m.contratante ? ` — ${m.contratante}` : ""}{m.obra ? ` · ${m.obra}` : ""}
                   <span className="block text-xs text-muted-foreground">
@@ -306,7 +317,7 @@ export function Pendencias() {
             {dados.ajudas.map((a) => {
               const chave = `${a.ajudaId}-${a.mes}`;
               return (
-                <li key={chave} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <li key={chave} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${vencido(a.diasParaVencer) ? FUNDO_VENCIDO : ""}`}>
                   <span>
                     <strong>{a.motorista}</strong> {a.empresa ? `· ${a.empresa}` : ""} {a.placa ? `· ${a.placa}` : ""}
                     <span className="block text-xs text-muted-foreground">
@@ -328,7 +339,7 @@ export function Pendencias() {
 
           <Bloco titulo="Vencimentos de documentos da frota" descricao="Cronotacógrafo, Inmetro, ANTT e outros — alerta 10 dias antes." quantidade={dados.documentos.length}>
             {dados.documentos.map((d) => (
-              <li key={`${d.equipamentoId}-${d.documento}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <li key={`${d.equipamentoId}-${d.documento}`} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${vencido(d.diasParaVencer) ? FUNDO_VENCIDO : ""}`}>
                 <span>
                   <strong>{d.placa}</strong> — {d.documento}
                   <span className="block text-xs text-muted-foreground">{formatDate(d.vencimento)} ({prazo(d.diasParaVencer)})</span>
@@ -340,7 +351,7 @@ export function Pendencias() {
 
           <Bloco titulo="Revisões vencidas" descricao="Equipamentos que alcançaram o km ou horímetro da próxima revisão. Saem daqui quando a revisão for atualizada." quantidade={dados.revisoes.length}>
             {dados.revisoes.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <li key={r.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${FUNDO_VENCIDO}`}>
                 <span>
                   <strong>{r.placa || "Sem placa"}</strong> — {r.equipamento || r.tipo || "Revisão"}
                   <span className="block text-xs text-red-700">
@@ -357,7 +368,7 @@ export function Pendencias() {
 
           <Bloco titulo="Seguros a vencer" descricao="Apólices que vencem em até 15 dias." quantidade={dados.seguros.length}>
             {dados.seguros.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <li key={s.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${vencido(s.diasParaVencer) ? FUNDO_VENCIDO : ""}`}>
                 <span>
                   <strong>{s.seguradora}</strong> — apólice {s.numero_apolice}
                   <span className="block text-xs text-muted-foreground">
@@ -380,7 +391,7 @@ export function Pendencias() {
 
           <Bloco titulo="Romaneios de reforma aguardando retorno" descricao="Pneus enviados à reformadora que ainda não voltaram." quantidade={dados.romaneios.length}>
             {dados.romaneios.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+              <li key={r.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${passou(r.previsao_retorno) ? FUNDO_VENCIDO : ""}`}>
                 <span>
                   <strong>{r.numero}</strong> — {r.reformadora}
                   <span className="block text-xs text-muted-foreground">Previsão de retorno: {formatDate(r.previsao_retorno)}</span>

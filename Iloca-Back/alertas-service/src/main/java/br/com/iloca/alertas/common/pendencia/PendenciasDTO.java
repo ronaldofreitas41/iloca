@@ -15,7 +15,7 @@ public record PendenciasDTO(
         @JsonProperty("medicoesAGerar") List<Object> medicoesAGerar,
         @JsonProperty("contratos") List<Contrato> contratos,
         @JsonProperty("revisoes") List<Revisao> revisoes,
-        @JsonProperty("ajudas") List<Object> ajudas,
+        @JsonProperty("ajudas") List<br.com.iloca.alertas.clients.FinanceiroClient.AjudaPendente> ajudas,
         @JsonProperty("documentos") List<Documento> documentos,
         @JsonProperty("seguros") List<Seguro> seguros,
         @JsonProperty("pneus") List<PendenciaPneu> pneus,

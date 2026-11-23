@@ -38,6 +38,7 @@ import {
   Search,
   Check,
   Building2,
+  ShoppingCart,
 } from "lucide-react";
 import { NavItem, Permissoes } from "./types";
 
@@ -52,7 +53,19 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           href: "/pendencias",
           resource: "pendencias",
           icon: Siren,
-        }
+        },
+        {
+          href: "/venda-avaria",
+          label: "Venda/Avaria",
+          resource: "venda_avaria",
+          icon: CircleDollarSign,
+        },
+        {
+          href: "/lista-compras",
+          label: "Lista de Compras",
+          resource: "lista_compras",
+          icon: ShoppingCart,
+        },
       ],
     },
     {
@@ -111,7 +124,6 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           resource: "prejuizos",
           icon: ArrowDownRight,
         },
-        { href: "/seguro", label: "Seguro", resource: "seguro", icon: Lock },
         // {
         //   href: "/funcionarios",
         //   label: "Funcionarios",
@@ -147,12 +159,19 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           resource: "contratos",
           icon: FileText,
         },
+        { href: "/frota", label: "Frota", resource: "frota", icon: Truck },
+        { href: "/seguro", label: "Seguro", resource: "seguro", icon: Lock },
+        {
+          href: "/mobilizacao",
+          label: "Mob/Desmob",
+          resource: "mobilizacao",
+          icon: Camera,
+        },
       ],
     },
     {
       label: "Frota e Manutenção",
       items: [
-        { href: "/frota", label: "Frota ", resource: "frota", icon: Truck },
         {
           href: "/manutencao",
           label: "Manutenção",
@@ -166,22 +185,10 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: CircleQuestionMark,
         },
         {
-          href: "/venda-avaria",
-          label: "Venda/Avaria  ",
-          resource: "venda_avaria",
-          icon: CircleDollarSign,
-        },
-        {
           href: "/acomp-revisao",
           label: "Acomp. Revisão",
           resource: "acomp_revisao",
           icon: Wrench,
-        },
-        {
-          href: "/mobilizacao",
-          label: "Mob/Desmob",
-          resource: "mobilizacao",
-          icon: Camera,
         },
       ],
     },
@@ -286,8 +293,8 @@ export const permissoesExtras: Record<
   // Um interruptor por relatório (chave "rel:<tipo>"): cada usuário só gera os relatórios liberados.
   relatorios: [
     { chave: "rel:faturamento", label: "Faturamento por período" },
-    { chave: "rel:lucro-empresa", label: "Lucro por empresa" },
-    { chave: "rel:lucro-parceiros", label: "Lucro sobre parceiros" },
+    { chave: "rel:lucro-empresa", label: "Resultado por empresa" },
+    { chave: "rel:lucro-parceiros", label: "Resultado sobre parceiros" },
     { chave: "rel:a-pagar", label: "A pagar por período" },
     { chave: "rel:a-receber", label: "A receber por período" },
     { chave: "rel:pagar-receber", label: "Pagar e receber (juntos)" },
@@ -298,6 +305,7 @@ export const permissoesExtras: Record<
     { chave: "rel:clientes", label: "Clientes" },
     { chave: "rel:parceiros", label: "Parceiros" },
     { chave: "rel:pendencias", label: "Pendências" },
+    { chave: "rel:frota", label: "Frota (posição atual)" },
   ],
   pneus: [
     { chave: "pneus-criar", label: "Criar" },
@@ -323,6 +331,7 @@ export const RELATORIO_PERMISSOES_ANTIGAS: Record<string, string[]> = {
   clientes: ["rel-creceber"],
   parceiros: ["rel-cpagar"],
   pendencias: ["rel-estq"],
+  frota: ["rel-estq"],
 };
 
 /**

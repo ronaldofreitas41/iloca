@@ -239,6 +239,7 @@ services:
       CADASTROS_URL: http://cadastros-service:8082
       OPERACAO_URL: http://operacao-service:8084
       COMERCIAL_URL: http://comercial-service:8083
+      FINANCEIRO_URL: http://financeiro-service:8085
       DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-iloca_bd}

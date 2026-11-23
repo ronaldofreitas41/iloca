@@ -50,6 +50,7 @@ import {
   type PlacaMedicao,
 } from "@/lib/medicoes";
 import { gerarPdfMedicao } from "@/lib/pdf/pdfMedicao";
+import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
 import { escolherOrientacaoPdf, type OrientacaoPdf } from "@/lib/pdf/orientacao";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { StatusSelect } from "@/components/ui/status-select";
@@ -351,6 +352,7 @@ export function Medicoes() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [processandoId, setProcessandoId] = useState<string | null>(null);
+  const [consultando, setConsultando] = useState<MedicaoApi | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [aprovando, setAprovando] = useState<MedicaoApi | null>(null);
   const [descontoAprovacao, setDescontoAprovacao] = useState("");
@@ -1023,6 +1025,7 @@ export function Medicoes() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex flex-wrap justify-end gap-1">
+                              <BotaoLupa titulo="Consultar medição" onClick={() => setConsultando(medicao)} />
                               <Button variant="ghost" size="icon" title="Baixar PDF" onClick={() => baixarPdf(medicao)}>
                                 <FileDown className="h-4 w-4 text-primary" />
                               </Button>
@@ -1061,6 +1064,34 @@ export function Medicoes() {
           </Card>
         </main>
       </div>
+
+      <ConsultaDialog
+        aberto={!!consultando}
+        onFechar={() => setConsultando(null)}
+        titulo={consultando ? `Medição ${consultando.numero || consultando.id}` : "Medição"}
+        descricao={consultando?.cliente_nome || consultando?.cliente}
+        secoes={consultando ? [
+          {
+            titulo: "Geral",
+            campos: [
+              { rotulo: "Cliente", valor: consultando.cliente_nome || consultando.cliente },
+              { rotulo: "Obra", valor: consultando.obra },
+              { rotulo: "Período", valor: formatarPeriodoExibicao(consultando.periodo) },
+              { rotulo: "Vencimento", valor: consultando.data_vencimento ? consultando.data_vencimento.slice(0, 10).split("-").reverse().join("/") : "" },
+              { rotulo: "Status", valor: consultando.status },
+              { rotulo: "Valor", valor: formatCurrency(Number(consultando.valor || 0)) },
+              { rotulo: "Parceiro", valor: consultando.parceiro },
+              { rotulo: "Observações", valor: consultando.observacoes },
+            ],
+            tabela: consultando.placas?.length
+              ? {
+                  colunas: ["Placa", "Valor"],
+                  linhas: consultando.placas.map((pl) => typeof pl === "string" ? [pl, "-"] : [pl.placa, formatCurrency(Number(pl.valor || 0))]),
+                }
+              : undefined,
+          },
+        ] : []}
+      />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="bg-white max-h-[92vh] overflow-y-auto sm:max-w-3xl">

@@ -19,7 +19,7 @@ public final class PermissoesCatalogo {
     public static final List<String> MODULOS = List.of(
             "acomp_revisao", "ajuda", "ajudas_motoristas", "checklist", "clientes", "configuracoes",
             "contas_pagar", "contas_receber", "contas_vencidas", "contratos", "dashboard", "estoque",
-            "fluxo", "frota", "funcionarios", "manutencao", "medicoes", "mobilizacao", "nf_e", "parceiros",
+            "fluxo", "frota", "funcionarios", "lista_compras", "manutencao", "medicoes", "mobilizacao", "nf_e", "parceiros",
             "pendencias", "pneus", "prejuizos", "propostas", "relatorios", "seguro", "tratativas", "venda_avaria");
 
     private PermissoesCatalogo() {}

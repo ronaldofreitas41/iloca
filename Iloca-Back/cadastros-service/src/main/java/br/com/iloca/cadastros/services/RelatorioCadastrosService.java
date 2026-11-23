@@ -41,6 +41,7 @@ public class RelatorioCadastrosService {
             case "estoque" -> estoque(tenant);
             case "pneus-estoque" -> pneusEstoque(tenant);
             case "pneus" -> pneus(tenant, Relatorios.periodo(inicio, fim));
+            case "frota" -> frota(tenant);
             default -> throw ApiException.naoEncontrado("Relatório inexistente neste serviço: " + tipo);
         };
     }
@@ -67,6 +68,36 @@ public class RelatorioCadastrosService {
                 List.of(col("codigo", "Código"), col("descricao", "Descrição"), col("categoria", "Categoria"), col("quantidade", "Qtd", "numero"),
                         col("minimo", "Mínimo", "numero"), col("custo", "Custo un.", "moeda"), col("total", "Total", "moeda")),
                 linhas, List.of("quantidade", "total"));
+    }
+
+    /** Frota (posição atual): um veículo/equipamento por linha. */
+    private Relatorio frota(Long t) {
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> e : jdbc.linhas("""
+                SELECT placa, frota, tipo, marca, modelo, ano, status, km_atual, horimetro, valor_aquisicao, situacao_financeira
+                FROM equipamentos WHERE empresa_id = ? ORDER BY placa, frota""", t)) {
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("empresa", GERAL);
+            l.put("placa", txt(e.get("placa")));
+            l.put("frota", txt(e.get("frota")));
+            l.put("tipo", txt(e.get("tipo")));
+            l.put("marca", txt(e.get("marca")));
+            l.put("modelo", txt(e.get("modelo")));
+            l.put("ano", txt(e.get("ano")));
+            l.put("status", txt(e.get("status")));
+            l.put("km", Relatorios.numero(e.get("km_atual")));
+            l.put("horimetro", Relatorios.numero(e.get("horimetro")));
+            l.put("situacaoFinanceira", txt(e.get("situacao_financeira")));
+            l.put("valor", Relatorios.numero(e.get("valor_aquisicao")));
+            l.put("quantidade", 1.0);
+            linhas.add(l);
+        }
+        return montar("Frota (posição atual)",
+                List.of(col("placa", "Placa"), col("frota", "Frota"), col("tipo", "Tipo"), col("marca", "Marca"), col("modelo", "Modelo"),
+                        col("ano", "Ano"), col("status", "Status"), col("km", "Km", "numero"), col("horimetro", "Horímetro", "numero"),
+                        col("situacaoFinanceira", "Situação financeira"), col("valor", "Valor de aquisição", "moeda"),
+                        col("quantidade", "Qtd", "numero")),
+                linhas, List.of("quantidade", "valor"));
     }
 
     private Relatorio pneusEstoque(Long t) {

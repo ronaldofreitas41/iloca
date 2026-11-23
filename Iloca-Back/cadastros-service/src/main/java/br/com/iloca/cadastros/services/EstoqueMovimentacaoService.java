@@ -41,6 +41,8 @@ public class EstoqueMovimentacaoService extends CrudService<EstoqueMovimentacao,
         if (r.origem() != null) entidade.setOrigem(r.origem());
         if (r.usuario() != null) entidade.setUsuario(r.usuario());
         if (r.criadoEm() != null) entidade.setCriadoEm(Conv.dataHora(r.criadoEm(), "criado_em"));
+        if (r.custoUnitario() != null) entidade.setCustoUnitario(Conv.decimal(r.custoUnitario(), "custo_unitario"));
+        if (r.fornecedor() != null) entidade.setFornecedor(r.fornecedor());
     }
 
     @Override
@@ -57,7 +59,9 @@ public class EstoqueMovimentacaoService extends CrudService<EstoqueMovimentacao,
                 entidade.getObservacoes(),
                 entidade.getOrigem(),
                 entidade.getUsuario(),
-                entidade.getCriadoEm());
+                entidade.getCriadoEm(),
+                entidade.getCustoUnitario(),
+                entidade.getFornecedor());
     }
 
     @Override

@@ -136,8 +136,8 @@ public class RelatorioFinanceiroService {
         l.put("recebido", arredondar(recebido));
         l.put("pago", arredondar(pago));
         l.put("lucro", arredondar(recebido - pago));
-        return montar("Lucro (recebido − pago, regime de caixa)",
-                List.of(col("empresa", "Empresa"), col("recebido", "Recebido", "moeda"), col("pago", "Pago", "moeda"), col("lucro", "Lucro", "moeda")),
+        return montar("Resultado (recebido − pago, regime de caixa)",
+                List.of(col("empresa", "Empresa"), col("recebido", "Recebido", "moeda"), col("pago", "Pago", "moeda"), col("lucro", "Resultado", "moeda")),
                 List.of(l), List.of("recebido", "pago", "lucro"));
     }
 

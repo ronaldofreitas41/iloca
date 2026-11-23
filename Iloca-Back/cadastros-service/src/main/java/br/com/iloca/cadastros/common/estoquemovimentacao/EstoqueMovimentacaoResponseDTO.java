@@ -19,4 +19,6 @@ public record EstoqueMovimentacaoResponseDTO(
         @JsonProperty("observacoes") String observacoes,
         @JsonProperty("origem") String origem,
         @JsonProperty("usuario") String usuario,
-        @JsonProperty("criado_em") LocalDateTime criadoEm) {}
+        @JsonProperty("criado_em") LocalDateTime criadoEm,
+        @JsonProperty("custo_unitario") BigDecimal custoUnitario,
+        @JsonProperty("fornecedor") String fornecedor) {}

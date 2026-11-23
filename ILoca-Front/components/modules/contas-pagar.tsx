@@ -33,7 +33,7 @@ import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Despesa } from "@/lib/types";
-import { deleteRegistro } from "@/lib/utils";
+import { deleteRegistro, getPlacas } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
@@ -59,6 +59,8 @@ export function ContasPagar() {
   const [statusFilter, setStatusFilter] = useState<string>("pendente");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [placaFilter, setPlacaFilter] = useState("");
+  const [placas, setPlacas] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -87,6 +89,7 @@ export function ContasPagar() {
 
   useEffect(() => {
     fetchDespesas();
+    getPlacas().then(setPlacas);
   }, []);
 
   const [formData, setFormData] = useState({
@@ -104,7 +107,10 @@ export function ContasPagar() {
     const matchesSearch =
       (d.descricao?.toLowerCase() || "").includes(search.toLowerCase()) ||
       (d.num_desp?.toLowerCase() || "").includes(search.toLowerCase()) ||
-      (d.fornecedor?.toLowerCase() || "").includes(search.toLowerCase());
+      (d.fornecedor?.toLowerCase() || "").includes(search.toLowerCase()) ||
+      (d.placa?.toLowerCase() || "").includes(search.toLowerCase());
+
+    const matchesPlaca = !placaFilter || (d.placa || "").toLowerCase().includes(placaFilter.trim().toLowerCase());
 
     const matchesCategory =
       categoryFilter === "all" || d.categoria === categoryFilter;
@@ -116,7 +122,7 @@ export function ContasPagar() {
     const matchesDate =
       (!dateFrom || vencimento >= dateFrom) && (!dateTo || vencimento <= dateTo);
 
-    return matchesSearch && matchesCategory && matchesStatus && matchesDate;
+    return matchesSearch && matchesPlaca && matchesCategory && matchesStatus && matchesDate;
   });
   const {
     sortedItems: sortedDespesas,
@@ -127,7 +133,7 @@ export function ContasPagar() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, categoryFilter, statusFilter, dateFrom, dateTo, pageSize]);
+  }, [search, categoryFilter, statusFilter, dateFrom, dateTo, placaFilter, pageSize]);
 
   const paginatedDespesas = paginate(sortedDespesas, page, pageSize);
 
@@ -210,6 +216,7 @@ export function ContasPagar() {
 
   const handleSave = async () => {
     if (!formData.descricao.trim()) return alert("Informe a descrição.");
+    if (formData.placa.trim() && !editingDespesa && !confirm("Atenção: esta despesa com placa entra no histórico do veículo. Se o mesmo gasto já foi lançado em Manutenção, ele será DUPLICADO. Deseja continuar?")) return;
     try {
       if (editingDespesa) {
         await chamarApi(`/api/despesas/${editingDespesa.id}`, "PUT", {
@@ -351,24 +358,40 @@ export function ContasPagar() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por descrição, número ou fornecedor..."
+                placeholder="Buscar por descrição, número, fornecedor ou placa..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 bg-input border-border"
               />
             </div>
             <Input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="sm:w-44 bg-input border-border"
+              placeholder="Placa"
+              list="placas-filtro"
+              value={placaFilter}
+              onChange={(e) => setPlacaFilter(e.target.value.toUpperCase())}
+              className="sm:w-32 bg-input border-border"
             />
-            <Input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="sm:w-44 bg-input border-border"
-            />
+            <datalist id="placas-filtro">
+              {placas.map((p) => <option key={p} value={p} />)}
+            </datalist>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>Período:</span>
+              <Input
+                type="date"
+                aria-label="Vencimento de"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="sm:w-40 bg-input border-border"
+              />
+              <span>até</span>
+              <Input
+                type="date"
+                aria-label="Vencimento até"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="sm:w-40 bg-input border-border"
+              />
+            </div>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="sm:w-44 bg-input border-border">
                   <SelectValue placeholder="Status" />
@@ -401,6 +424,7 @@ export function ContasPagar() {
                   <SortableTableHead<Despesa> label="Descrição" sortKey="descricao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.descricao} />
                   <SortableTableHead<Despesa> label="Categoria" sortKey="categoria" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.categoria} />
                   <SortableTableHead<Despesa> label="Fornecedor" sortKey="fornecedor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.fornecedor} />
+                  <SortableTableHead<Despesa> label="Placa" sortKey="placa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.placa} />
                   <SortableTableHead<Despesa> label="Vencimento" sortKey="data_vencimento" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.data_vencimento} />
                   <SortableTableHead<Despesa> label="Pagamento" sortKey="data_pagamento" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.data_pagamento} />
                   <SortableTableHead<Despesa> label="Valor" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => Number(despesa.valor) || 0} />
@@ -424,6 +448,9 @@ export function ContasPagar() {
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {despesa.fornecedor || "-"}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {despesa.placa || "-"}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {formatDate(despesa.data_vencimento)}
@@ -563,6 +590,25 @@ export function ContasPagar() {
                   className="bg-input border-border"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="placa" className="text-foreground">Placa (opcional)</Label>
+              <Input
+                id="placa"
+                list="placas-form"
+                value={formData.placa}
+                onChange={(e) => setFormData({ ...formData, placa: e.target.value.toUpperCase() })}
+                className="bg-input border-border"
+              />
+              <datalist id="placas-form">
+                {placas.map((p) => <option key={p} value={p} />)}
+              </datalist>
+              {formData.placa.trim() && (
+                <p className="text-xs text-amber-600">
+                  Com placa, a despesa entra no histórico do veículo. Se este gasto já foi lançado em Manutenção, vai duplicar.
+                </p>
+              )}
             </div>
 
             {!editingDespesa && (

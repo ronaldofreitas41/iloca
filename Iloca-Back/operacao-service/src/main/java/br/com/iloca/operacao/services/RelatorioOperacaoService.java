@@ -92,10 +92,10 @@ public class RelatorioOperacaoService {
             l.put("lucro", arredondar(faturado - repasse - corretor));
             linhas.add(l);
         }
-        return montar("Lucro sobre parceiros",
+        return montar("Resultado sobre parceiros",
                 List.of(col("empresa", "Empresa"), col("parceiro", "Parceiro"), col("data", "Data", "data"), col("numero", "Medição"),
                         col("faturado", "Faturado", "moeda"), col("repasse", "Repasse parceiro", "moeda"),
-                        col("corretor", "Corretor", "moeda"), col("lucro", "Lucro", "moeda")),
+                        col("corretor", "Corretor", "moeda"), col("lucro", "Resultado", "moeda")),
                 linhas, List.of("faturado", "repasse", "corretor", "lucro"));
     }
 

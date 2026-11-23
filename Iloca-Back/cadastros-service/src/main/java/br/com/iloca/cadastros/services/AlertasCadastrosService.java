@@ -77,8 +77,10 @@ public class AlertasCadastrosService {
     }
 
     private static void adicionar(List<Documento> saida, String id, String placa, String nome, Object data, LocalDate hoje, LocalDate fimJanela) {
-        if (data == null) return;
-        LocalDate d = LocalDate.parse(String.valueOf(data));
+        // Data em branco = documento sem controle: não gera alerta.
+        if (data == null || String.valueOf(data).isBlank()) return;
+        // Colunas podem vir como data ou data/hora ("2026-01-31 00:00:00"): usa só a data.
+        LocalDate d = LocalDate.parse(String.valueOf(data).trim().substring(0, 10));
         if (d.isAfter(fimJanela)) return;
         saida.add(new Documento(id, placa, nome, d, ChronoUnit.DAYS.between(hoje, d)));
     }

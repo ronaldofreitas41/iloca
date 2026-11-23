@@ -17,8 +17,8 @@ type Empresa = { id: string | number; nome: string };
 
 const ROTULOS: Record<string, string> = {
   faturamento: "Faturamento por período",
-  "lucro-empresa": "Lucro por empresa",
-  "lucro-parceiros": "Lucro sobre parceiros",
+  "lucro-empresa": "Resultado por empresa",
+  "lucro-parceiros": "Resultado sobre parceiros",
   "a-pagar": "A pagar por período",
   "a-receber": "A receber por período",
   "pagar-receber": "Pagar e receber (juntos)",
@@ -29,6 +29,7 @@ const ROTULOS: Record<string, string> = {
   clientes: "Clientes",
   parceiros: "Parceiros",
   pendencias: "Pendências (posição atual)",
+  frota: "Frota (posição atual)",
 };
 // Cada relatório é gerado pelo serviço que guarda os dados dele (o front só escolhe a rota).
 const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros"> = {
@@ -43,9 +44,10 @@ const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros"> = {
   estoque: "cadastros",
   "pneus-estoque": "cadastros",
   pneus: "cadastros",
+  frota: "cadastros",
 };
 // Relatórios que mostram a posição atual, sem usar o período.
-const SEM_PERIODO = new Set(["estoque", "pneus-estoque", "pendencias"]);
+const SEM_PERIODO = new Set(["estoque", "pneus-estoque", "pendencias", "frota"]);
 
 const formatarData = (valor: string) => (/^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor.split("-").reverse().join("/") : valor);
 

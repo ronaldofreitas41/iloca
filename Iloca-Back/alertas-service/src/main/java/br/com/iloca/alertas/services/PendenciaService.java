@@ -2,6 +2,7 @@ package br.com.iloca.alertas.services;
 
 import br.com.iloca.alertas.clients.CadastrosClient;
 import br.com.iloca.alertas.clients.ComercialClient;
+import br.com.iloca.alertas.clients.FinanceiroClient;
 import br.com.iloca.alertas.clients.OperacaoClient;
 import br.com.iloca.alertas.common.pendencia.PendenciaAcaoRequestDTO;
 import br.com.iloca.alertas.common.pendencia.PendenciasDTO;
@@ -49,14 +50,16 @@ public class PendenciaService {
     private final CadastrosClient cadastros;
     private final OperacaoClient operacao;
     private final ComercialClient comercial;
+    private final FinanceiroClient financeiro;
     private final Auditor auditor;
 
     public PendenciaService(PendenciaManualRepository manuais, CadastrosClient cadastros, OperacaoClient operacao,
-                            ComercialClient comercial, Auditor auditor) {
+                            ComercialClient comercial, FinanceiroClient financeiro, Auditor auditor) {
         this.manuais = manuais;
         this.cadastros = cadastros;
         this.operacao = operacao;
         this.comercial = comercial;
+        this.financeiro = financeiro;
         this.auditor = auditor;
     }
 
@@ -67,8 +70,10 @@ public class PendenciaService {
         boolean verSeguro = s.pode("seguro", Acao.VER);
         boolean verPneus = s.pode("pneus", Acao.VER);
         boolean verRevisao = s.pode("acomp_revisao", Acao.VER);
+        boolean verAjudas = s.pode("ajudas_motoristas", Acao.VER);
 
         CompletableFuture<List<PendenciasDTO.Contrato>> contratos = buscar("contratos", verContratos, List.of(), () -> comercial.contratos(authorization));
+        CompletableFuture<List<FinanceiroClient.AjudaPendente>> ajudas = buscar("ajudas", verAjudas, List.<FinanceiroClient.AjudaPendente>of(), () -> financeiro.ajudas(authorization));
         CompletableFuture<List<PendenciasDTO.Documento>> documentos = buscar("documentos", verFrota, List.of(), () -> cadastros.documentos(authorization));
         CompletableFuture<List<PendenciasDTO.Seguro>> seguros = buscar("seguros", verSeguro, List.of(), () -> operacao.seguros(authorization));
         CompletableFuture<CadastrosClient.Pneus> pneus = buscar("pneus", verPneus, new CadastrosClient.Pneus(List.of(), List.of()), () -> cadastros.pneus(authorization));
@@ -84,8 +89,8 @@ public class PendenciaService {
         acesso.put("seguro", verSeguro);
         acesso.put("pneus", verPneus);
         CadastrosClient.Pneus p = pneus.join();
-        // ajudas recorrentes de motorista e medições a gerar ainda não foram portadas: blocos vazios
-        return new PendenciasDTO(lista, List.of(), contratos.join(), revisoes.join(), List.of(), documentos.join(), seguros.join(),
+        // medições a gerar ainda não foram portadas: bloco vazio
+        return new PendenciasDTO(lista, List.of(), contratos.join(), revisoes.join(), ajudas.join(), documentos.join(), seguros.join(),
                 p.pneus(), p.romaneios(), acesso);
     }
 
@@ -137,7 +142,7 @@ public class PendenciaService {
     }
 
     @Transactional
-    public Ok executar(Sessao s, PendenciaAcaoRequestDTO r) {
+    public Ok executar(Sessao s, String authorization, PendenciaAcaoRequestDTO r) {
         Long tenant = s.exigir("pendencias", Acao.EDITAR);
         String acao = r.acao() == null ? "" : r.acao().trim();
         switch (acao) {
@@ -181,11 +186,30 @@ public class PendenciaService {
                 manuais.update(m);
                 auditor.registrar(s, "REMARCAR", "pendencias", m.getId(), m.getTitulo() + " -> " + novo);
             }
-            case "confirmar_ajuda", "recusar_ajuda" ->
-                    throw ApiException.invalido("As ajudas recorrentes de motorista ainda não estão disponíveis nesta versão.");
+            case "confirmar_ajuda", "recusar_ajuda", "desfazer_ajuda" -> {
+                try {
+                    financeiro.acaoAjuda(authorization, new FinanceiroClient.AcaoAjuda(acao, r.ajudaId(), r.mes()));
+                } catch (io.micronaut.http.client.exceptions.HttpClientResponseException e) {
+                    throw new ApiException(HttpStatus.valueOf(e.getStatus().getCode()), mensagemErro(e));
+                }
+            }
             default -> throw ApiException.invalido("Ação inválida.");
         }
         return Ok.sim();
+    }
+
+    /** Repassa a mensagem de erro do financeiro-service (ex.: "Este mês já foi tratado."). */
+    private static String mensagemErro(io.micronaut.http.client.exceptions.HttpClientResponseException e) {
+        try {
+            Object corpo = e.getResponse().getBody(Map.class).orElse(null);
+            if (corpo instanceof Map<?, ?> m) {
+                Object msg = m.get("message") != null ? m.get("message") : m.get("erro");
+                if (msg != null) return String.valueOf(msg);
+            }
+        } catch (RuntimeException ignorado) {
+            // usa a mensagem padrão abaixo
+        }
+        return "Não foi possível concluir a ação da ajuda de custo.";
     }
 
     private PendenciaManual carregar(Long tenant, Object id) {

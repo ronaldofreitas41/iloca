@@ -53,6 +53,12 @@ public class EstoqueMovimentacao extends TenantEntity {
     @Column(name = "usuario", length = 150)
     private String usuario;
 
+    @Column(name = "custo_unitario", precision = 14, scale = 2)
+    private BigDecimal custoUnitario;
+
+    @Column(name = "fornecedor", length = 150)
+    private String fornecedor;
+
     @Column(name = "criado_em")
     private LocalDateTime criadoEm = LocalDateTime.now();
 }
