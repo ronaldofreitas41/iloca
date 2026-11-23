@@ -88,13 +88,13 @@ public class EmpresaService {
         exigirSuperAdmin(s);
         Empresa e = carregar(id);
         boolean estavaAtiva = e.getAtivo();
-        aplicar(e, r);
         if (r.maxUsuarios() != null) {
             long atuais = usuarios.countByEmpresaId(id);
             if (r.maxUsuarios() < 1 || r.maxUsuarios() < atuais) {
                 throw ApiException.conflito("A empresa já tem " + atuais + " usuário(s): o limite não pode ser menor que isso.");
             }
         }
+        aplicar(e, r);
         validarCnpj(e.getCnpj(), id);
         Empresa salva = empresas.update(e);
         publicar(estavaAtiva != salva.getAtivo() ? (salva.getAtivo() ? "EMPRESA_ATIVADA" : "EMPRESA_INATIVADA") : "EMPRESA_ATUALIZADA", salva);
