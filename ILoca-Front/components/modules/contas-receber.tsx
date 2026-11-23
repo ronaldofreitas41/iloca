@@ -44,6 +44,7 @@ import {
 import { ContaReceber } from "@/lib/types";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
+import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
@@ -100,10 +101,10 @@ export function ContasReceber() {
   const [contas, setContas] = useState<ContaReceber[]>([]);
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("abertas");
-  // Filtro por vencimento: mês inteiro (AAAA-MM) e/ou período livre (de/até). Vazio = todas as datas.
-  const [filtroMes, setFiltroMes] = useState("");
-  const [filtroDe, setFiltroDe] = useState("");
-  const [filtroAte, setFiltroAte] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -175,9 +176,8 @@ export function ContasReceber() {
           : status === filtroStatus;
     const venc = conta.data_vencimento?.slice(0, 10) ?? "";
     const passaData =
-      (!filtroMes || venc.startsWith(filtroMes)) &&
-      (!filtroDe || (venc !== "" && venc >= filtroDe)) &&
-      (!filtroAte || (venc !== "" && venc <= filtroAte));
+      (!dateFrom || (venc !== "" && venc >= dateFrom)) &&
+      (!dateTo || (venc !== "" && venc <= dateTo));
     return (
       passaStatus &&
       passaData &&
@@ -192,7 +192,12 @@ export function ContasReceber() {
     sortDirection,
     toggleSort,
   } = useSortableData(filtradas);
-  const totalAberto = filtradas.reduce((t, c) => t + (Number(c.valor_total) || 0), 0);
+  useEffect(() => {
+    setPage(1);
+  }, [busca, filtroStatus, dateFrom, dateTo, pageSize]);
+
+  const contasPaginadas = paginate(contasOrdenadas, page, pageSize);
+  const totalFiltrado = filtradas.reduce((t, c) => t + (Number(c.valor_total) || 0), 0);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -233,54 +238,55 @@ export function ContasReceber() {
           </p>
         </header>
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
-          <Card>
-            <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="pl-9"
-                  placeholder="Buscar por lançamento, descrição, parceiro/contratante ou competência..."
-                  value={busca}
-                  onChange={(event) => setBusca(event.target.value)}
-                />
-              </div>
-              <Select value={filtroStatus} onValueChange={(v) => setFiltroStatus(v ?? "abertas")}>
-                <SelectTrigger className="sm:w-52">
-                  <SelectValue />
+      {/* Filters */}
+      <Card className="bg-card border-border">
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por lançamento, descrição, contratante/parceiro ou competência..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="pl-9 bg-input border-border"
+              />
+            </div>
+            <Input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="sm:w-44 bg-input border-border"
+            />
+            <Input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="sm:w-44 bg-input border-border"
+            />
+              <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+                <SelectTrigger className="sm:w-44 bg-input border-border">
+                  <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="abertas">Em aberto (pendentes + remarcadas)</SelectItem>
+                  <SelectItem value="abertas">Em aberto</SelectItem>
+                  <SelectItem value="todas">Todas</SelectItem>
+                  <SelectItem value="pendente">Pendentes</SelectItem>
+                  <SelectItem value="remarcado">Remarcadas</SelectItem>
                   <SelectItem value="pago">Recebidas</SelectItem>
                   <SelectItem value="atrasado">Atrasadas</SelectItem>
                   <SelectItem value="renegociado">Renegociadas</SelectItem>
-                  <SelectItem value="todas">Todas</SelectItem>
+                  <SelectItem value="cancelado">Canceladas</SelectItem>
                 </SelectContent>
               </Select>
-            </CardContent>
-            <CardContent className="flex flex-col gap-3 pt-0 sm:flex-row sm:flex-wrap sm:items-end">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground" htmlFor="filtro-mes">Mês de vencimento</label>
-                <Input id="filtro-mes" type="month" className="sm:w-44" value={filtroMes} onChange={(e) => { setFiltroMes(e.target.value); if (e.target.value) { setFiltroDe(""); setFiltroAte(""); } }} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground" htmlFor="filtro-de">Vencimento de</label>
-                <Input id="filtro-de" type="date" className="sm:w-44" value={filtroDe} onChange={(e) => { setFiltroDe(e.target.value); setFiltroMes(""); }} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground" htmlFor="filtro-ate">até</label>
-                <Input id="filtro-ate" type="date" className="sm:w-44" value={filtroAte} onChange={(e) => { setFiltroAte(e.target.value); setFiltroMes(""); }} />
-              </div>
-              <Button type="button" variant="outline" onClick={() => { setFiltroMes(new Date().toISOString().slice(0, 7)); setFiltroDe(""); setFiltroAte(""); }}>Este mês</Button>
-              {(filtroMes || filtroDe || filtroAte) && (
-                <Button type="button" variant="ghost" onClick={() => { setFiltroMes(""); setFiltroDe(""); setFiltroAte(""); }}>Limpar datas</Button>
-              )}
-            </CardContent>
-          </Card>
+            <PageSizeSelect pageSize={pageSize} onChange={setPageSize} />
+          </div>
+        </CardContent>
+      </Card>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Receipt className="h-5 w-5 text-primary" />
-                Lista de contas ({filtradas.length}) — {formatCurrency(totalAberto)}
+                Lista de contas ({filtradas.length}) — {formatCurrency(totalFiltrado)}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -299,7 +305,7 @@ export function ContasReceber() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {contasOrdenadas.map((conta) => {
+                    {contasPaginadas.map((conta) => {
                       const status = conta.status || "pendente";
                       const aberta = status === "pendente" || status === "remarcado";
                       const atrasada = status === "atrasado";
@@ -377,6 +383,12 @@ export function ContasReceber() {
                   </TableBody>
                 </Table>
               </div>
+              <PaginationControls
+                page={page}
+                pageSize={pageSize}
+                total={filtradas.length}
+                onPageChange={setPage}
+              />
             </CardContent>
           </Card>
         </main>
