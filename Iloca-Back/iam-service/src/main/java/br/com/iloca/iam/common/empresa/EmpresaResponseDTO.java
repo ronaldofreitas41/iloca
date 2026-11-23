@@ -24,4 +24,6 @@ public record EmpresaResponseDTO(
         @JsonProperty("cor_primaria") String corPrimaria,
         @JsonProperty("cor_secundaria") String corSecundaria,
         @JsonProperty("criado_em") LocalDateTime criadoEm,
-        @JsonProperty("atualizado_em") LocalDateTime atualizadoEm) {}
+        @JsonProperty("atualizado_em") LocalDateTime atualizadoEm,
+        @JsonProperty("max_usuarios") Integer maxUsuarios,
+        @JsonProperty("total_usuarios") Long totalUsuarios) {}

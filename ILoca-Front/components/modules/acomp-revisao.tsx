@@ -71,6 +71,8 @@ type FormData = {
   contato: string;
   telefone: string;
   telefone2: string;
+  responsavel: string;
+  telefoneResp: string;
   ultimaRevisaoKm: string;
   ultimaRevisaoHr: string;
   intervaloKm: string;
@@ -87,6 +89,8 @@ const formularioInicial: FormData = {
   contato: "",
   telefone: "",
   telefone2: "",
+  responsavel: "",
+  telefoneResp: "",
   ultimaRevisaoKm: "",
   ultimaRevisaoHr: "",
   intervaloKm: "",
@@ -109,7 +113,7 @@ function formatarNumero(valor: number) {
 
 function lerObservacoes(
   valor?: string | null,
-): Partial<FormData> & { ultimaOs?: string } {
+): Partial<FormData> & { ultimaOs?: string; origem?: string } {
   if (!valor) return {};
 
   try {
@@ -170,6 +174,7 @@ export default function AcompRevisaoPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Revisao | null>(null);
   const [busca, setBusca] = useState("");
+  const [aba, setAba] = useState<"frota" | "terceiro">("frota");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -253,6 +258,8 @@ export default function AcompRevisaoPage() {
         contato: dados.contato || "",
         telefone: dados.telefone || "",
         telefone2: dados.telefone2 || "",
+        responsavel: dados.responsavel || "",
+        telefoneResp: dados.telefoneResp || "",
         observacoes: dados.observacoes || "",
       }));
     }
@@ -285,16 +292,24 @@ export default function AcompRevisaoPage() {
       contato: dados.contato || "",
       telefone: dados.telefone || "",
       telefone2: dados.telefone2 || "",
+      responsavel: dados.responsavel || "",
+      telefoneResp: dados.telefoneResp || "",
       observacoes: dados.observacoes || "",
     });
     setDialogOpen(true);
   }
 
+  /** Acompanhamento da frota é gerado pela Manutenção preventiva: só leituras e contatos são editáveis. */
+  const editandoFrota = editing ? lerObservacoes(editing.observacoes).origem === "frota" : false;
+
   async function salvar() {
     if (salvando) return;
     setSalvando(true);
     const calculo = calcularSituacao(form);
+    const dadosAnteriores = editing ? lerObservacoes(editing.observacoes) : {};
     const dados = {
+      ...dadosAnteriores,
+      origem: editandoFrota ? "frota" : "terceiro",
       ultimaOs: form.equipamentoId
         ? ultimaPreventiva(form.equipamentoId)?.osNum || ""
         : "",
@@ -306,6 +321,8 @@ export default function AcompRevisaoPage() {
       contato: form.contato,
       telefone: form.telefone,
       telefone2: form.telefone2,
+      responsavel: form.responsavel,
+      telefoneResp: form.telefoneResp,
       observacoes: form.observacoes,
     };
     const payload = {
@@ -378,6 +395,7 @@ export default function AcompRevisaoPage() {
           revisao.status === "vencida";
         return { revisao, equipamento, dados, faltaKm, faltaHr, vencida };
       })
+      .filter(({ dados }) => (dados.origem === "frota" ? "frota" : "terceiro") === aba)
       .filter(
         ({ equipamento, dados }) =>
           nomeEquipamento(equipamento, dados.placaManual)
@@ -387,7 +405,7 @@ export default function AcompRevisaoPage() {
             .toLowerCase()
             .includes(busca.toLowerCase()),
       );
-  }, [revisoes, equipamentos, busca]);
+  }, [revisoes, equipamentos, busca, aba]);
   const {
     sortedItems: registrosOrdenados,
     sortKey,
@@ -445,13 +463,37 @@ export default function AcompRevisaoPage() {
               <h1 className="text-lg font-bold sm:text-2xl">Acomp. Revisão</h1>
             </div>
           </div>
-          <Button onClick={abrirNovo}>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo acompanhamento
-          </Button>
+          {aba === "terceiro" && (
+            <Button onClick={abrirNovo}>
+              <Plus className="mr-2 h-4 w-4" />
+              Novo acompanhamento
+            </Button>
+          )}
         </header>
 
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                ["frota", "Acomp. Frota"],
+                ["terceiro", "Acomp. Terceiro"],
+              ] as const
+            ).map(([valor, rotulo]) => (
+              <Button
+                key={valor}
+                type="button"
+                variant={aba === valor ? "default" : "outline"}
+                onClick={() => setAba(valor)}
+              >
+                {rotulo}
+              </Button>
+            ))}
+            <p className="text-sm text-muted-foreground">
+              {aba === "frota"
+                ? "Gerado automaticamente ao lançar uma manutenção PREVENTIVA da placa. Aqui você só informa KM/horímetro atuais, motorista e responsável."
+                : "Veículos de terceiros: lançamento manual, com última revisão e intervalo informados por você."}
+            </p>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             <Card>
               <CardContent className="flex items-center justify-between p-5">
@@ -658,9 +700,15 @@ export default function AcompRevisaoPage() {
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <Phone className="h-3.5 w-3.5" />
-                          Contato:{" "}
-                          {dados.contato || "Contato não informado"}
+                          Motorista:{" "}
+                          {dados.contato || "não informado"}
                           {dados.telefone ? ` · ${dados.telefone}` : ""}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3.5 w-3.5" />
+                          Responsável:{" "}
+                          {dados.responsavel || "não informado"}
+                          {dados.telefoneResp ? ` · ${dados.telefoneResp}` : ""}
                         </span>
                       </div>
                     </CardContent>
@@ -691,6 +739,7 @@ export default function AcompRevisaoPage() {
               <Label>Equipamento</Label>
               <PlacaInput
                 id="placa-acompanhamento"
+                disabled={editandoFrota}
                 value={equipamentos.find((item) => String(item.id) === form.equipamentoId)?.placa || form.placaManual}
                 options={equipamentos.map((item) => item.placa || "")}
                 onValueChange={(placa) => {
@@ -723,25 +772,31 @@ export default function AcompRevisaoPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Nome do contato</Label>
+              <Label>Nome do motorista</Label>
               <Input
-                placeholder="Encarregado ou motorista"
                 value={form.contato}
                 onChange={(event) => alterar("contato", event.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label>Telefone principal</Label>
+              <Label>Telefone do motorista</Label>
               <Input
                 value={form.telefone}
                 onChange={(event) => alterar("telefone", event.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label>Telefone 2</Label>
+              <Label>Responsável</Label>
               <Input
-                value={form.telefone2}
-                onChange={(event) => alterar("telefone2", event.target.value)}
+                value={form.responsavel}
+                onChange={(event) => alterar("responsavel", event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Telefone do responsável</Label>
+              <Input
+                value={form.telefoneResp}
+                onChange={(event) => alterar("telefoneResp", event.target.value)}
               />
             </div>
             <div className="border-t border-border pt-4 sm:col-span-2">
@@ -756,6 +811,7 @@ export default function AcompRevisaoPage() {
               <Input
                 type="number"
                 min="0"
+                disabled={editandoFrota}
                 value={form.ultimaRevisaoKm}
                 onChange={(event) =>
                   alterar("ultimaRevisaoKm", event.target.value)
@@ -767,6 +823,7 @@ export default function AcompRevisaoPage() {
               <Input
                 type="number"
                 min="0"
+                disabled={editandoFrota}
                 value={form.ultimaRevisaoHr}
                 onChange={(event) =>
                   alterar("ultimaRevisaoHr", event.target.value)
@@ -785,6 +842,7 @@ export default function AcompRevisaoPage() {
               <Input
                 type="number"
                 min="0"
+                disabled={editandoFrota}
                 value={form.intervaloKm}
                 onChange={(event) => alterar("intervaloKm", event.target.value)}
               />
@@ -794,6 +852,7 @@ export default function AcompRevisaoPage() {
               <Input
                 type="number"
                 min="0"
+                disabled={editandoFrota}
                 value={form.intervaloHr}
                 onChange={(event) => alterar("intervaloHr", event.target.value)}
               />

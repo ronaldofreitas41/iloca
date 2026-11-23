@@ -2,10 +2,12 @@ package br.com.iloca.iam.services;
 
 import br.com.iloca.iam.auth.PermissoesCatalogo;
 import br.com.iloca.iam.auth.Senhas;
+import br.com.iloca.iam.common.empresa.Empresa;
 import br.com.iloca.iam.common.perfil.Perfil;
 import br.com.iloca.iam.common.usuario.Usuario;
 import br.com.iloca.iam.common.usuario.UsuarioRequestDTO;
 import br.com.iloca.iam.common.usuario.UsuarioResponseDTO;
+import br.com.iloca.iam.repositories.EmpresaRepository;
 import br.com.iloca.iam.repositories.PerfilRepository;
 import br.com.iloca.iam.repositories.UsuarioRepository;
 import br.com.iloca.shared.error.ApiException;
@@ -32,8 +34,11 @@ public class UsuarioService {
     private final PerfilRepository perfis;
     private final Auditor auditor;
     private final Json json;
+    private final EmpresaRepository empresas;
 
-    public UsuarioService(UsuarioRepository usuarios, PerfilRepository perfis, Auditor auditor, Json json) {
+    public UsuarioService(UsuarioRepository usuarios, PerfilRepository perfis, Auditor auditor, Json json,
+                          EmpresaRepository empresas) {
+        this.empresas = empresas;
         this.usuarios = usuarios;
         this.perfis = perfis;
         this.auditor = auditor;
@@ -58,6 +63,14 @@ public class UsuarioService {
         return responder(carregar(s, id));
     }
 
+    /** Limite de usuários definido na criação da empresa (inclui o ADMIN). Nulo = sem limite. */
+    static void exigirVaga(Empresa empresa, long usuariosAtuais) {
+        Integer limite = empresa.getMaxUsuarios();
+        if (limite != null && usuariosAtuais >= limite) {
+            throw ApiException.conflito("Limite de usuários da empresa atingido (" + usuariosAtuais + " de " + limite + "). Solicite ampliação do plano.");
+        }
+    }
+
     @Transactional
     public UsuarioResponseDTO criar(Sessao s, UsuarioRequestDTO r) {
         exigirAdmin(s);
@@ -68,6 +81,8 @@ public class UsuarioService {
         String perfil = perfilPermitido(r.perfil() == null || r.perfil().isBlank() ? "OPERACIONAL" : r.perfil().trim());
         String login = r.login().trim();
         if (usuarios.existsByLogin(login)) throw ApiException.conflito("Este login já está em uso.");
+        Empresa empresa = empresas.findById(s.tenant()).orElseThrow(() -> ApiException.naoEncontrado("Empresa não encontrada."));
+        exigirVaga(empresa, usuarios.countByEmpresaId(s.tenant()));
 
         Usuario u = new Usuario();
         u.setEmpresaId(s.tenant()); // sempre a empresa do ADMIN logado

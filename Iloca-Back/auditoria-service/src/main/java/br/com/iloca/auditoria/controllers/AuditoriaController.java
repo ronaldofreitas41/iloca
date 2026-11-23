@@ -1,6 +1,7 @@
 package br.com.iloca.auditoria.controllers;
 
 import br.com.iloca.auditoria.common.auditoria.AuditoriaPaginaDTO;
+import br.com.iloca.auditoria.common.auditoria.AutoriaDTO;
 import br.com.iloca.auditoria.services.AuditoriaConsultaService;
 import br.com.iloca.shared.security.Sessao;
 import io.micronaut.core.annotation.Nullable;
@@ -10,6 +11,8 @@ import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.security.authentication.Authentication;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import java.util.List;
+
 @Controller("/auditoria")
 @Tag(name = "Auditoria")
 public class AuditoriaController {
@@ -18,6 +21,12 @@ public class AuditoriaController {
 
     public AuditoriaController(AuditoriaConsultaService service) {
         this.service = service;
+    }
+
+    /** Quem criou/alterou cada registro de um módulo. Exige apenas acesso ao módulo informado. */
+    @Get("/autoria")
+    public List<AutoriaDTO> autoria(Authentication auth, @QueryValue String modulo) {
+        return service.autoria(Sessao.de(auth), modulo);
     }
 
     /** Trilha somente leitura. Filtros: usuario, modulo, acao, inicio/fim (AAAA-MM-DD), busca, pagina, limite (até 5000). */

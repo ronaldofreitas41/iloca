@@ -1,5 +1,6 @@
 "use client";
 
+import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Menu, Plus, RotateCcw, ShoppingCart, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -233,7 +234,7 @@ export function ListaCompras() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="lc-forn">Fornecedor</Label>
-              <Input id="lc-forn" value={form.fornecedor} onChange={(e) => setForm({ ...form, fornecedor: e.target.value })} />
+              <NomeCadastroInput id="lc-forn" fontes={["parceiros", "clientes"]} value={form.fornecedor} onChange={(v) => setForm({ ...form, fornecedor: v })} aviso="Fornecedor não encontrado no cadastro. Confira o nome (a lista agrupa por fornecedor)." />
             </div>
           </div>
           <div className="flex justify-end gap-3">

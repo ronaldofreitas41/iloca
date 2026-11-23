@@ -48,6 +48,7 @@ import { compartilharWhatsApp } from "@/lib/whatsapp";
 import { gerarPdfVenda } from "@/lib/pdf/pdfVenda";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { lerImagemComprimida } from "@/lib/imagem";
+import { useAutoria } from "@/lib/use-autoria";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -67,6 +68,26 @@ interface Pneu {
   marca: string;
   medida: string;
   status?: string;
+}
+
+interface ItemEstoqueVenda {
+  id: string | number;
+  codigo?: string | null;
+  descricao?: string | null;
+  quantidade?: number | string | null;
+  unidade?: string | null;
+  custo_unitario?: number | string | null;
+  margem?: number | string | null;
+  tabela_venda?: number | string | null;
+}
+
+/** Preço de venda sugerido: tabela de venda do item, ou custo + margem. */
+function precoSugerido(i: ItemEstoqueVenda): number {
+  const tabela = Number(String(i.tabela_venda ?? "").replace(",", "."));
+  if (tabela > 0) return tabela;
+  const custo = Number(i.custo_unitario) || 0;
+  const margem = Number(String(i.margem ?? "0").replace(",", ".")) || 0;
+  return Math.round(custo * (1 + margem / 100) * 100) / 100;
 }
 
 interface Venda {
@@ -127,6 +148,7 @@ const mensagemWhatsApp = (v: Venda) =>
 
 export function Vendas() {
   const [vendas, setVendas] = useState<Venda[]>([]);
+  const { autoria } = useAutoria("venda_avaria", vendas);
   const [search, setSearch] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("todos");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -139,7 +161,10 @@ export function Vendas() {
   const [placas, setPlacas] = useState<string[]>([]);
   const [nomesClientes, setNomesClientes] = useState<string[]>([]);
   const [pneus, setPneus] = useState<Pneu[]>([]);
-  const [clienteManual, setClienteManual] = useState(true);
+  const [clienteManual, setClienteManual] = useState(false);
+  const [estoqueItens, setEstoqueItens] = useState<ItemEstoqueVenda[]>([]);
+  const [estoqueAberto, setEstoqueAberto] = useState(false);
+  const [estoqueBusca, setEstoqueBusca] = useState("");
   const [pneuSelecionadoModal, setPneuSelecionadoModal] = useState(false);
   const [pneuBusca, setPneuBusca] = useState("");
 
@@ -191,6 +216,10 @@ export function Vendas() {
     getPlacas().then(setPlacas);
     getNomesClientes().then(setNomesClientes);
     fetchPneus();
+    fetch("/api/estoque", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => setEstoqueItens(Array.isArray(d) ? d : d?.data || []))
+      .catch((e) => console.error("Erro ao carregar estoque:", e));
   }, []);
 
   async function fetchPneus() {
@@ -253,6 +282,14 @@ export function Vendas() {
   function removerItem(id: string) {
     const novosItems = formData.items.filter((i) => i.id !== id);
     recalcularForm(novosItems, formData.desconto);
+  }
+
+  function adicionarDoEstoque(item: ItemEstoqueVenda) {
+    const desc = `${item.codigo ? `[${item.codigo}] ` : ""}${item.descricao ?? ""}`.trim();
+    const novo: VendaItem = { id: gerarId(), desc, qtd: 1, val: precoSugerido(item), tipo: "Produto", fonte: "estoque" };
+    recalcularForm([...formData.items, novo], formData.desconto);
+    setEstoqueAberto(false);
+    setEstoqueBusca("");
   }
 
   function adicionarPneu() {
@@ -564,6 +601,11 @@ export function Vendas() {
                           {v.placa_medicao}
                         </span>
                       )}
+                      {autoria[String(v.id)]?.criadoPor && (
+                        <span className="ml-1 text-[10px] text-muted-foreground" title="Quem lançou">
+                          por {autoria[String(v.id)]?.criadoPor}
+                        </span>
+                      )}
                     </div>
 
                     {/* Data */}
@@ -609,11 +651,20 @@ export function Vendas() {
 
                     {/* Status badge */}
                     <div>
-                      <StatusSelect
-                        value={v.status}
-                        opcoes={OPCOES_STATUS}
-                        onChange={(novo) => alterarStatus(v, novo)}
-                      />
+                      {isMedicao ? (
+                        <span
+                          className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${st.color}`}
+                          title="Em medição: a baixa como faturada é automática, quando a venda entra na medição."
+                        >
+                          {st.label}
+                        </span>
+                      ) : (
+                        <StatusSelect
+                          value={v.status}
+                          opcoes={OPCOES_STATUS}
+                          onChange={(novo) => alterarStatus(v, novo)}
+                        />
+                      )}
                     </div>
 
                     {/* Ações */}
@@ -893,23 +944,27 @@ export function Vendas() {
                     className="bg-input border-border"
                   />
                 ) : (
-                  <Select
-                    value={formData.cliente}
-                    onValueChange={(value) =>
-                      setFormData({ ...formData, cliente: value })
-                    }
-                  >
-                    <SelectTrigger className="bg-input border-border">
-                      <SelectValue placeholder="Selecione um cliente" />
-                    </SelectTrigger>
-                    <SelectContent>
+                  <>
+                    <Input
+                      list="vendas-clientes-cadastro"
+                      placeholder="Digite para buscar no cadastro de clientes"
+                      value={formData.cliente}
+                      onChange={(e) =>
+                        setFormData({ ...formData, cliente: e.target.value })
+                      }
+                      className="bg-input border-border"
+                    />
+                    <datalist id="vendas-clientes-cadastro">
                       {nomesClientes.map((nome) => (
-                        <SelectItem key={nome} value={nome}>
-                          {nome}
-                        </SelectItem>
+                        <option key={nome} value={nome} />
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </datalist>
+                    {formData.cliente.trim() && !nomesClientes.includes(formData.cliente) && (
+                      <p className="text-xs text-red-600">
+                        Cliente não encontrado no cadastro. Escolha um da lista (ou marque "Digitar manual").
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
               <div className="space-y-1">
@@ -1028,6 +1083,13 @@ export function Vendas() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setEstoqueAberto((a) => !a)}
+                  className="px-3 py-1.5 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                >
+                  + Do estoque
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPneuSelecionadoModal(true)}
                   className="px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 transition-colors"
                 >
@@ -1100,6 +1162,46 @@ export function Vendas() {
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
+
+              {estoqueAberto && (
+                <div className="border border-border rounded-lg p-3 bg-muted/20 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-bold">Buscar no estoque (número ou descrição)</Label>
+                    <button type="button" onClick={() => setEstoqueAberto(false)} className="text-muted-foreground hover:text-foreground">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <Input
+                    autoFocus
+                    placeholder="Nº do item ou descrição..."
+                    value={estoqueBusca}
+                    onChange={(e) => setEstoqueBusca(e.target.value)}
+                    className="bg-input border-border text-xs h-8"
+                  />
+                  <div className="max-h-48 overflow-y-auto border border-border rounded bg-background">
+                    {estoqueItens
+                      .filter((i) => {
+                        const t = estoqueBusca.trim().toLowerCase();
+                        return !t || String(i.codigo ?? "").toLowerCase().includes(t) || String(i.descricao ?? "").toLowerCase().includes(t);
+                      })
+                      .slice(0, 50)
+                      .map((i) => (
+                        <div
+                          key={i.id}
+                          onClick={() => adicionarDoEstoque(i)}
+                          className="p-2 border-b border-border cursor-pointer hover:bg-muted transition-colors text-xs flex items-center justify-between gap-2"
+                        >
+                          <span>
+                            <span className="font-mono">{i.codigo}</span> — {i.descricao}
+                          </span>
+                          <span className="text-muted-foreground whitespace-nowrap">
+                            {Number(i.quantidade ?? 0)} {i.unidade ?? "UN"} · {formatCurrency(precoSugerido(i))}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               {/* Modal Seleção de Pneu */}
               {pneuSelecionadoModal && (

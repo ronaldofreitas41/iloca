@@ -52,7 +52,7 @@ public class EmpresaService {
     @Transactional
     public List<EmpresaResponseDTO> listar(Sessao s) {
         exigirSuperAdmin(s);
-        return empresas.findAllOrderByIdDesc().stream().map(EmpresaService::responder).toList();
+        return empresas.findAllOrderByIdDesc().stream().map(this::responder).toList();
     }
 
     @Transactional
@@ -71,6 +71,9 @@ public class EmpresaService {
     public EmpresaResponseDTO criar(Sessao s, EmpresaRequestDTO r) {
         exigirSuperAdmin(s);
         if (r.nome() == null || r.nome().isBlank()) throw ApiException.invalido("Informe o nome da empresa.");
+        if (r.maxUsuarios() == null || r.maxUsuarios() < 1) {
+            throw ApiException.invalido("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
+        }
         Empresa e = new Empresa();
         aplicar(e, r);
         validarCnpj(e.getCnpj(), null);
@@ -86,6 +89,12 @@ public class EmpresaService {
         Empresa e = carregar(id);
         boolean estavaAtiva = e.getAtivo();
         aplicar(e, r);
+        if (r.maxUsuarios() != null) {
+            long atuais = usuarios.countByEmpresaId(id);
+            if (r.maxUsuarios() < 1 || r.maxUsuarios() < atuais) {
+                throw ApiException.conflito("A empresa já tem " + atuais + " usuário(s): o limite não pode ser menor que isso.");
+            }
+        }
         validarCnpj(e.getCnpj(), id);
         Empresa salva = empresas.update(e);
         publicar(estavaAtiva != salva.getAtivo() ? (salva.getAtivo() ? "EMPRESA_ATIVADA" : "EMPRESA_INATIVADA") : "EMPRESA_ATUALIZADA", salva);
@@ -111,7 +120,8 @@ public class EmpresaService {
     public br.com.iloca.iam.common.usuario.UsuarioResponseDTO criarPrimeiroAdmin(Sessao s, Long empresaId,
             br.com.iloca.iam.common.usuario.UsuarioRequestDTO r) {
         exigirSuperAdmin(s);
-        carregar(empresaId);
+        Empresa empresa = carregar(empresaId);
+        UsuarioService.exigirVaga(empresa, usuarios.countByEmpresaId(empresaId));
         if (usuarios.countByEmpresaIdAndPerfil(empresaId, Perfis.ADMIN) > 0) {
             throw ApiException.conflito("Esta empresa já possui um ADMIN.");
         }
@@ -165,11 +175,13 @@ public class EmpresaService {
         if (r.logo() != null) e.setLogo(r.logo());
         if (r.corPrimaria() != null) e.setCorPrimaria(r.corPrimaria());
         if (r.corSecundaria() != null) e.setCorSecundaria(r.corSecundaria());
+        if (r.maxUsuarios() != null) e.setMaxUsuarios(r.maxUsuarios());
     }
 
-    static EmpresaResponseDTO responder(Empresa e) {
+    EmpresaResponseDTO responder(Empresa e) {
         return new EmpresaResponseDTO(e.getId(), e.getNome(), e.getRazaoSocial(), e.getCpf(), e.getCnpj(),
                 e.getInscricaoEstadual(), e.getTelefone(), e.getEmail(), e.getEndereco(), e.getCidade(), e.getEstado(),
-                e.getCep(), e.getAtivo(), e.getLogo(), e.getCorPrimaria(), e.getCorSecundaria(), e.getCriadoEm(), e.getAtualizadoEm());
+                e.getCep(), e.getAtivo(), e.getLogo(), e.getCorPrimaria(), e.getCorSecundaria(), e.getCriadoEm(), e.getAtualizadoEm(),
+                e.getMaxUsuarios(), usuarios.countByEmpresaId(e.getId()));
     }
 }

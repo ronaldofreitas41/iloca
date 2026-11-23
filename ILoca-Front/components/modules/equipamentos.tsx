@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -162,6 +164,7 @@ function alertasDocumentos(eq: EquipamentoApi) {
 
 export function Equipamentos() {
   const [equipamentos, setEquipamentos] = useState<EquipamentoApi[]>([]);
+  const { autoria } = useAutoria("frota", equipamentos);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [implementos, setImplementos] = useState<Implemento[]>([]);
   const [search, setSearch] = useState("");
@@ -340,6 +343,15 @@ export function Equipamentos() {
     setImplDialog(true);
   }
 
+  /** Atalho da lista: abre direto o cadastro de implemento para o veículo da linha. */
+  function implementoDoVeiculo(eq: EquipamentoApi) {
+    setEditing(eq);
+    setImplEditing(null);
+    setImplForm(implementoVazio);
+    setImplFinanceiro(financiamentoInicial());
+    setImplDialog(true);
+  }
+
   function editarImplemento(item: Implemento) {
     setImplEditing(item);
     setImplForm({
@@ -467,7 +479,8 @@ export function Equipamentos() {
                       <SortableTableHead<EquipamentoApi> label="Ano" sortKey="ano" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(eq) => eq.ano} />
                       <SortableTableHead<EquipamentoApi> label="Financeiro" sortKey="situacao_financeira" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(eq) => eq.situacao_financeira} />
                       <TableHead className="text-muted-foreground">Vencimentos</TableHead>
-                      <TableHead className="text-right text-muted-foreground">Ações</TableHead>
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-right text-muted-foreground">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -505,8 +518,12 @@ export function Equipamentos() {
                               ))
                             )}
                           </TableCell>
+                          <TableCell><AutoriaCelula autoria={autoria[String(eq.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
+                              <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Cadastrar implemento neste veículo" onClick={() => implementoDoVeiculo(eq)}>
+                                <Wrench className="mr-1 h-4 w-4" /> Implemento
+                              </Button>
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => editar(eq)}>
                                 <Edit className="h-4 w-4" />
                               </Button>

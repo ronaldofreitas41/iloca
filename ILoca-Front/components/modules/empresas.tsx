@@ -28,6 +28,8 @@ type Empresa = {
   cidade?: string | null;
   estado?: string | null;
   ativo?: boolean | null;
+  max_usuarios?: number | null;
+  total_usuarios?: number | null;
 };
 
 type EmpresaForm = {
@@ -39,11 +41,12 @@ type EmpresaForm = {
   cidade: string;
   estado: string;
   ativo: boolean;
+  max_usuarios: string;
 };
 
 type AdminForm = { nome: string; login: string; senha: string };
 
-const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true };
+const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true, max_usuarios: "" };
 const adminVazio: AdminForm = { nome: "", login: "", senha: "" };
 
 export function Empresas() {
@@ -104,6 +107,7 @@ export function Empresas() {
       cidade: empresa.cidade ?? "",
       estado: empresa.estado ?? "",
       ativo: empresa.ativo !== false,
+      max_usuarios: empresa.max_usuarios == null ? "" : String(empresa.max_usuarios),
     });
     setDialogOpen(true);
   }
@@ -111,6 +115,10 @@ export function Empresas() {
   async function salvar() {
     if (salvando) return;
     if (!form.nome.trim()) return alert("Informe o nome da empresa.");
+    const maxUsuarios = Math.floor(Number(form.max_usuarios));
+    if (!editando && !(maxUsuarios >= 1)) return alert("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
+    if (editando && form.max_usuarios !== "" && !(maxUsuarios >= 1)) return alert("A quantidade de usuários deve ser ao menos 1.");
+    const corpo = { ...form, max_usuarios: form.max_usuarios === "" ? undefined : maxUsuarios };
     if (!editando && criarAdmin) {
       if (!admin.nome.trim() || !admin.login.trim()) return alert("Informe o nome e o login do administrador.");
       if (admin.senha.length < 8) return alert("A senha do administrador deve ter ao menos 8 caracteres, com letras e números.");
@@ -118,9 +126,9 @@ export function Empresas() {
     setSalvando(true);
     try {
       if (editando) {
-        await chamarApi(`/api/empresas/${editando.id}`, "PUT", form);
+        await chamarApi(`/api/empresas/${editando.id}`, "PUT", corpo);
       } else {
-        const criada = await chamarApi<Empresa>("/api/empresas", "POST", { ...form, cnpj: form.cnpj.trim() || null });
+        const criada = await chamarApi<Empresa>("/api/empresas", "POST", { ...corpo, cnpj: form.cnpj.trim() || null });
         if (criarAdmin) {
           try {
             await chamarApi(`/api/empresas/${criada.id}/admin`, "POST", admin);
@@ -212,6 +220,7 @@ export function Empresas() {
                       <SortableTableHead<Empresa> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cnpj} />
                       <SortableTableHead<Empresa> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => `${e.cidade || ""} ${e.estado || ""}`} />
                       <SortableTableHead<Empresa> label="E-mail" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.email} />
+                      <TableHead>Usuários</TableHead>
                       <TableHead>Ativa</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
@@ -223,6 +232,7 @@ export function Empresas() {
                         <TableCell>{empresa.cnpj || "-"}</TableCell>
                         <TableCell>{[empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-"}</TableCell>
                         <TableCell>{empresa.email || "-"}</TableCell>
+                        <TableCell>{empresa.max_usuarios == null ? `${empresa.total_usuarios ?? 0} (sem limite)` : `${empresa.total_usuarios ?? 0} / ${empresa.max_usuarios}`}</TableCell>
                         <TableCell><Switch checked={empresa.ativo !== false} onCheckedChange={() => alternarAtivo(empresa)} aria-label="Empresa ativa" /></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" title="Criar administrador" aria-label="Criar administrador" onClick={() => { setAdmin(adminVazio); setAdminDe(empresa); }}><UserPlus className="h-4 w-4" /></Button>
@@ -247,6 +257,11 @@ export function Empresas() {
             {([["nome", "Nome fantasia"], ["razao_social", "Razão social"], ["cnpj", "CNPJ"], ["telefone", "Telefone"], ["email", "E-mail"], ["cidade", "Cidade"], ["estado", "UF"]] as [keyof EmpresaForm, string][]).map(([campo, label]) => (
               <div key={campo} className="space-y-2"><Label>{label}</Label><Input value={String(form[campo] ?? "")} onChange={(e) => alterar(campo, e.target.value as never)} /></div>
             ))}
+            <div className="space-y-2">
+              <Label>Quantidade de usuários *</Label>
+              <Input type="number" min={1} step={1} value={form.max_usuarios} onChange={(e) => alterar("max_usuarios", e.target.value as never)} placeholder="Ex.: 5" />
+              <p className="text-xs text-muted-foreground">Limite de usuários da empresa. O administrador conta como o 1º usuário.</p>
+            </div>
             <div className="flex items-center gap-3 sm:col-span-2"><Switch checked={form.ativo} onCheckedChange={(v) => alterar("ativo", v)} /><Label>Empresa ativa</Label></div>
           </div>
           {!editando && (

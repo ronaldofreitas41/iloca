@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useMemo, useState } from "react";
 import { Eye, Handshake, Menu, Search, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -39,6 +41,7 @@ const ROTULO: Record<string, string> = { aberto: "Em aberto", negociado: "Negoci
 
 export function Prejuizos() {
   const [prejuizos, setPrejuizos] = useState<Prejuizo[]>([]);
+  const { autoria } = useAutoria("prejuizos", prejuizos);
   const [busca, setBusca] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -211,6 +214,7 @@ export function Prejuizos() {
                       <SortableTableHead<Prejuizo> label="Vencimento original" sortKey="vencimento_original" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(p) => p.vencimento_original} />
                       <SortableTableHead<Prejuizo> label="Valor" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(p) => Number(p.valor) || 0} />
                       <SortableTableHead<Prejuizo> label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(p) => p.status} />
+                      <TableHead>Lançado por</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -240,6 +244,7 @@ export function Prejuizos() {
                             {ROTULO[p.status ?? ""] ?? p.status ?? "-"}
                           </span>
                         </TableCell>
+                        <TableCell><AutoriaCelula autoria={autoria[String(p.id)]} /></TableCell>
                         <TableCell className="whitespace-nowrap text-right">
                           <Button size="sm" variant="ghost" onClick={() => setVisualizando(p)} aria-label="Visualizar" title="Visualizar">
                             <Eye className="h-4 w-4" />

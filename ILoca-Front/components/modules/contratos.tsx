@@ -1,5 +1,8 @@
 "use client";
 
+import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useMemo, useState } from "react";
 import { BadgeCheck, FilePlus2, FileText, Menu, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -73,6 +76,8 @@ const dia = (valor?: string | null) => (valor ? String(valor).slice(0, 10) : "")
 
 export function Contratos() {
   const [contratos, setContratos] = useState<Contrato[]>([]);
+  const nomesClientes = useNomesCadastro(["clientes"]);
+  const { autoria } = useAutoria("contratos", contratos);
   const [frota, setFrota] = useState<Frota[]>([]);
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
@@ -176,6 +181,7 @@ export function Contratos() {
 
   async function salvar() {
     if (!editando || !form || salvando) return;
+    if (!nomeNoCadastro(nomesClientes, form.contratante)) return alert("O contratante precisa ser um cliente do cadastro (evita divergência em medições e vendas).");
     setSalvando(true);
     try {
       await chamarApi(`/api/contratos/${editando.id}`, "PUT", { ...form, valor: Number(form.valor) || 0 });
@@ -260,7 +266,8 @@ export function Contratos() {
                       <TableHead>Período do contrato</TableHead>
                       <TableHead>Período de medição</TableHead>
                       <TableHead>Situação</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -286,6 +293,7 @@ export function Contratos() {
                             {!c.vencido && c.status !== "aprovado" && c.pendencias.length > 0 && <span className="mt-1 block text-xs text-muted-foreground">Falta: {c.pendencias.join(", ")}</span>}
                             {c.vencido && <span className="mt-1 block text-xs text-red-700">Combine um novo contrato: não gera mais medições.</span>}
                           </TableCell>
+                          <TableCell><AutoriaCelula autoria={autoria[String(c.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
                               {c.vencido && (
@@ -359,7 +367,7 @@ export function Contratos() {
                 );
               })()}
               <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2"><Label>Contratante *</Label><Input value={form.contratante} onChange={(e) => campo("contratante", e.target.value)} /></div>
+                <div className="space-y-2"><Label>Contratante *</Label><NomeCadastroInput fontes={["clientes"]} value={form.contratante} onChange={(v) => campo("contratante", v)} aviso="Contratante não encontrado no cadastro de clientes." /></div>
                 <div className="space-y-2"><Label>Obra</Label><Input value={form.obra} onChange={(e) => campo("obra", e.target.value)} /></div>
                 <div className="space-y-2"><Label>Valor (R$) *</Label><InputMoeda value={form.valor} onValueChange={(v) => campo("valor", v)} /></div>
                 <div className="space-y-2">

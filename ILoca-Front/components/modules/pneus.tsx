@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -141,6 +143,7 @@ type Aba = "estoque" | "romaneios" | "pendencias";
 export function Pneus() {
   const [aba, setAba] = useState<Aba>("estoque");
   const [pneus, setPneus] = useState<Pneu[]>([]);
+  const { autoria } = useAutoria("pneus", pneus);
   const [romaneios, setRomaneios] = useState<Romaneio[]>([]);
   const [pendencias, setPendencias] = useState<Pendencia[]>([]);
   const [search, setSearch] = useState("");
@@ -523,7 +526,8 @@ export function Pneus() {
                       <TableHead>Condição</TableHead>
                       <TableHead>% borracha</TableHead>
                       <TableHead>Situação</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -550,6 +554,7 @@ export function Pneus() {
                             <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.cor}`}>{badge.label}</span>
                             {p.placa && p.situacao === "instalado" && <span className="ml-1 text-[11px] text-muted-foreground">{p.placa}</span>}
                           </TableCell>
+                          <TableCell><AutoriaCelula autoria={autoria[String(p.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
                               {pode("pneus-editar") && p.situacao !== "inutilizado" && (

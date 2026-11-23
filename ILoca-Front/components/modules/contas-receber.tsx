@@ -45,6 +45,8 @@ import { ContaReceber } from "@/lib/types";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
@@ -99,6 +101,7 @@ const COR_STATUS: Record<string, string> = {
 
 export function ContasReceber() {
   const [contas, setContas] = useState<ContaReceber[]>([]);
+  const { autoria } = useAutoria("contas_receber", contas);
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("abertas");
   const [dateFrom, setDateFrom] = useState("");
@@ -301,6 +304,7 @@ export function ContasReceber() {
                       <SortableTableHead<ContaReceber> label="Vencimento" sortKey="data_vencimento" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.data_vencimento} />
                       <SortableTableHead<ContaReceber> label="Valor" sortKey="valor_total" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => Number(conta.valor_total) || 0} />
                       <SortableTableHead<ContaReceber> label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.status} />
+                      <TableHead>Lançado por</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -339,6 +343,9 @@ export function ContasReceber() {
                             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${COR_STATUS[status] ?? "bg-slate-100"}`}>
                               {ROTULO_STATUS[status] ?? status}
                             </span>
+                          </TableCell>
+                          <TableCell>
+                            <AutoriaCelula autoria={autoria[String(conta.id)]} />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex flex-wrap justify-end gap-1">

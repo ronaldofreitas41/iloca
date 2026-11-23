@@ -1,5 +1,8 @@
 "use client";
 
+import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { ChangeEvent, useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -340,6 +343,7 @@ function SelecaoFrases({
 
 export function Propostas() {
   const [propostas, setPropostas] = useState<Proposta[]>([]);
+  const { autoria } = useAutoria("propostas", propostas);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -828,7 +832,8 @@ export function Propostas() {
                         getValue={(item) => item.valorFechado}
                       />
                       <TableHead className="text-muted-foreground">Status</TableHead>
-                      <TableHead className="text-muted-foreground text-right">
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-muted-foreground text-right">
                         Ações
                       </TableHead>
                     </TableRow>
@@ -869,7 +874,8 @@ export function Propostas() {
                             onChange={(novo) => alterarStatus(proposta, novo)}
                           />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell><AutoriaCelula autoria={autoria[String(proposta.id)]} /></TableCell>
+                          <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <BotaoLupa titulo="Consultar proposta" onClick={() => setConsultando(proposta)} />
                             <Button
@@ -1076,18 +1082,7 @@ export function Propostas() {
                     <Label htmlFor="emitente" className="text-foreground">
                       Nome da empresa ou pessoa
                     </Label>
-                    <Input
-                      id="contratante"
-                      value={formData.emitente}
-                      onChange={(event) =>
-                        setFormData({
-                          ...formData,
-                          emitente: event.target.value,
-                        })
-                      }
-                      placeholder="Nome da empresa ou pessoa"
-                      className="bg-input border-border"
-                    />
+                    <NomeCadastroInput id="contratante" fontes={["clientes"]} value={formData.emitente} onChange={(v) => setFormData({ ...formData, emitente: v })} placeholder="Nome da empresa ou pessoa" className="bg-input border-border" />
                   </div>
                 </div>
               )}
@@ -1118,18 +1113,7 @@ export function Propostas() {
                   <Label htmlFor="contratante" className="text-foreground">
                     Nome da empresa ou pessoa
                   </Label>
-                  <Input
-                    id="contratante"
-                    value={formData.contratante}
-                    onChange={(event) =>
-                      setFormData({
-                        ...formData,
-                        contratante: event.target.value,
-                      })
-                    }
-                    placeholder="Nome da empresa ou pessoa"
-                    className="bg-input border-border"
-                  />
+                  <NomeCadastroInput id="contratante" fontes={["clientes"]} value={formData.contratante} onChange={(v) => setFormData({ ...formData, contratante: v })} placeholder="Nome da empresa ou pessoa" className="bg-input border-border" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="obra" className="text-foreground">

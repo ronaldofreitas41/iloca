@@ -2,7 +2,9 @@ package br.com.iloca.auditoria.services;
 
 import br.com.iloca.auditoria.common.auditoria.AuditoriaPaginaDTO;
 import br.com.iloca.auditoria.common.auditoria.AuditoriaResponseDTO;
+import br.com.iloca.auditoria.common.auditoria.AutoriaDTO;
 import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.Sessao;
 import io.micronaut.data.connection.annotation.Connectable;
 import io.micronaut.http.HttpStatus;
@@ -15,9 +17,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Consulta da trilha com filtros e paginação (usuário, módulo, ação, período, texto livre).
@@ -94,6 +100,42 @@ public class AuditoriaConsultaService {
         } catch (SQLException e) {
             throw new IllegalStateException("Falha ao consultar a auditoria", e);
         }
+    }
+
+    /**
+     * Autoria dos registros de um módulo: primeiro CRIAR = criador; último EDITAR = quem alterou por último.
+     * Aberta a quem pode acessar o módulo (não só ao ADMIN), sempre restrita à empresa do token.
+     */
+    @Connectable
+    public List<AutoriaDTO> autoria(Sessao s, String modulo) {
+        if (!preenchido(modulo)) throw ApiException.invalido("Informe o módulo.");
+        Long tenant = s.exigir(modulo.trim(), Acao.VER);
+        Map<String, String[]> criado = new LinkedHashMap<>();
+        Map<String, String[]> alterado = new HashMap<>();
+        try (Connection c = dataSource.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT registro_id, acao, usuario_nome, criado_em FROM auditoria "
+                             + "WHERE empresa_id = ? AND modulo = ? AND acao IN ('CRIAR','EDITAR') AND registro_id IS NOT NULL ORDER BY id")) {
+            ps.setLong(1, tenant);
+            ps.setString(2, modulo.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String id = rs.getString(1);
+                    String[] dado = {rs.getString(3), rs.getTimestamp(4).toLocalDateTime().toString()};
+                    if ("CRIAR".equals(rs.getString(2))) criado.putIfAbsent(id, dado);
+                    else alterado.put(id, dado);
+                }
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Falha ao consultar a autoria", e);
+        }
+        List<AutoriaDTO> lista = new ArrayList<>();
+        for (Map.Entry<String, String[]> e : criado.entrySet()) {
+            String[] alt = alterado.get(e.getKey());
+            lista.add(new AutoriaDTO(e.getKey(), e.getValue()[0], LocalDateTime.parse(e.getValue()[1]),
+                    alt == null ? null : alt[0], alt == null ? null : LocalDateTime.parse(alt[1])));
+        }
+        return lista;
     }
 
     private static boolean preenchido(String s) {

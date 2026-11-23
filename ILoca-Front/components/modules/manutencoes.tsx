@@ -52,6 +52,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 import {
@@ -222,6 +224,7 @@ function statusDaOS(status?: string | null) {
 
 export function Manutencoes() {
   const [manutencoes, setManutencoes] = useState<ManutencaoApi[]>([]);
+  const { autoria } = useAutoria("manutencao", manutencoes);
   const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
 
   const [busca, setBusca] = useState("");
@@ -331,11 +334,42 @@ export function Manutencoes() {
       .catch((error) => console.error("Erro ao carregar dados da OS:", error));
   }, [carregar]);
 
+  // Intervalo da revisão: o sistema soma à leitura atual e informa a próxima revisão na OS e no Acomp. Revisão.
+  const [intervaloKm, setIntervaloKm] = useState("");
+  const [intervaloHr, setIntervaloHr] = useState("");
+
+  const somar = (leitura: string, intervalo: string) =>
+    leitura !== "" && Number(intervalo) > 0 ? String(Number(leitura) + Number(intervalo)) : "";
+
   function alterarCampo(campo: keyof FormData, valor: string) {
-    setForm((atual) => ({
-      ...atual,
-      [campo]: valor,
-    }));
+    setForm((atual) => {
+      const novo = { ...atual, [campo]: valor };
+      if (campo === "km" && intervaloKm) novo.pkm = somar(valor, intervaloKm);
+      if (campo === "hr" && intervaloHr) novo.phr = somar(valor, intervaloHr);
+      return novo;
+    });
+  }
+
+  function alterarIntervalo(tipo: "km" | "hr", valor: string) {
+    if (tipo === "km") {
+      setIntervaloKm(valor);
+      setForm((atual) => ({ ...atual, pkm: somar(atual.km, valor) }));
+    } else {
+      setIntervaloHr(valor);
+      setForm((atual) => ({ ...atual, phr: somar(atual.hr, valor) }));
+    }
+  }
+
+  /** Último intervalo usado em preventiva desta placa (próxima - atual), para já vir preenchido. */
+  function ultimoIntervalo(eqId: string) {
+    const ultima = [...manutencoes]
+      .filter((m) => String(m.eqId) === eqId && String(m.tipo || "").toUpperCase().includes("PREVENTIVA"))
+      .sort((a, b) => String(b.en || "").localeCompare(String(a.en || "")))
+      .find((m) => Number(m.pkm) > Number(m.km) || Number(m.phr) > Number(m.hr));
+    if (!ultima) return { km: "", hr: "" };
+    const dKm = Number(ultima.pkm) - Number(ultima.km);
+    const dHr = Number(ultima.phr) - Number(ultima.hr);
+    return { km: dKm > 0 ? String(dKm) : "", hr: dHr > 0 ? String(dHr) : "" };
   }
 
 
@@ -349,6 +383,8 @@ export function Manutencoes() {
     }
 
     setEditing(null);
+    setIntervaloKm("");
+    setIntervaloHr("");
     setAbaAtiva("geral");
     setChecklistSelecionado("");
     setEstoqueSelecionado("");
@@ -412,6 +448,11 @@ export function Manutencoes() {
     const equipamento = equipamentos.find(
       (item) => String(item.id) === String(dados.eqId) || item.placa === dados.placa
     );
+
+    const dKm = Number(dados.pkm) - Number(dados.km);
+    const dHr = Number(dados.phr) - Number(dados.hr);
+    setIntervaloKm(dKm > 0 ? String(dKm) : "");
+    setIntervaloHr(dHr > 0 ? String(dHr) : "");
 
     setForm({
       osNum: dados.osNum || "",
@@ -506,6 +547,10 @@ export function Manutencoes() {
     const equipamento = equipamentos.find((item) => String(item.id) === id);
 
     alterarCampo("eqId", id);
+    const ult = ultimoIntervalo(id);
+    setIntervaloKm(ult.km);
+    setIntervaloHr(ult.hr);
+    setForm((atual) => ({ ...atual, pkm: ult.km ? somar(atual.km, ult.km) : atual.pkm, phr: ult.hr ? somar(atual.hr, ult.hr) : atual.phr }));
     alterarCampo("placa", equipamento?.placa || "");
     alterarCampo(
       "eqLbl",
@@ -749,6 +794,7 @@ export function Manutencoes() {
                   <SortableTableHead<ManutencaoApi> label="Tipo" sortKey="tipo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(manutencao) => manutencao.tipo} />
                   <SortableTableHead<ManutencaoApi> label="Entrada / Saída" sortKey="en" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(manutencao) => manutencao.en} />
                   <SortableTableHead<ManutencaoApi> label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(manutencao) => manutencao.status} />
+                  <TableHead>Criado por</TableHead>
                   <TableHead className="text-right">
                     Ações
                   </TableHead>
@@ -792,6 +838,10 @@ export function Manutencoes() {
                         disabled={statusDaOS(manutencao.status) === "finalizada" && !podeReabrir}
                         onChange={(novo) => alterarStatus(manutencao, novo)}
                       />
+                    </TableCell>
+
+                    <TableCell>
+                      <AutoriaCelula autoria={autoria[String(manutencao.id)]} />
                     </TableCell>
 
                     <TableCell className="text-right">
@@ -1164,13 +1214,24 @@ export function Manutencoes() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão KM</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Intervalo de revisão KM</Label>
+                  <Input type="number" min="0" placeholder="Ex.: 10000" value={intervaloKm} onChange={(event) => alterarIntervalo("km", event.target.value)} className="h-10 bg-muted/20" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Intervalo de revisão H</Label>
+                  <Input type="number" min="0" placeholder="Ex.: 250" value={intervaloHr} onChange={(event) => alterarIntervalo("hr", event.target.value)} className="h-10 bg-muted/20" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão KM (calculada)</Label>
                   <Input type="number" value={form.pkm} onChange={(event) => alterarCampo("pkm", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão H</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão H (calculada)</Label>
                   <Input type="number" value={form.phr} onChange={(event) => alterarCampo("phr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
+                <p className="col-span-full text-[11px] text-muted-foreground">
+                  Em manutenção PREVENTIVA, a próxima revisão aparece na OS e o Acompanhamento de Revisão da placa é gerado/atualizado automaticamente.
+                </p>
 
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Custo desta OS</Label>

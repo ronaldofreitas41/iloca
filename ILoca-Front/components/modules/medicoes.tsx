@@ -41,6 +41,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 import { Medicao } from "@/lib/types";
 import {
@@ -271,9 +273,25 @@ function ListaVendas({
   onRemover: (id: string) => void;
 }) {
   const [escolhida, setEscolhida] = useState("");
+  const [numeroBusca, setNumeroBusca] = useState("");
   return (
     <div className="space-y-2">
       <Label>{titulo}</Label>
+      <Input
+        placeholder="Digite o nº da venda/avaria e tecle Enter"
+        value={numeroBusca}
+        onChange={(e) => setNumeroBusca(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const alvo = numeroBusca.trim().toLowerCase();
+          if (!alvo) return;
+          const venda = disponiveis.find((v) => String(v.numero).toLowerCase() === alvo);
+          if (!venda) return alert("Venda/avaria não encontrada ou já usada em outra medição.");
+          onAdicionar(venda);
+          setNumeroBusca("");
+        }}
+      />
       <div className="flex gap-2">
         <Select value={escolhida} onValueChange={(v) => setEscolhida(v ?? "")}>
           <SelectTrigger>
@@ -334,6 +352,7 @@ function ListaVendas({
 
 export function Medicoes() {
   const [medicoes, setMedicoes] = useState<MedicaoApi[]>([]);
+  const { autoria } = useAutoria("medicoes", medicoes);
   const [vendas, setVendas] = useState<VendaApi[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
@@ -982,6 +1001,7 @@ export function Medicoes() {
                       <SortableTableHead<MedicaoApi> label="Vencimento" sortKey="data_vencimento" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(m) => m.data_vencimento} />
                       <SortableTableHead<MedicaoApi> label="Valor" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(m) => Number(m.valor || 0)} />
                       <SortableTableHead<MedicaoApi> label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(m) => m.status} />
+                      <TableHead>Criado por</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1022,6 +1042,9 @@ export function Medicoes() {
                               disabled={bloqueadaPorContratante || processandoId === String(medicao.id)}
                               onChange={(novo) => alterarStatus(medicao, novo)}
                             />
+                          </TableCell>
+                          <TableCell>
+                            <AutoriaCelula autoria={autoria[String(medicao.id)]} />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex flex-wrap justify-end gap-1">

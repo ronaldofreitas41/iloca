@@ -1,5 +1,8 @@
 "use client";
 
+import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,6 +82,7 @@ function normalizarDataParaApi(data: string) {
 
 export function ComponenteAjudaMotorista() {
   const [ajudas, setAjudas] = useState<Ajuda_Motorista[]>([]);
+  const { autoria } = useAutoria("ajudas_motoristas", ajudas);
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -430,7 +434,8 @@ export function ComponenteAjudaMotorista() {
                       <SortableTableHead<Ajuda_Motorista> label="Forma Pagto / PIX" sortKey="pagamento_pix" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.forma_pagamento} ${ajuda.pix}`} />
                       <SortableTableHead<Ajuda_Motorista> label="Valor" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => Number(ajuda.valor) || 0} />
                       <SortableTableHead<Ajuda_Motorista> label="Recorrente" sortKey="recorrente" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => ajuda.recorrente ? "Sim" : "Não"} />
-                      <TableHead className="text-muted-foreground text-right">
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-muted-foreground text-right">
                         Ações
                       </TableHead>
                     </TableRow>
@@ -473,7 +478,8 @@ export function ComponenteAjudaMotorista() {
                             {ajuda.recorrente ? "Sim" : "Não"}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell><AutoriaCelula autoria={autoria[String(ajuda.id)]} /></TableCell>
+                          <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Button
                               variant="ghost"
@@ -597,14 +603,7 @@ export function ComponenteAjudaMotorista() {
                 <Label htmlFor="motorista" className="text-foreground">
                   Motorista
                 </Label>
-                <Input
-                  id="motorista"
-                  value={formData.motorista}
-                  onChange={(e) =>
-                    setFormData({ ...formData, motorista: e.target.value })
-                  }
-                  className="bg-input border-border"
-                />
+                <NomeCadastroInput id="motorista" fontes={["funcionarios"]} value={formData.motorista} onChange={(v) => setFormData({ ...formData, motorista: v })} className="bg-input border-border" aviso="Motorista não encontrado no cadastro de funcionários." />
               </div>
 
               <div className="space-y-2">

@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -86,6 +88,7 @@ function diasParaVencer(valor?: string | null) {
 
 export function ComponenteSeguros() {
   const [seguros, setSeguros] = useState<SeguroApi[]>([]);
+  const { autoria } = useAutoria("seguro", seguros);
   const [placasFrota, setPlacasFrota] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -262,7 +265,8 @@ export function ComponenteSeguros() {
                       <TableHead>Placas</TableHead>
                       <SortableTableHead<SeguroApi> label="Vencimento" sortKey="data_fim" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(s) => s.data_fim} />
                       <SortableTableHead<SeguroApi> label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(s) => s.status} />
-                      <TableHead className="text-right">Ações</TableHead>
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -293,6 +297,7 @@ export function ComponenteSeguros() {
                               onChange={(novo) => alterarStatus(s, novo)}
                             />
                           </TableCell>
+                          <TableCell><AutoriaCelula autoria={autoria[String(s.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => editar(s)}>

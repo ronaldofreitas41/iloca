@@ -55,6 +55,10 @@ public class Empresa {
     @Column(name = "ativo", nullable = false)
     private Boolean ativo = true;
 
+    /** Máximo de usuários da empresa (inclui o ADMIN). Nulo = sem limite (empresas antigas). */
+    @Column(name = "max_usuarios")
+    private Integer maxUsuarios;
+
     @Column(name = "logo", columnDefinition = "text")
     private String logo;
 

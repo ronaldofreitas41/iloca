@@ -253,6 +253,7 @@ export interface Funcionario {
 }
 
 export interface Estoque {
+  id?: number | string;
   codigo: string;
   descricao: string;
   categoria: string;

@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,6 +32,7 @@ import { SortableTableHead, useSortableData } from "@/components/ui/sortable-tab
 
 export function Parceiros() {
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
+  const { autoria } = useAutoria("parceiros", parceiros);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -268,7 +271,8 @@ export function Parceiros() {
                       <SortableTableHead<Parceiro> label="Contato" sortKey="contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.email || item.telefone} />
                       <SortableTableHead<Parceiro> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => `${item.cidade || ""} ${item.estado || ""}`} />
                       <SortableTableHead<Parceiro> label="PIX" sortKey="pix" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.pix} />
-                      <TableHead className="text-muted-foreground text-right">Ações</TableHead>
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-muted-foreground text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -290,7 +294,8 @@ export function Parceiros() {
                         <TableCell className="text-xs text-muted-foreground">
                           {parceiro.pix || "-"}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell><AutoriaCelula autoria={autoria[String(parceiro.id)]} /></TableCell>
+                          <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Button
                               variant="ghost"

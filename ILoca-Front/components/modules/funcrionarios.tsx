@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +78,7 @@ function formatarDataInput(value?: string | null) {
 
 export function Funcionarios() {
   const [funcionarios, setFuncionarios] = useState<Funcionario[]>([]);
+  const { autoria } = useAutoria("funcionarios", funcionarios);
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -433,12 +436,13 @@ export function Funcionarios() {
             </div>
           </div>
           <div className="overflow-hidden rounded-lg border border-border bg-card">
-            <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_100px] gap-2 border-b border-border bg-muted/30 px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr_100px] gap-2 border-b border-border bg-muted/30 px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               <div>Nome</div>
               <div>CPF</div>
               <div>CNH</div>
               <div>Telefone</div>
               <div>Salário</div>
+              <div>Criado por</div>
               <div>Ações</div>
             </div>
             {loading && (
@@ -463,7 +467,7 @@ export function Funcionarios() {
               funcionariosPaginados.map((funcionario) => (
                 <div
                   key={funcionario.id}
-                  className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_100px] items-center gap-2 border-b border-border px-4 py-3 text-sm transition-colors last:border-b-0 hover:bg-muted/20"
+                  className="grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_1fr_100px] items-center gap-2 border-b border-border px-4 py-3 text-sm transition-colors last:border-b-0 hover:bg-muted/20"
                 >
                   <div className="min-w-0">
                     <span className="block truncate text-sm font-bold text-foreground">
@@ -488,6 +492,7 @@ export function Funcionarios() {
                   <div className="text-sm font-medium text-foreground">
                     {formatCurrency(valorNumerico(funcionario.salario))}
                   </div>
+                  <div><AutoriaCelula autoria={autoria[String(funcionario.id)]} /></div>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"

@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,7 @@ import { SortableTableHead, useSortableData } from "@/components/ui/sortable-tab
 
 export function NFEntradaComponent() {
   const [notas, setNotas] = useState<NotaFiscalEntrada[]>([]);
+  const { autoria } = useAutoria("nf_e", notas);
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -347,7 +350,8 @@ export function NFEntradaComponent() {
                       <SortableTableHead<NotaFiscalEntrada> label="QTD ITENS" sortKey="itens" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(nota) => nota.items?.length || 0} />
                       <SortableTableHead<NotaFiscalEntrada> label="VALOR TOTAL" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(nota) => Number(nota.valor || 0)} />
                       <SortableTableHead<NotaFiscalEntrada> label="STATUS" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(nota) => nota.status} />
-                      <TableHead className="text-[11px] font-bold text-gray-500 uppercase tracking-wider py-2 text-right">
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-[11px] font-bold text-gray-500 uppercase tracking-wider py-2 text-right">
                         AÇÕES
                       </TableHead>
                     </TableRow>
@@ -388,6 +392,7 @@ export function NFEntradaComponent() {
                               {nota.status.toUpperCase()}
                             </span>
                           </TableCell>
+                          <TableCell><AutoriaCelula autoria={autoria[String(nota.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <Button
                               variant="ghost"

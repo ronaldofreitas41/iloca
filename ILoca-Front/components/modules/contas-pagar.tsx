@@ -1,5 +1,6 @@
 "use client";
 
+import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,8 @@ import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Despesa } from "@/lib/types";
 import { deleteRegistro, getPlacas } from "@/lib/utils";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
@@ -54,6 +57,7 @@ const formatDate = (dateString?: string | null) => {
 
 export function ContasPagar() {
   const [despesas, setDespesas] = useState<Despesa[]>([]);
+  const { autoria } = useAutoria("contas_pagar", despesas);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("pendente");
@@ -429,6 +433,7 @@ export function ContasPagar() {
                   <SortableTableHead<Despesa> label="Pagamento" sortKey="data_pagamento" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.data_pagamento} />
                   <SortableTableHead<Despesa> label="Valor" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => Number(despesa.valor) || 0} />
                   <SortableTableHead<Despesa> label="Status" sortKey="status_disp" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.status_disp} />
+                  <TableHead className="text-muted-foreground">Lançado por</TableHead>
                   <TableHead className="text-muted-foreground text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -476,6 +481,9 @@ export function ContasPagar() {
                       >
                         {despesa.status_disp}
                       </span>
+                    </TableCell>
+                    <TableCell>
+                      <AutoriaCelula autoria={autoria[String(despesa.id)]} />
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
@@ -583,12 +591,7 @@ export function ContasPagar() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="fornecedor" className="text-foreground">Fornecedor</Label>
-                <Input
-                  id="fornecedor"
-                  value={formData.fornecedor}
-                  onChange={(e) => setFormData({ ...formData, fornecedor: e.target.value })}
-                  className="bg-input border-border"
-                />
+                <NomeCadastroInput id="fornecedor" fontes={["parceiros", "clientes"]} value={formData.fornecedor} onChange={(v) => setFormData({ ...formData, fornecedor: v })} className="bg-input border-border" aviso="Fornecedor não encontrado no cadastro (parceiros/clientes). Confira o nome." />
               </div>
             </div>
 

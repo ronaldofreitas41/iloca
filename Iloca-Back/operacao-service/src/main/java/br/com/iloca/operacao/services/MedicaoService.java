@@ -4,6 +4,7 @@ import br.com.iloca.operacao.common.medicao.Medicao;
 import br.com.iloca.operacao.common.medicao.MedicaoRequestDTO;
 import br.com.iloca.operacao.common.medicao.MedicaoResponseDTO;
 import br.com.iloca.operacao.repositories.MedicaoRepository;
+import br.com.iloca.operacao.repositories.VendaRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
@@ -19,10 +20,14 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
     private final Json json;
     private final SequenciaService sequencias;
 
-    public MedicaoService(MedicaoRepository repository, Auditor auditor, Json json, SequenciaService sequencias) {
+    private final VendaRepository vendas;
+
+    public MedicaoService(MedicaoRepository repository, Auditor auditor, Json json, SequenciaService sequencias,
+                          VendaRepository vendas) {
         super(repository, auditor, "medicoes");
         this.json = json;
         this.sequencias = sequencias;
+        this.vendas = vendas;
     }
 
     @Override
@@ -123,6 +128,35 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
         if (entidade.getNumero() == null || entidade.getNumero().isBlank()) {
             entidade.setNumero(sequencias.proximo(entidade.getEmpresaId(), "MED"));
         }
+        faturarVendas(entidade, "faturada", true);
+    }
 
+    @Override
+    protected void antesDeAtualizar(Medicao entidade, MedicaoRequestDTO r, Sessao sessao) {
+        faturarVendas(entidade, "faturada", true);
+    }
+
+    /** Excluir a medição devolve as vendas/avarias que ela havia faturado para "pendente". */
+    @Override
+    protected void antesDeExcluir(Medicao entidade, Sessao sessao) {
+        faturarVendas(entidade, "pendente", false);
+    }
+
+    /**
+     * Venda/avaria "em medição" não tem status manual: é o sistema quem dá baixa (faturada)
+     * quando a venda é puxada para a medição, e quem reabre ao excluir a medição.
+     */
+    private void faturarVendas(Medicao medicao, String status, boolean faturada) {
+        Object lista = json.paraObjeto(medicao.getVendas());
+        if (!(lista instanceof java.util.List<?> itens)) return;
+        for (Object item : itens) {
+            if (!(item instanceof java.util.Map<?, ?> mapa) || mapa.get("id") == null) continue;
+            vendas.findByIdAndEmpresaId(String.valueOf(mapa.get("id")), medicao.getEmpresaId()).ifPresent(v -> {
+                if (!Boolean.TRUE.equals(v.getEmMedicao()) || "cancelado".equals(v.getStatus())) return;
+                v.setStatus(status);
+                v.setFaturada(faturada);
+                vendas.update(v);
+            });
+        }
     }
 }

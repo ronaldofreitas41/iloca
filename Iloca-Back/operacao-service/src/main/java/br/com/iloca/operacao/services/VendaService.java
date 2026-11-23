@@ -92,6 +92,21 @@ public class VendaService extends CrudService<Venda, String, VendaRequestDTO, Ve
         return "Venda " + entidade.getId() + " - " + entidade.getNumero();
     }
 
+    /**
+     * Venda/avaria em medição (+/-): quem dá baixa como faturada é o sistema, ao puxar o número na medição.
+     * O usuário não troca o status de/para "faturada" por aqui.
+     */
+    @Override
+    @io.micronaut.transaction.annotation.Transactional
+    public VendaResponseDTO atualizar(Sessao sessao, String id, VendaRequestDTO r) {
+        Venda atual = carregar(sessao.exigir("venda_avaria", br.com.iloca.shared.security.Acao.EDITAR), id);
+        if (Boolean.TRUE.equals(atual.getEmMedicao()) && r.status() != null && !r.status().equals(atual.getStatus())
+                && ("faturada".equals(atual.getStatus()) || "faturada".equals(r.status()))) {
+            throw ApiException.invalido("Venda/avaria em medição: o status é controlado pelo sistema (baixa automática ao entrar na medição).");
+        }
+        return super.atualizar(sessao, id, r);
+    }
+
     @Override
     protected void antesDeCriar(Venda entidade, VendaRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());

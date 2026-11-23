@@ -1,5 +1,7 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,6 +55,7 @@ import { SortableTableHead, useSortableData } from "@/components/ui/sortable-tab
 
 export function ComponenteEstoque() {
   const [itens, setItens] = useState<Estoque[]>([]);
+  const { autoria } = useAutoria("estoque", itens);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -499,7 +502,8 @@ export function ComponenteEstoque() {
                       <SortableTableHead<Estoque> label="VENDA" sortKey="preco_venda" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.custo_unitario * (1 + (item.margem || 0) / 100)} />
                       <SortableTableHead<Estoque> label="TOTAL" sortKey="valor_total" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.quantidade * item.custo_unitario} />
                       <SortableTableHead<Estoque> label="SIT." sortKey="situacao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.quantidade <= item.estoque_minimo ? "Baixo" : "OK"} />
-                      <TableHead className="text-[11px] font-bold text-gray-500 uppercase tracking-wider py-2 text-right">
+                      <TableHead>Criado por</TableHead>
+                  <TableHead className="text-[11px] font-bold text-gray-500 uppercase tracking-wider py-2 text-right">
                         AÇÕES
                       </TableHead>
                     </TableRow>
@@ -563,7 +567,8 @@ export function ComponenteEstoque() {
                                 </span>
                               )}
                             </TableCell>
-                            <TableCell className="text-right">
+                            <TableCell><AutoriaCelula autoria={autoria[String(item.id)]} /></TableCell>
+                          <TableCell className="text-right">
                               <div className="flex items-center justify-end gap-1">
                                 <Button
                                   variant="ghost"

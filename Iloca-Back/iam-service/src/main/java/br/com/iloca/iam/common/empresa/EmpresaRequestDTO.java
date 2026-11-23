@@ -19,4 +19,5 @@ public record EmpresaRequestDTO(
         @JsonProperty("ativo") Boolean ativo,
         @JsonProperty("logo") String logo,
         @JsonProperty("cor_primaria") String corPrimaria,
-        @JsonProperty("cor_secundaria") String corSecundaria) {}
+        @JsonProperty("cor_secundaria") String corSecundaria,
+        @JsonProperty("max_usuarios") Integer maxUsuarios) {}

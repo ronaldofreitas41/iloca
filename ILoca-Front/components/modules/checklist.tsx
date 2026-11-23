@@ -1,5 +1,6 @@
 "use client";
 
+import { useAutoria } from "@/lib/use-autoria";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,7 @@ const emptyModel = { nome: "", categoria: "" };
 
 export function ComponenteChecklist() {
   const [modelos, setModelos] = useState<ChecklistModel[]>([]);
+  const { autoria } = useAutoria("checklist", modelos);
   const [itens, setItens] = useState<ChecklistItem[]>([]);
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -231,6 +233,12 @@ export function ComponenteChecklist() {
                     <div className="flex items-center gap-2">
                       <h2 className="text-sm font-extrabold uppercase text-slate-800">{modelo.nome}</h2>
                       <span className="text-[9px] text-slate-400">{modelo.categoria || "Checklist"}</span>
+                      {autoria[String(modelo.id)]?.criadoPor && (
+                        <span className="text-[9px] text-slate-400" title="Quem criou">
+                          · por {autoria[String(modelo.id)]?.criadoPor}
+                          {autoria[String(modelo.id)]?.alteradoPor ? ` (alt.: ${autoria[String(modelo.id)]?.alteradoPor})` : ""}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 text-[10px]">
                       <span className="text-slate-400">{modeloItens.length} itens</span>

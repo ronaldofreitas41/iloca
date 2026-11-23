@@ -11,10 +11,12 @@ import { InputMoeda } from "@/components/ui/input-moeda";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { useAutoria } from "@/lib/use-autoria";
+import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { deleteRegistro, formatarData } from "@/lib/utils";
+import { deleteRegistro, formatarData, getNomesClientes } from "@/lib/utils";
 import { AnexoFotos } from "../ui/anexo-fotos";
 import { fotosDoGrupo, gruposFotos, GRUPOS_FOTOS_LEGADOS } from "@/lib/common";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
@@ -97,6 +99,8 @@ const formularioInicial: MobilizacaoForm = {
 
 export function Mobilizacoes() {
   const [mobilizacoes, setMobilizacoes] = useState<Mobilizacao[]>([]);
+  const { autoria } = useAutoria("mobilizacao", mobilizacoes);
+  const [nomesClientes, setNomesClientes] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editando, setEditando] = useState<Mobilizacao | null>(null);
@@ -205,6 +209,7 @@ export function Mobilizacoes() {
   useEffect(() => {
     carregar();
     carregarDados();
+    getNomesClientes().then(setNomesClientes);
   }, []);
 
   const filtradas = useMemo(() => {
@@ -247,6 +252,27 @@ export function Mobilizacoes() {
         },
       },
     }));
+  }
+
+  /** Inclui o próximo eixo (5º, 6º...) quando o veículo tem mais de 4. */
+  function adicionarEixo() {
+    setForm((atual) => {
+      const eixos = atual.pneus_por_eixo || {};
+      const proximo = Object.keys(eixos).length + 1;
+      return { ...atual, pneus_por_eixo: { ...eixos, [`${proximo}º Eixo`]: { pneu: "", rebaba: "", retornado: "Não" } } };
+    });
+  }
+
+  /** Remove um eixo que não vai aparecer; os demais são renumerados em sequência. */
+  function removerEixo(eixo: string) {
+    setForm((atual) => {
+      const restantes = Object.entries(atual.pneus_por_eixo || {}).filter(([nome]) => nome !== eixo);
+      if (restantes.length === 0) return atual;
+      return {
+        ...atual,
+        pneus_por_eixo: Object.fromEntries(restantes.map(([, dados], i) => [`${i + 1}º Eixo`, dados])),
+      };
+    });
   }
 
   async function adicionarFoto(
@@ -367,6 +393,9 @@ export function Mobilizacoes() {
     if (!temData) faltando.push(ehDesmob ? "a data de saída ou a de chegada" : "a data");
     if (faltando.length) {
       return alert(`Preencha todos os dados antes de salvar. Falta informar: ${faltando.join(", ")}.`);
+    }
+    if (nomesClientes.length > 0 && !nomesClientes.includes(String(form.contratante).trim())) {
+      return alert("O contratante precisa ser um cliente do cadastro (evita erro de nome em vendas e medições). Escolha na lista ou cadastre o cliente antes.");
     }
     for (const [campo, rotulo] of [["data", "A data de saída"], ["data_chegada", "A data de chegada"]] as const) {
       const valor = String(form[campo] ?? "").trim();
@@ -533,6 +562,7 @@ export function Mobilizacoes() {
                       <SortableTableHead<Mobilizacao> label="Chegada" sortKey="data_chegada" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.data_chegada} />
                       <SortableTableHead<Mobilizacao> label="Ciclo" sortKey="ciclo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.ciclo || "Contínuo"} />
                       <SortableTableHead<Mobilizacao> label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.status || "ativo"} />
+                      <TableHead className="text-xs font-semibold uppercase">Criado por</TableHead>
                       <TableHead className="text-right text-xs font-semibold uppercase">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -571,6 +601,9 @@ export function Mobilizacoes() {
                               opcoes={OPCOES_STATUS}
                               onChange={(novo) => alterarStatus(mobilizacao, novo)}
                             />
+                          </TableCell>
+                          <TableCell>
+                            <AutoriaCelula autoria={autoria[String(mobilizacao.id)]} />
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
@@ -640,7 +673,7 @@ export function Mobilizacoes() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
+                        <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
                           Nenhuma mobilização encontrada.
                         </TableCell>
                       </TableRow>
@@ -721,10 +754,19 @@ export function Mobilizacoes() {
                   <Input
                     id="contratante"
                     type="text"
-                    placeholder="Nome do contratante"
+                    list="mobilizacao-clientes-cadastro"
+                    placeholder="Digite para buscar no cadastro de clientes"
                     value={form.contratante || ""}
                     onChange={(e) => alterar("contratante", e.target.value)}
                   />
+                  <datalist id="mobilizacao-clientes-cadastro">
+                    {nomesClientes.map((nome) => (
+                      <option key={nome} value={nome} />
+                    ))}
+                  </datalist>
+                  {nomesClientes.length > 0 && String(form.contratante || "").trim() && !nomesClientes.includes(String(form.contratante).trim()) && (
+                    <p className="text-xs text-red-600">Contratante não encontrado no cadastro de clientes. Escolha um da lista.</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -853,7 +895,12 @@ export function Mobilizacoes() {
 
             {/* Seção 3: Pneus por Eixo */}
             <div className="space-y-4 border-b pb-4">
-              <h3 className="font-semibold text-foreground">Pneus por Eixo</h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-foreground">Pneus por Eixo</h3>
+                <Button type="button" size="sm" variant="outline" onClick={adicionarEixo}>
+                  <Plus className="mr-1 h-4 w-4" /> Incluir eixo
+                </Button>
+              </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
@@ -863,6 +910,7 @@ export function Mobilizacoes() {
                       <th className="border border-border px-3 py-2 text-left text-sm font-semibold">Nº Pneus</th>
                       <th className="border border-border px-3 py-2 text-left text-sm font-semibold">Medida</th>
                       <th className="border border-border px-3 py-2 text-left text-sm font-semibold">Retornado</th>
+                      <th className="w-10 border border-border px-2 py-2" aria-label="Remover eixo" />
                     </tr>
                   </thead>
                   <tbody>
@@ -898,6 +946,19 @@ export function Mobilizacoes() {
                             <option value="Não">Não</option>
                             <option value="Sim">Sim</option>
                           </select>
+                        </td>
+                        <td className="border border-border px-1 py-2 text-center">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive"
+                            title="Não exibir este eixo"
+                            disabled={Object.keys(form.pneus_por_eixo || {}).length <= 1}
+                            onClick={() => removerEixo(eixo)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
                         </td>
                       </tr>
                     ))}
