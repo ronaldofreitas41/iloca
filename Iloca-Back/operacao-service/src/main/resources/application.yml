@@ -56,6 +56,9 @@ datasources:
     db-type: postgres
     dialect: POSTGRES
     schema-generate: NONE
+    maximum-pool-size: 2
+    minimum-idle: 0
+    connection-timeout: 30000
 
 # Flyway DESLIGADO por padrão (FLYWAY_ENABLED=false): produção só recebe DDL por script revisado e manual.
 # Em ambiente local/descartável, FLYWAY_ENABLED=true aplica as migrations SOMENTE no schema deste serviço.

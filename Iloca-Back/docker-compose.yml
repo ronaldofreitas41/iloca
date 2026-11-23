@@ -36,7 +36,7 @@ services:
     image: apache/kafka-native:4.3.1
     container_name: iloca-kafka
     ports:
-      - "9092:9092"   # clientes fora do Docker
+      - "127.0.0.1:9092:9092"   # clientes fora do Docker
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -60,32 +60,34 @@ services:
     depends_on:
       - kafka
     ports:
-      - "8089:8080"
+      - "127.0.0.1:8089:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: iloca-minio
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: iloca
       MINIO_ROOT_PASSWORD: iloca-secret
     ports:
-      - "9000:9000"   # API S3
-      - "9001:9001"   # console
+      - "127.0.0.1:9000:9000"   # API S3
+      - "127.0.0.1:9001:9001"   # console
     volumes:
       - minio_data:/data
 
   gateway:
+    mem_limit: 448m
+    restart: unless-stopped
     build:
       context: .
       args:
         MODULE: gateway
     profiles: ["apps"]
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       FRONT_ORIGIN: ${FRONT_ORIGIN:-http://localhost:3000}
@@ -99,6 +101,8 @@ services:
       AUDITORIA_URL: http://auditoria-service:8088
 
   iam-service:
+    mem_limit: 384m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -107,10 +111,7 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8081:8081"
     environment:
-      PORT: 8081
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       SUPER_ADMIN_LOGIN: ${SUPER_ADMIN_LOGIN:-ronaldo}
       SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
@@ -124,6 +125,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   cadastros-service:
+    mem_limit: 448m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -132,8 +135,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8082:8082"
     environment:
       PORT: 8082
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -148,6 +149,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   comercial-service:
+    mem_limit: 448m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -156,8 +159,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8083:8083"
     environment:
       PORT: 8083
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -172,6 +173,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   operacao-service:
+    mem_limit: 448m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -180,8 +183,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8084:8084"
     environment:
       PORT: 8084
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -197,6 +198,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   financeiro-service:
+    mem_limit: 448m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -205,8 +208,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8085:8085"
     environment:
       PORT: 8085
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -222,6 +223,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   alertas-service:
+    mem_limit: 448m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -230,8 +233,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8086:8086"
     environment:
       PORT: 8086
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -250,6 +251,8 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
 
   documentos-service:
+    mem_limit: 400m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -258,8 +261,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8087:8087"
     environment:
       PORT: 8087
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -277,6 +278,8 @@ services:
       S3_SECRET_KEY: iloca-secret
 
   auditoria-service:
+    mem_limit: 400m
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -285,8 +288,6 @@ services:
     depends_on:
       kafka:
         condition: service_started
-    ports:
-      - "8088:8088"
     environment:
       PORT: 8088
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
