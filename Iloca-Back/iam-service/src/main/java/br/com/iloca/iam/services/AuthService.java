@@ -67,7 +67,7 @@ public class AuthService {
         UsuarioResponseDTO dto = usuarioService.responder(u);
         TokenService.Emitido emitido = tokens.emitir(u, dto.permissoes());
         auditor.registrar(new Sessao(u.getId(), u.getEmpresaId(), u.getPerfil(), u.getNome(), java.util.Set.of()), "LOGIN", "autenticacao", u.getId(), "Login realizado: " + login);
-        return new LoginResponseDTO(true, "Login realizado com sucesso.", emitido.valor(), "até 00:00", emitido.expiraEm().toString(), dto);
+        return new LoginResponseDTO(true, "Login realizado com sucesso.", emitido.valor(), "1 hora", emitido.expiraEm().toString(), dto);
     }
 
     @Transactional

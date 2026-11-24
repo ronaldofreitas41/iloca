@@ -240,6 +240,7 @@ export function Sidebar({
     } finally {
       sessionStorage.removeItem("mh3_token");
       sessionStorage.removeItem("mh3_usuario");
+      sessionStorage.removeItem("mh3_expira");
 
       router.replace("/login");
       router.refresh();

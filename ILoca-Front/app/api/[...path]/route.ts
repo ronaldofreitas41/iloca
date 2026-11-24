@@ -18,7 +18,7 @@ const COOKIE = "mh3_token";
 const MARCADOR = "mh3_ativa";
 const MARCADOR_SEGUNDOS = 60 * 60 * 24 * 7;
 
-/** Segundos até o `exp` do JWT (a sessão vale até 00:00; o cookie some junto com o token). */
+/** Segundos até o `exp` do JWT (a sessão vale 1 hora; o cookie some junto com o token). */
 function segundosAteExpirar(token: string) {
   try {
     const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -59,6 +59,13 @@ async function encaminhar(request: NextRequest, { params }: Contexto) {
       redirect: "manual",
     });
   } catch {
+    if (rota === "auth/logout") {
+      // mesmo com o back-end fora do ar, o token é descartado do navegador
+      const saida = NextResponse.json({ message: "Sessão encerrada." });
+      saida.cookies.delete(COOKIE);
+      saida.cookies.delete(MARCADOR);
+      return saida;
+    }
     return NextResponse.json(
       { error: "Back-end indisponível. Verifique se o gateway está no ar (API_URL)." },
       { status: 502 },

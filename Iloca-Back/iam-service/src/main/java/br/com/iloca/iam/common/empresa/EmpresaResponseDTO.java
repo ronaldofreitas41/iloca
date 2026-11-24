@@ -3,6 +3,7 @@ package br.com.iloca.iam.common.empresa;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.micronaut.serde.annotation.Serdeable;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Serdeable
@@ -26,4 +27,6 @@ public record EmpresaResponseDTO(
         @JsonProperty("criado_em") LocalDateTime criadoEm,
         @JsonProperty("atualizado_em") LocalDateTime atualizadoEm,
         @JsonProperty("max_usuarios") Integer maxUsuarios,
-        @JsonProperty("total_usuarios") Long totalUsuarios) {}
+        @JsonProperty("total_usuarios") Long totalUsuarios,
+        @JsonProperty("data_vencimento") LocalDate dataVencimento,
+        @JsonProperty("tipo_vencimento") String tipoVencimento) {}

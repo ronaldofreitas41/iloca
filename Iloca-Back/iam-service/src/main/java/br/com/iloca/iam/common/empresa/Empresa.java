@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** Empresa = tenant. Só o SUPER_ADMIN cadastra e gerencia. */
@@ -58,6 +59,14 @@ public class Empresa {
     /** Máximo de usuários da empresa (inclui o ADMIN). Nulo = sem limite (empresas antigas). */
     @Column(name = "max_usuarios")
     private Integer maxUsuarios;
+
+    /** Vencimento do pagamento ou do teste grátis (ver tipoVencimento). Nulo = sem vencimento. */
+    @Column(name = "data_vencimento")
+    private LocalDate dataVencimento;
+
+    /** "pagamento" ou "teste_gratis". */
+    @Column(name = "tipo_vencimento", length = 20)
+    private String tipoVencimento;
 
     @Column(name = "logo", columnDefinition = "text")
     private String logo;

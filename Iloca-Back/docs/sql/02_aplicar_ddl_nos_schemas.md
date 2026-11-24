@@ -21,3 +21,14 @@ flyway baseline -url=jdbc:postgresql://HOST:5432/iloca_bd -user=iloca_bd \
 
 Se as tabelas já existem em `public` com dados, NÃO aplique o V1: use `04_mover_tabelas_de_public_TEMPLATE.sql`
 depois de revisar o resultado de `00_diagnostico_readonly.sql`.
+
+### iam V3 — vencimento da empresa (`data_vencimento`, `tipo_vencimento`)
+
+Aplicar depois do V2, também no schema `iloca_iam`:
+
+```bash
+PGOPTIONS="-c search_path=iloca_iam" psql -h iloca_bd.postgresql.dbaas.com.br -U iloca_bd -d iloca_bd \
+  -v ON_ERROR_STOP=1 --single-transaction -f iam-service/src/main/resources/db/migration/V3__empresas_vencimento.sql
+```
+
+`tipo_vencimento` aceita `pagamento` ou `teste_gratis`. Empresas antigas ficam sem vencimento (nulo).

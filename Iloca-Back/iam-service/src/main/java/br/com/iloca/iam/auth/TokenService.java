@@ -10,14 +10,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Emite o JWT (HS256) com id do usuário, empresa, perfil, permissões e expiração.
- * A sessão dura até a próxima meia-noite (00:00) no fuso configurado: depois disso é preciso entrar de novo.
+ * A sessão dura 1 hora a partir do login: depois disso é preciso entrar de novo.
  */
 @Singleton
 public class TokenService {
@@ -39,14 +38,16 @@ public class TokenService {
         this.relogio = relogio;
     }
 
-    /** Próxima 00:00 no fuso configurado, a partir de agora. */
-    Instant proximaMeiaNoite() {
-        ZonedDateTime agora = ZonedDateTime.now(relogio.withZone(fuso));
-        return agora.toLocalDate().plusDays(1).atStartOfDay(fuso).toInstant();
+    /** Duração da sessão. */
+    static final Duration DURACAO = Duration.ofHours(1);
+
+    /** Instante em que um token emitido agora expira. */
+    Instant expiracao() {
+        return relogio.instant().plus(DURACAO);
     }
 
     public Emitido emitir(Usuario u, List<String> permissoes) {
-        Instant expiraEm = proximaMeiaNoite();
+        Instant expiraEm = expiracao();
         int segundos = (int) Math.max(1, Duration.between(relogio.instant(), expiraEm).getSeconds());
 
         Map<String, Object> claims = new HashMap<>();

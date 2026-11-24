@@ -13,6 +13,7 @@ import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Perfis;
 import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.util.Conv;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
@@ -159,6 +160,8 @@ public class EmpresaService {
         }
     }
 
+    private static final java.util.Set<String> TIPOS_VENCIMENTO = java.util.Set.of("pagamento", "teste_gratis");
+
     private static void aplicar(Empresa e, EmpresaRequestDTO r) {
         if (r.nome() != null) e.setNome(r.nome().trim());
         if (r.razaoSocial() != null) e.setRazaoSocial(r.razaoSocial());
@@ -176,12 +179,25 @@ public class EmpresaService {
         if (r.corPrimaria() != null) e.setCorPrimaria(r.corPrimaria());
         if (r.corSecundaria() != null) e.setCorSecundaria(r.corSecundaria());
         if (r.maxUsuarios() != null) e.setMaxUsuarios(r.maxUsuarios());
+        // texto vazio limpa o vencimento; ausente (null) mantém o que está gravado
+        if (r.dataVencimento() != null) {
+            e.setDataVencimento(r.dataVencimento().isBlank() ? null : Conv.data(r.dataVencimento(), "data_vencimento"));
+        }
+        if (r.tipoVencimento() != null) {
+            String tipo = r.tipoVencimento().trim().toLowerCase();
+            if (!tipo.isEmpty() && !TIPOS_VENCIMENTO.contains(tipo)) {
+                throw ApiException.invalido("Tipo de vencimento inválido. Use \"pagamento\" ou \"teste_gratis\".");
+            }
+            e.setTipoVencimento(tipo.isEmpty() ? null : tipo);
+        }
+        if (e.getDataVencimento() != null && e.getTipoVencimento() == null) e.setTipoVencimento("pagamento");
     }
 
     EmpresaResponseDTO responder(Empresa e) {
         return new EmpresaResponseDTO(e.getId(), e.getNome(), e.getRazaoSocial(), e.getCpf(), e.getCnpj(),
                 e.getInscricaoEstadual(), e.getTelefone(), e.getEmail(), e.getEndereco(), e.getCidade(), e.getEstado(),
                 e.getCep(), e.getAtivo(), e.getLogo(), e.getCorPrimaria(), e.getCorSecundaria(), e.getCriadoEm(), e.getAtualizadoEm(),
-                e.getMaxUsuarios(), usuarios.countByEmpresaId(e.getId()));
+                e.getMaxUsuarios(), usuarios.countByEmpresaId(e.getId()),
+                e.getDataVencimento(), e.getTipoVencimento());
     }
 }

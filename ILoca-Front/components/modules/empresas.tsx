@@ -30,7 +30,24 @@ type Empresa = {
   ativo?: boolean | null;
   max_usuarios?: number | null;
   total_usuarios?: number | null;
+  data_vencimento?: string | null;
+  tipo_vencimento?: string | null;
 };
+
+const ROTULO_VENCIMENTO: Record<string, string> = { pagamento: "Pagamento", teste_gratis: "Teste grátis" };
+
+/** Situação do vencimento: vencido (vermelho), até 7 dias (âmbar) ou em dia. */
+function situacaoVencimento(data?: string | null) {
+  if (!data) return null;
+  const alvo = new Date(`${data.slice(0, 10)}T00:00:00`);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const dias = Math.round((alvo.getTime() - hoje.getTime()) / 86400000);
+  if (dias < 0) return { dias, texto: `Vencido há ${-dias}d`, cor: "bg-red-100 text-red-700" };
+  if (dias === 0) return { dias, texto: "Vence hoje", cor: "bg-red-100 text-red-700" };
+  if (dias <= 7) return { dias, texto: `Vence em ${dias}d`, cor: "bg-amber-100 text-amber-800" };
+  return { dias, texto: `Em dia (${dias}d)`, cor: "bg-emerald-100 text-emerald-800" };
+}
 
 type EmpresaForm = {
   nome: string;
@@ -42,11 +59,13 @@ type EmpresaForm = {
   estado: string;
   ativo: boolean;
   max_usuarios: string;
+  data_vencimento: string;
+  tipo_vencimento: string;
 };
 
 type AdminForm = { nome: string; login: string; senha: string };
 
-const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true, max_usuarios: "" };
+const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true, max_usuarios: "", data_vencimento: "", tipo_vencimento: "pagamento" };
 const adminVazio: AdminForm = { nome: "", login: "", senha: "" };
 
 export function Empresas() {
@@ -108,6 +127,8 @@ export function Empresas() {
       estado: empresa.estado ?? "",
       ativo: empresa.ativo !== false,
       max_usuarios: empresa.max_usuarios == null ? "" : String(empresa.max_usuarios),
+      data_vencimento: empresa.data_vencimento?.slice(0, 10) ?? "",
+      tipo_vencimento: empresa.tipo_vencimento || "pagamento",
     });
     setDialogOpen(true);
   }
@@ -118,7 +139,12 @@ export function Empresas() {
     const maxUsuarios = Math.floor(Number(form.max_usuarios));
     if (!editando && !(maxUsuarios >= 1)) return alert("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
     if (editando && form.max_usuarios !== "" && !(maxUsuarios >= 1)) return alert("A quantidade de usuários deve ser ao menos 1.");
-    const corpo = { ...form, max_usuarios: form.max_usuarios === "" ? undefined : maxUsuarios };
+    const corpo = {
+      ...form,
+      max_usuarios: form.max_usuarios === "" ? undefined : maxUsuarios,
+      data_vencimento: form.data_vencimento,
+      tipo_vencimento: form.data_vencimento ? form.tipo_vencimento : "",
+    };
     if (!editando && criarAdmin) {
       if (!admin.nome.trim() || !admin.login.trim()) return alert("Informe o nome e o login do administrador.");
       if (admin.senha.length < 8) return alert("A senha do administrador deve ter ao menos 8 caracteres, com letras e números.");
@@ -221,6 +247,7 @@ export function Empresas() {
                       <SortableTableHead<Empresa> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => `${e.cidade || ""} ${e.estado || ""}`} />
                       <SortableTableHead<Empresa> label="E-mail" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.email} />
                       <TableHead>Usuários</TableHead>
+                      <TableHead>Vencimento</TableHead>
                       <TableHead>Ativa</TableHead>
                       <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
@@ -233,6 +260,21 @@ export function Empresas() {
                         <TableCell>{[empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-"}</TableCell>
                         <TableCell>{empresa.email || "-"}</TableCell>
                         <TableCell>{empresa.max_usuarios == null ? `${empresa.total_usuarios ?? 0} (sem limite)` : `${empresa.total_usuarios ?? 0} / ${empresa.max_usuarios}`}</TableCell>
+                        <TableCell>
+                          {(() => {
+                            const sit = situacaoVencimento(empresa.data_vencimento);
+                            if (!sit) return <span className="text-xs text-muted-foreground">-</span>;
+                            return (
+                              <div className="text-xs">
+                                <div className="font-medium">
+                                  {ROTULO_VENCIMENTO[empresa.tipo_vencimento ?? "pagamento"] ?? "Pagamento"}:{" "}
+                                  {String(empresa.data_vencimento).slice(0, 10).split("-").reverse().join("/")}
+                                </div>
+                                <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 font-semibold ${sit.cor}`}>{sit.texto}</span>
+                              </div>
+                            );
+                          })()}
+                        </TableCell>
                         <TableCell><Switch checked={empresa.ativo !== false} onCheckedChange={() => alternarAtivo(empresa)} aria-label="Empresa ativa" /></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" title="Criar administrador" aria-label="Criar administrador" onClick={() => { setAdmin(adminVazio); setAdminDe(empresa); }}><UserPlus className="h-4 w-4" /></Button>
@@ -261,6 +303,22 @@ export function Empresas() {
               <Label>Quantidade de usuários *</Label>
               <Input type="number" min={1} step={1} value={form.max_usuarios} onChange={(e) => alterar("max_usuarios", e.target.value as never)} placeholder="Ex.: 5" />
               <p className="text-xs text-muted-foreground">Limite de usuários da empresa. O administrador conta como o 1º usuário.</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Tipo de vencimento</Label>
+              <select
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={form.tipo_vencimento}
+                onChange={(e) => alterar("tipo_vencimento", e.target.value as never)}
+              >
+                <option value="pagamento">Pagamento (mensalidade)</option>
+                <option value="teste_gratis">Fim do teste grátis</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label>Data de vencimento</Label>
+              <Input type="date" value={form.data_vencimento} onChange={(e) => alterar("data_vencimento", e.target.value as never)} />
+              <p className="text-xs text-muted-foreground">Deixe em branco para empresa sem vencimento.</p>
             </div>
             <div className="flex items-center gap-3 sm:col-span-2"><Switch checked={form.ativo} onCheckedChange={(v) => alterar("ativo", v)} /><Label>Empresa ativa</Label></div>
           </div>
