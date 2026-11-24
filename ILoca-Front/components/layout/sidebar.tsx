@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Dado, Logo } from "@/components/brand/logo";
 import { normalizarPermissoes } from "@/lib/utils";
 import { navGroups } from "@/lib/common";
+import { ehSuperAdmin } from "@/lib/sessao";
 
 interface Usuario {
   id: string;
@@ -69,6 +70,16 @@ function usuarioPodeAcessar(item: NavItem, usuario: Usuario | null) {
   return normalizarPermissoes(usuario.permissoes)[item.resource] === true;
 }
 
+/** SUPER_ADMIN só administra empresas: não dispara as buscas de alertas de negócio (pendências, contas). */
+function logadoComoSuperAdmin() {
+  try {
+    const salvo = sessionStorage.getItem("mh3_usuario");
+    return salvo ? ehSuperAdmin(JSON.parse(salvo)) : false;
+  } catch {
+    return false;
+  }
+}
+
 export function Sidebar({
   collapsed: collapsedProp,
   onCollapsedChange,
@@ -91,6 +102,7 @@ export function Sidebar({
 
   // Alerta de pendências: soma tudo o que o usuário pode ver (ajudas, documentos, seguros, pneus, contas).
   useEffect(() => {
+    if (logadoComoSuperAdmin()) return;
     let ativo = true;
     fetch("/api/pendencias", { credentials: "include" })
       .then((resposta) => (resposta.ok ? resposta.json() : null))
@@ -110,6 +122,7 @@ export function Sidebar({
 
   // Alerta de contas vencidas ou a vencer em 10 dias (a pagar e a receber).
   useEffect(() => {
+    if (logadoComoSuperAdmin()) return;
     let ativo = true;
     fetch("/api/contas-vencidas", { credentials: "include" })
       .then((resposta) => (resposta.ok ? resposta.json() : null))
