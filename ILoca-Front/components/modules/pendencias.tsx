@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarClock, Check, CircleAlert, Menu, Plus, Trash2, X } from "lucide-react";
+import { CalendarClock, Check, CircleAlert, Menu, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +58,24 @@ const passou = (data?: string | null) => {
   return data.slice(0, 10) < iso;
 };
 
+/** Máscara DD/MM/AAAA enquanto digita. */
+function mascaraData(valor: string) {
+  const n = valor.replace(/\D/g, "").slice(0, 8);
+  if (n.length <= 2) return n;
+  if (n.length <= 4) return `${n.slice(0, 2)}/${n.slice(2)}`;
+  return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
+}
+
+/** DD/MM/AAAA -> AAAA-MM-DD (formato do banco); null se a data não existir. */
+function dataBrParaIso(texto: string) {
+  const m = texto.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return null;
+  const [, d, mes, a] = m;
+  const dt = new Date(Number(a), Number(mes) - 1, Number(d));
+  if (dt.getFullYear() !== Number(a) || dt.getMonth() !== Number(mes) - 1 || dt.getDate() !== Number(d)) return null;
+  return `${a}-${mes}-${d}`;
+}
+
 function dataHora(iso?: string | null) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -111,12 +129,26 @@ export function Pendencias() {
   const [salvandoNova, setSalvandoNova] = useState(false);
   const [remarcando, setRemarcando] = useState<Manual | null>(null);
   const [novoPrazo, setNovoPrazo] = useState("");
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+
+  function abrirNova() {
+    setEditandoId(null);
+    setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
+    setNovaAberta(true);
+  }
+
+  function abrirEdicao(m: Manual) {
+    setEditandoId(m.id);
+    setNova({ titulo: m.titulo, descricao: m.descricao ?? "", vencimento: m.vencimento?.slice(0, 10) ?? "", responsavel: m.responsavel ?? "" });
+    setNovaAberta(true);
+  }
 
   async function remarcarManual() {
     if (!remarcando) return;
-    if (!novoPrazo) return alert("Informe o novo prazo.");
+    const iso = dataBrParaIso(novoPrazo);
+    if (!iso) return alert("Informe o novo prazo no formato DD/MM/AAAA.");
     try {
-      await chamarApi("/api/pendencias", "POST", { acao: "remarcar_manual", id: remarcando.id, vencimento: novoPrazo });
+      await chamarApi("/api/pendencias", "POST", { acao: "remarcar_manual", id: remarcando.id, vencimento: iso });
       setRemarcando(null);
       setNovoPrazo("");
       await carregar();
@@ -143,8 +175,9 @@ export function Pendencias() {
     if (!nova.titulo.trim()) return alert("Informe o título da pendência.");
     setSalvandoNova(true);
     try {
-      await chamarApi("/api/pendencias", "POST", { acao: "criar_manual", ...nova });
+      await chamarApi("/api/pendencias", "POST", editandoId ? { acao: "editar_manual", id: editandoId, ...nova } : { acao: "criar_manual", ...nova });
       setNovaAberta(false);
+      setEditandoId(null);
       setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
       await carregar();
     } catch (e) {
@@ -231,7 +264,7 @@ export function Pendencias() {
             <h1 className="text-lg font-bold tracking-tight sm:text-2xl">Gestão à vista</h1>
             <p className="text-sm text-muted-foreground">Você vê apenas os alertas das áreas liberadas para o seu usuário</p>
           </div>
-          <Button onClick={() => setNovaAberta(true)}>
+          <Button onClick={() => abrirNova()}>
             <Plus className="mr-1 h-4 w-4" /> Nova pendência
           </Button>
         </header>
@@ -269,6 +302,9 @@ export function Pendencias() {
                   {m.vencimento && <BarraPrazo criadoEm={m.remarcada_em ?? m.criado_em} vencimento={m.vencimento} />}
                 </span>
                 <span className="flex gap-2">
+                  <Button size="sm" variant="outline" aria-label="Editar pendência" onClick={() => abrirEdicao(m)}>
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => { setRemarcando(m); setNovoPrazo(""); }}>
                     <CalendarClock className="mr-1 h-4 w-4" /> Remarcar
                   </Button>
@@ -412,7 +448,7 @@ export function Pendencias() {
           </DialogHeader>
           <div className="space-y-2">
             <Label>Novo prazo de solução</Label>
-            <Input type="date" value={novoPrazo} onChange={(e) => setNovoPrazo(e.target.value)} />
+            <Input inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} value={novoPrazo} onChange={(e) => setNovoPrazo(mascaraData(e.target.value))} />
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRemarcando(null)}>Cancelar</Button>
@@ -424,8 +460,8 @@ export function Pendencias() {
       <Dialog open={novaAberta} onOpenChange={setNovaAberta}>
         <DialogContent className="bg-card sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Nova pendência</DialogTitle>
-            <DialogDescription>Fica visível para quem acessa Gestão à vista até ser concluída.</DialogDescription>
+            <DialogTitle>{editandoId ? "Editar pendência" : "Nova pendência"}</DialogTitle>
+            <DialogDescription>{editandoId ? "Altere os dados da pendência." : "Fica visível para quem acessa Gestão à vista até ser concluída."}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -452,7 +488,7 @@ export function Pendencias() {
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setNovaAberta(false)}>Cancelar</Button>
-              <Button onClick={criarManual} disabled={salvandoNova}>{salvandoNova ? "Salvando..." : "Criar pendência"}</Button>
+              <Button onClick={criarManual} disabled={salvandoNova}>{salvandoNova ? "Salvando..." : editandoId ? "Salvar alterações" : "Criar pendência"}</Button>
             </div>
           </div>
         </DialogContent>

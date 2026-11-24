@@ -58,6 +58,11 @@ public final class Conv {
         String s = texto(v);
         if (s == null) return null;
         try {
+            // aceita também DD/MM/AAAA (digitado à mão) e converte para a data do banco
+            if (s.matches("\\d{1,2}/\\d{1,2}/\\d{4}")) {
+                String[] p = s.split("/");
+                return LocalDate.of(Integer.parseInt(p[2]), Integer.parseInt(p[1]), Integer.parseInt(p[0]));
+            }
             return s.length() > 10 ? dataHora(s, campo).toLocalDate() : LocalDate.parse(s);
         } catch (RuntimeException e) {
             throw ApiException.invalido("Data inválida em " + campo + ".");

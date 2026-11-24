@@ -34,9 +34,11 @@ public class EmpresaService {
     private final UsuarioService usuarioService;
     private final EmpresaProducer producer;
     private final Auditor auditor;
+    private final EmpresaPurgeService purge;
 
     public EmpresaService(EmpresaRepository empresas, UsuarioRepository usuarios, UsuarioService usuarioService,
-                          EmpresaProducer producer, Auditor auditor) {
+                          EmpresaProducer producer, Auditor auditor, EmpresaPurgeService purge) {
+        this.purge = purge;
         this.empresas = empresas;
         this.usuarios = usuarios;
         this.usuarioService = usuarioService;
@@ -103,17 +105,32 @@ public class EmpresaService {
         return responder(salva);
     }
 
-    /** Só exclui empresa sem usuários; caso contrário inative (os dados de negócio ficam preservados). */
-    @Transactional
-    public void excluir(Sessao s, Long id) {
+    /**
+     * Sem `cascata`, só exclui empresa sem usuários. Com `cascata` (confirmado pelo SUPER_ADMIN), apaga a empresa
+     * e todos os dados vinculados a ela em todos os serviços. Irreversível.
+     */
+    public void excluir(Sessao s, Long id, boolean cascata) {
         exigirSuperAdmin(s);
         Empresa e = carregar(id);
-        if (usuarios.countByEmpresaId(id) > 0) {
-            throw ApiException.conflito("A empresa possui usuários. Inative-a em vez de excluir.");
+        if (!cascata) {
+            if (usuarios.countByEmpresaId(id) > 0) {
+                throw ApiException.conflito("A empresa possui usuários. Inative-a em vez de excluir.");
+            }
+            empresas.deleteById(id);
+        } else {
+            purge.apagarEmpresaECascata(id);
         }
-        empresas.deleteById(id);
         publicar("EMPRESA_EXCLUIDA", e);
-        auditor.registrar(s, "EXCLUIR", "empresas", id, e.getNome());
+        auditor.registrar(s, "EXCLUIR", "empresas", id, e.getNome() + (cascata ? " (com todos os dados)" : ""));
+    }
+
+    /** Apaga todos os usuários da empresa (inclusive o ADMIN). */
+    public int excluirUsuarios(Sessao s, Long id) {
+        exigirSuperAdmin(s);
+        Empresa e = carregar(id);
+        int apagados = purge.apagarUsuarios(id);
+        auditor.registrar(s, "EXCLUIR_USUARIOS", "empresas", id, apagados + " usuário(s) da empresa " + e.getNome());
+        return apagados;
     }
 
     /** O SUPER_ADMIN cria o primeiro ADMIN da empresa; ADMINs seguintes não são criados por esta rota. */

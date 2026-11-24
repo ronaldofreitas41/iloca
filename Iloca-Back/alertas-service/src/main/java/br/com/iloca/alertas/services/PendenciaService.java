@@ -160,6 +160,16 @@ public class PendenciaService {
                 PendenciaManual salva = manuais.save(m);
                 auditor.registrar(s, "CRIAR", "pendencias", salva.getId(), salva.getTitulo());
             }
+            case "editar_manual" -> {
+                if (r.titulo() == null || r.titulo().isBlank()) throw ApiException.invalido("Informe o título da pendência.");
+                PendenciaManual m = carregar(tenant, r.id());
+                m.setTitulo(r.titulo().trim());
+                m.setDescricao(r.descricao());
+                m.setVencimento(Conv.data(r.vencimento(), "vencimento"));
+                m.setResponsavel(r.responsavel());
+                manuais.update(m);
+                auditor.registrar(s, "EDITAR", "pendencias", m.getId(), m.getTitulo());
+            }
             case "concluir_manual" -> {
                 PendenciaManual m = carregar(tenant, r.id());
                 m.setStatus("concluida");

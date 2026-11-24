@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Edit, KeyRound, Menu, Plus, Search, Trash2, UserPlus, X } from "lucide-react";
+import { Building2, Edit, KeyRound, Menu, Plus, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -197,9 +197,22 @@ export function Empresas() {
     }
   }
 
-  async function excluir(empresa: Empresa) {
+  async function excluirUsuarios(empresa: Empresa) {
+    if (!confirm(`Deseja mesmo apagar TODOS os usuários da empresa ${empresa.nome}? Eles não poderão mais entrar no sistema.`)) return;
     try {
-      if (!(await deleteRegistro(`/api/empresas/${empresa.id}`))) return;
+      await chamarApi(`/api/empresas/${empresa.id}/usuarios`, "DELETE");
+      await carregar();
+    } catch (erro) {
+      alert(mensagemErro(erro));
+    }
+  }
+
+  async function excluir(empresa: Empresa) {
+    if (!confirm(`Deseja mesmo apagar a empresa ${empresa.nome} e todos os seus dados?
+
+Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vinculado a ela. Não há como desfazer.`)) return;
+    try {
+      if (!(await deleteRegistro(`/api/empresas/${empresa.id}?cascata=true`))) return;
       await carregar();
     } catch (erro) {
       alert(mensagemErro(erro));
@@ -278,6 +291,7 @@ export function Empresas() {
                         <TableCell><Switch checked={empresa.ativo !== false} onCheckedChange={() => alternarAtivo(empresa)} aria-label="Empresa ativa" /></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" title="Criar administrador" aria-label="Criar administrador" onClick={() => { setAdmin(adminVazio); setAdminDe(empresa); }}><UserPlus className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" title="Apagar todos os usuários" aria-label="Apagar todos os usuários" onClick={() => excluirUsuarios(empresa)}><Users className="h-4 w-4 text-destructive" /></Button>
                           <Button variant="ghost" size="icon" aria-label="Editar empresa" onClick={() => editar(empresa)}><Edit className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" aria-label="Excluir empresa" onClick={() => excluir(empresa)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </TableCell>

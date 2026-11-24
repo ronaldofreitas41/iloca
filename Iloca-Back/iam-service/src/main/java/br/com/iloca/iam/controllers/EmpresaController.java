@@ -65,9 +65,16 @@ public class EmpresaController {
     }
 
     @Delete("/{id}")
-    public Mensagem excluir(Authentication auth, @PathVariable Long id) {
-        service.excluir(Sessao.de(auth), id);
+    public Mensagem excluir(Authentication auth, @PathVariable Long id, @QueryValue(defaultValue = "false") boolean cascata) {
+        service.excluir(Sessao.de(auth), id, cascata);
         return new Mensagem("Registro excluído com sucesso.");
+    }
+
+    /** SUPER_ADMIN apaga todos os usuários da empresa. */
+    @Delete("/{id}/usuarios")
+    public Mensagem excluirUsuarios(Authentication auth, @PathVariable Long id) {
+        int n = service.excluirUsuarios(Sessao.de(auth), id);
+        return new Mensagem(n + " usuário(s) excluído(s).");
     }
 
     /** SUPER_ADMIN cria o primeiro ADMIN da empresa. */

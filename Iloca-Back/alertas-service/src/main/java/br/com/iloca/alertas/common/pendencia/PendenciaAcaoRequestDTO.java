@@ -3,7 +3,7 @@ package br.com.iloca.alertas.common.pendencia;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.micronaut.serde.annotation.Serdeable;
 
-/** { "acao": "criar_manual" | "concluir_manual" | "excluir_manual" | "remarcar_manual", ... } */
+/** { "acao": "criar_manual" | "editar_manual" | "concluir_manual" | "excluir_manual" | "remarcar_manual", ... } */
 @Serdeable
 public record PendenciaAcaoRequestDTO(
         @JsonProperty("acao") String acao,
