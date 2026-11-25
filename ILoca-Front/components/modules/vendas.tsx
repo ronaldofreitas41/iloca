@@ -40,6 +40,7 @@ import {
   formatDate,
   getNomesClientes,
   getPlacas,
+  formatarTelefone,
 } from "@/lib/utils";
 import { SortableListControls, useSortableData } from "@/components/ui/sortable-table";
 import { StatusSelect, type OpcaoStatus } from "@/components/ui/status-select";
@@ -597,7 +598,7 @@ export function Vendas() {
                         {v.cliente}
                       </span>
                       {v.placa_medicao && (
-                        <span className="text-[10px] text-muted-foreground font-mono bg-muted px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] text-muted-foreground font-mono">
                           {v.placa_medicao}
                         </span>
                       )}
@@ -984,7 +985,7 @@ export function Vendas() {
                   placeholder="(31)9XXXX-XXXX"
                   value={formData.contato || ""}
                   onChange={(e) =>
-                    setFormData({ ...formData, contato: e.target.value })
+                    setFormData({ ...formData, contato: formatarTelefone(e.target.value) })
                   }
                   className="bg-input border-border"
                 />
@@ -1309,13 +1310,7 @@ export function Vendas() {
                       className="grid grid-cols-[1fr_50px_80px_80px_32px] gap-2 px-3 py-2 border-t border-border items-center text-xs"
                     >
                       <div className="font-medium text-foreground truncate">
-                        {item.tipo === "Pneu" ? (
-                          <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 rounded text-[10px] font-mono">
-                            {item.desc}
-                          </span>
-                        ) : (
-                          item.desc
-                        )}
+                        {item.desc}
                       </div>
                       <div className="text-center text-muted-foreground">
                         {item.qtd}

@@ -38,7 +38,7 @@ public class VendaService extends CrudService<Venda, String, VendaRequestDTO, Ve
         if (r.data() != null) entidade.setData(Conv.data(r.data(), "data"));
         if (r.documento() != null) entidade.setDocumento(r.documento());
         if (r.tipoDocumento() != null) entidade.setTipoDocumento(r.tipoDocumento());
-        if (r.contato() != null) entidade.setContato(r.contato());
+        if (r.contato() != null) entidade.setContato(br.com.iloca.shared.util.Mascaras.telefone(r.contato()));
         if (r.pagamento() != null) entidade.setPagamento(r.pagamento());
         if (r.observacoes() != null) entidade.setObservacoes(r.observacoes());
         if (r.subTotal() != null) entidade.setSubTotal(Conv.decimal(r.subTotal(), "sub_total"));
@@ -110,11 +110,11 @@ public class VendaService extends CrudService<Venda, String, VendaRequestDTO, Ve
     @Override
     protected void antesDeCriar(Venda entidade, VendaRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());
-        if (entidade.getNumero() == null || entidade.getNumero().isBlank()) throw ApiException.invalido("Informe o campo numero.");
         if (entidade.getCliente() == null || entidade.getCliente().isBlank()) throw ApiException.invalido("Informe o campo cliente.");
         if (entidade.getData() == null) throw ApiException.invalido("Informe o campo data.");
+        // O número é gerado pelo sistema (VEND-000001...) quando não informado; a checagem vem depois, não antes.
         if (entidade.getNumero() == null || entidade.getNumero().isBlank()) {
-            entidade.setNumero(sequencias.proximo(entidade.getEmpresaId(), "VD"));
+            entidade.setNumero(sequencias.proximo(entidade.getEmpresaId(), "VEND"));
         }
 
     }
