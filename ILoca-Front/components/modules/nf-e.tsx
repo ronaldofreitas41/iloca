@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { NotaFiscalEntrada, ItemNotaFiscal, Despesa } from "@/lib/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatarCNPJ } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
@@ -376,7 +376,7 @@ export function NFEntradaComponent() {
                           <TableCell className="font-semibold text-gray-800 dark:text-foreground">
                             {nota.fornecedor}
                           </TableCell>
-                          <TableCell className="text-gray-500 font-mono">{nota.cnpj}</TableCell>
+                          <TableCell className="text-gray-500 font-mono">{nota.cnpj ? formatarCNPJ(nota.cnpj) : ""}</TableCell>
                           <TableCell className="text-gray-600 font-bold">{nota.items?.length || 0}</TableCell>
                           <TableCell className="text-emerald-600 font-bold">
                             {formatCurrency(nota.valor)}
@@ -443,7 +443,7 @@ export function NFEntradaComponent() {
                 </div>
                 <div>
                   <span className="text-muted-foreground block">CNPJ:</span>
-                  <strong className="font-mono">{selectedNota.cnpj}</strong>
+                  <strong className="font-mono">{selectedNota.cnpj ? formatarCNPJ(selectedNota.cnpj) : selectedNota.cnpj}</strong>
                 </div>
                 <div>
                   <span className="text-muted-foreground block">Data Emissão:</span>
@@ -547,7 +547,7 @@ export function NFEntradaComponent() {
                 <Label>CNPJ</Label>
                 <Input
                   value={formData.cnpj}
-                  onChange={(e) => setFormData({ ...formData, cnpj: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, cnpj: formatarCNPJ(e.target.value) })}
                 />
               </div>
             </div>

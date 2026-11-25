@@ -1,5 +1,6 @@
 package br.com.iloca.iam.services;
 
+import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.iam.common.empresa.Empresa;
 import br.com.iloca.iam.common.empresa.EmpresaRequestDTO;
 import br.com.iloca.iam.common.empresa.EmpresaResponseDTO;
@@ -124,6 +125,14 @@ public class EmpresaService {
         auditor.registrar(s, "EXCLUIR", "empresas", id, e.getNome() + (cascata ? " (com todos os dados)" : ""));
     }
 
+    /** Usuários criados na empresa (visão do SUPER_ADMIN). */
+    @Transactional
+    public List<br.com.iloca.iam.common.usuario.UsuarioResponseDTO> listarUsuarios(Sessao s, Long id) {
+        exigirSuperAdmin(s);
+        carregar(id);
+        return usuarios.findByEmpresaIdOrderByIdDesc(id).stream().map(usuarioService::responder).toList();
+    }
+
     /** Apaga todos os usuários da empresa (inclusive o ADMIN). */
     public int excluirUsuarios(Sessao s, Long id) {
         exigirSuperAdmin(s);
@@ -182,10 +191,10 @@ public class EmpresaService {
     private static void aplicar(Empresa e, EmpresaRequestDTO r) {
         if (r.nome() != null) e.setNome(r.nome().trim());
         if (r.razaoSocial() != null) e.setRazaoSocial(r.razaoSocial());
-        if (r.cpf() != null) e.setCpf(r.cpf());
-        if (r.cnpj() != null) e.setCnpj(r.cnpj().isBlank() ? null : r.cnpj());
+        if (r.cpf() != null) e.setCpf(Mascaras.cpf(r.cpf()));
+        if (r.cnpj() != null) e.setCnpj(r.cnpj().isBlank() ? null : Mascaras.cnpj(r.cnpj()));
         if (r.inscricaoEstadual() != null) e.setInscricaoEstadual(r.inscricaoEstadual());
-        if (r.telefone() != null) e.setTelefone(r.telefone());
+        if (r.telefone() != null) e.setTelefone(Mascaras.telefone(r.telefone()));
         if (r.email() != null) e.setEmail(r.email());
         if (r.endereco() != null) e.setEndereco(r.endereco());
         if (r.cidade() != null) e.setCidade(r.cidade());

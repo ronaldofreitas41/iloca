@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.cadastros.common.parceiro.Parceiro;
 import br.com.iloca.cadastros.common.parceiro.ParceiroRequestDTO;
 import br.com.iloca.cadastros.common.parceiro.ParceiroResponseDTO;
@@ -32,12 +33,12 @@ public class ParceiroService extends CrudService<Parceiro, Long, ParceiroRequest
         if (r.conta() != null) entidade.setConta(r.conta());
         if (r.tipoConta() != null) entidade.setTipoConta(r.tipoConta());
         if (r.titular() != null) entidade.setTitular(r.titular());
-        if (r.documentoTitular() != null) entidade.setDocumentoTitular(r.documentoTitular());
+        if (r.documentoTitular() != null) entidade.setDocumentoTitular(Mascaras.cpfCnpj(r.documentoTitular()));
         if (r.tipoCadastro() != null) entidade.setTipoCadastro(r.tipoCadastro());
         if (r.nome() != null) entidade.setNome(r.nome());
-        if (r.cnpj() != null) entidade.setCnpj(r.cnpj());
+        if (r.cnpj() != null) entidade.setCnpj(Mascaras.cpfCnpj(r.cnpj()));
         if (r.email() != null) entidade.setEmail(r.email());
-        if (r.telefone() != null) entidade.setTelefone(r.telefone());
+        if (r.telefone() != null) entidade.setTelefone(Mascaras.telefone(r.telefone()));
         if (r.endereco() != null) entidade.setEndereco(r.endereco());
         if (r.cidade() != null) entidade.setCidade(r.cidade());
         if (r.estado() != null) entidade.setEstado(r.estado());

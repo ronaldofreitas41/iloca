@@ -219,7 +219,7 @@ export function ComponenteAjudaMotorista() {
     setFormData({
       empresa: ajuda.empresa || "",
       motorista: ajuda.motorista || "",
-      telefone: ajuda.telefone || "",
+      telefone: formatPhone(ajuda.telefone || ""),
       valor: ajuda.valor ? String(ajuda.valor) : "",
       data: ajuda.data ? ajuda.data.split("T")[0].split("-").reverse().join("/") : "",
       forma_pagamento: ajuda.forma_pagamento || "PIX",
@@ -454,7 +454,7 @@ export function ComponenteAjudaMotorista() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <div className="font-mono">{ajuda.placa || "-"}</div>
-                          <div>{ajuda.telefone || "-"}</div>
+                          <div>{ajuda.telefone ? formatPhone(ajuda.telefone) : "-"}</div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <div className="font-semibold">
@@ -543,7 +543,7 @@ export function ComponenteAjudaMotorista() {
                 ["Motorista", visualizando.motorista],
                 ["Empresa", visualizando.empresa],
                 ["Placa", visualizando.placa],
-                ["Telefone", visualizando.telefone],
+                ["Telefone", visualizando.telefone ? formatPhone(visualizando.telefone) : visualizando.telefone],
                 ["Data / vencimento", formatDate(visualizando.data)],
                 ["Valor", formatCurrency(Number(visualizando.valor) || 0)],
                 ["Forma de pagamento", visualizando.forma_pagamento],

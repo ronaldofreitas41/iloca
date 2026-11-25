@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, Building } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Cliente } from "@/lib/types";
-import { deleteRegistro } from "@/lib/utils";
+import { deleteRegistro, formatarCpfCnpj, formatarTelefone } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
@@ -112,9 +112,9 @@ export function Clientes() {
     setEditingCliente(cliente);
     setFormData({
       nome: cliente.nome || "",
-      cpf_cnpj: cliente.cpf_cnpj || "",
+      cpf_cnpj: formatarCpfCnpj(cliente.cpf_cnpj || ""),
       email: cliente.email || "",
-      telefone: cliente.telefone || "",
+      telefone: formatarTelefone(cliente.telefone || ""),
       endereco: cliente.endereco || "",
       cidade: cliente.cidade || "",
       estado: cliente.estado || "",
@@ -267,11 +267,11 @@ export function Clientes() {
                           {cliente.nome}
                         </TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground">
-                          {cliente.cpf_cnpj || "-"}
+                          {cliente.cpf_cnpj ? formatarCpfCnpj(cliente.cpf_cnpj) : "-"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <div>{cliente.email}</div>
-                          <div className="text-muted-foreground/70">{cliente.telefone}</div>
+                          <div className="text-muted-foreground/70">{cliente.telefone ? formatarTelefone(cliente.telefone) : ""}</div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {cliente.cidade ? `${cliente.cidade} - ${cliente.estado}` : "-"}
@@ -360,7 +360,7 @@ export function Clientes() {
                   id="cpf_cnpj"
                   value={formData.cpf_cnpj}
                   onChange={(e) =>
-                    setFormData({ ...formData, cpf_cnpj: e.target.value })
+                    setFormData({ ...formData, cpf_cnpj: formatarCpfCnpj(e.target.value) })
                   }
                   className="bg-input border-border"
                 />
@@ -375,7 +375,7 @@ export function Clientes() {
                     id="telefone"
                     value={formData.telefone}
                     onChange={(e) =>
-                      setFormData({ ...formData, telefone: e.target.value })
+                      setFormData({ ...formData, telefone: formatarTelefone(e.target.value) })
                     }
                     className="pl-9 bg-input border-border"
                   />

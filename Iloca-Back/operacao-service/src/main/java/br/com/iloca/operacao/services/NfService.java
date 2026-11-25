@@ -1,5 +1,6 @@
 package br.com.iloca.operacao.services;
 
+import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.operacao.common.nf.Nf;
 import br.com.iloca.operacao.common.nf.NfRequestDTO;
 import br.com.iloca.operacao.common.nf.NfResponseDTO;
@@ -31,7 +32,7 @@ public class NfService extends CrudService<Nf, String, NfRequestDTO, NfResponseD
         if (r.numeroNf() != null) entidade.setNumeroNf(r.numeroNf());
         if (r.dataEmissao() != null) entidade.setDataEmissao(Conv.data(r.dataEmissao(), "data_emissao"));
         if (r.fornecedor() != null) entidade.setFornecedor(r.fornecedor());
-        if (r.cnpj() != null) entidade.setCnpj(r.cnpj());
+        if (r.cnpj() != null) entidade.setCnpj(Mascaras.cpfCnpj(r.cnpj()));
         if (r.valor() != null) entidade.setValor(Conv.decimal(r.valor(), "valor"));
         if (r.vencimento() != null) entidade.setVencimento(Conv.data(r.vencimento(), "vencimento"));
         if (r.contasPagar() != null) entidade.setContasPagar(Conv.bool(r.contasPagar()));

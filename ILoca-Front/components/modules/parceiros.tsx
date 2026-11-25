@@ -26,7 +26,7 @@ import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, 
 import { Sidebar } from "@/components/layout/sidebar";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { Parceiro } from "@/lib/types";
-import { deleteRegistro } from "@/lib/utils";
+import { deleteRegistro, formatarCpfCnpj, formatarTelefone } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
@@ -125,9 +125,9 @@ export function Parceiros() {
     setEditingParceiro(parceiro);
     setFormData({
       nome: parceiro.nome || "",
-      cnpj: parceiro.cnpj || "",
+      cnpj: formatarCpfCnpj(parceiro.cnpj || ""),
       email: parceiro.email || "",
-      telefone: parceiro.telefone || "",
+      telefone: formatarTelefone(parceiro.telefone || ""),
       endereco: parceiro.endereco || "",
       cidade: parceiro.cidade || "",
       estado: parceiro.estado || "",
@@ -282,11 +282,11 @@ export function Parceiros() {
                           {parceiro.nome}
                         </TableCell>
                         <TableCell className="font-mono text-xs text-muted-foreground">
-                          {parceiro.cnpj || "-"}
+                          {parceiro.cnpj ? formatarCpfCnpj(parceiro.cnpj) : "-"}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <div>{parceiro.email}</div>
-                          <div className="text-muted-foreground/70">{parceiro.telefone}</div>
+                          <div className="text-muted-foreground/70">{parceiro.telefone ? formatarTelefone(parceiro.telefone) : ""}</div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {parceiro.cidade ? `${parceiro.cidade} - ${parceiro.estado}` : "-"}
@@ -375,7 +375,7 @@ export function Parceiros() {
                   id="cnpj"
                   value={formData.cnpj}
                   onChange={(e) =>
-                    setFormData({ ...formData, cnpj: e.target.value })
+                    setFormData({ ...formData, cnpj: formatarCpfCnpj(e.target.value) })
                   }
                   className="bg-input border-border"
                 />
@@ -390,7 +390,7 @@ export function Parceiros() {
                     id="telefone"
                     value={formData.telefone}
                     onChange={(e) =>
-                      setFormData({ ...formData, telefone: e.target.value })
+                      setFormData({ ...formData, telefone: formatarTelefone(e.target.value) })
                     }
                     className="pl-9 bg-input border-border"
                   />
@@ -458,7 +458,7 @@ export function Parceiros() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="documento_titular" className="text-foreground">CPF/CNPJ do titular</Label>
-                  <Input id="documento_titular" value={formData.documento_titular} onChange={(e) => setFormData({ ...formData, documento_titular: e.target.value })} className="bg-input border-border" />
+                  <Input id="documento_titular" value={formData.documento_titular} onChange={(e) => setFormData({ ...formData, documento_titular: formatarCpfCnpj(e.target.value) })} className="bg-input border-border" />
                 </div>
               </div>
             </div>

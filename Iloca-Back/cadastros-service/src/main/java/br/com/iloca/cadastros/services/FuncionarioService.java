@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.cadastros.common.funcionario.Funcionario;
 import br.com.iloca.cadastros.common.funcionario.FuncionarioRequestDTO;
 import br.com.iloca.cadastros.common.funcionario.FuncionarioResponseDTO;
@@ -30,16 +31,16 @@ public class FuncionarioService extends CrudService<Funcionario, Long, Funcionar
     @Override
     protected void aplicar(Funcionario entidade, FuncionarioRequestDTO r) {
         if (r.nome() != null) entidade.setNome(r.nome());
-        if (r.cpf() != null) entidade.setCpf(r.cpf());
+        if (r.cpf() != null) entidade.setCpf(Mascaras.cpf(r.cpf()));
         if (r.rg() != null) entidade.setRg(r.rg());
         if (r.cnh() != null) entidade.setCnh(r.cnh());
         if (r.cnhValidade() != null) entidade.setCnhValidade(Conv.data(r.cnhValidade(), "cnh_validade"));
         if (r.endereco() != null) entidade.setEndereco(r.endereco());
         if (r.cargo() != null) entidade.setCargo(r.cargo());
-        if (r.telefone() != null) entidade.setTelefone(r.telefone());
+        if (r.telefone() != null) entidade.setTelefone(Mascaras.telefone(r.telefone()));
         if (r.nascimento() != null) entidade.setNascimento(Conv.data(r.nascimento(), "nascimento"));
         if (r.emergenciaNome() != null) entidade.setEmergenciaNome(r.emergenciaNome());
-        if (r.emergenciaTel() != null) entidade.setEmergenciaTel(r.emergenciaTel());
+        if (r.emergenciaTel() != null) entidade.setEmergenciaTel(Mascaras.telefone(r.emergenciaTel()));
         if (r.cltNum() != null) entidade.setCltNum(r.cltNum());
         if (r.pis() != null) entidade.setPis(r.pis());
         if (r.admissao() != null) entidade.setAdmissao(Conv.data(r.admissao(), "admissao"));

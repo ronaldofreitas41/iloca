@@ -1,5 +1,6 @@
 package br.com.iloca.financeiro.services;
 
+import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.financeiro.common.ajudamotorista.AjudaMotorista;
 import br.com.iloca.financeiro.common.ajudamotorista.AjudaMotoristaRequestDTO;
 import br.com.iloca.financeiro.common.ajudamotorista.AjudaMotoristaResponseDTO;
@@ -39,7 +40,7 @@ public class AjudaMotoristaService extends CrudService<AjudaMotorista, Long, Aju
         if (r.confirmaUser() != null) entidade.setConfirmaUser(r.confirmaUser());
         if (r.empresa() != null) entidade.setEmpresa(r.empresa());
         if (r.motorista() != null) entidade.setMotorista(r.motorista());
-        if (r.telefone() != null) entidade.setTelefone(r.telefone());
+        if (r.telefone() != null) entidade.setTelefone(Mascaras.telefone(r.telefone()));
         if (r.data() != null) entidade.setData(Conv.dataHora(r.data(), "data"));
         if (r.formaPagamento() != null) entidade.setFormaPagamento(r.formaPagamento());
         if (r.placa() != null) entidade.setPlaca(r.placa());

@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.cadastros.common.cliente.Cliente;
 import br.com.iloca.cadastros.common.cliente.ClienteRequestDTO;
 import br.com.iloca.cadastros.common.cliente.ClienteResponseDTO;
@@ -28,9 +29,9 @@ public class ClienteService extends CrudService<Cliente, Long, ClienteRequestDTO
     @Override
     protected void aplicar(Cliente entidade, ClienteRequestDTO r) {
         if (r.nome() != null) entidade.setNome(r.nome());
-        if (r.cpfCnpj() != null) entidade.setCpfCnpj(r.cpfCnpj());
+        if (r.cpfCnpj() != null) entidade.setCpfCnpj(Mascaras.cpfCnpj(r.cpfCnpj()));
         if (r.email() != null) entidade.setEmail(r.email());
-        if (r.telefone() != null) entidade.setTelefone(r.telefone());
+        if (r.telefone() != null) entidade.setTelefone(Mascaras.telefone(r.telefone()));
         if (r.endereco() != null) entidade.setEndereco(r.endereco());
         if (r.cidade() != null) entidade.setCidade(r.cidade());
         if (r.estado() != null) entidade.setEstado(r.estado());

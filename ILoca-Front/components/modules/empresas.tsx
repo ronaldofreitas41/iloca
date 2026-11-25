@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Edit, KeyRound, Menu, Plus, Search, Trash2, UserPlus, Users, X } from "lucide-react";
+import { Building2, Edit, KeyRound, Menu, Plus, Search, Trash2, UserPlus, UserX, Users, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro } from "@/lib/utils";
+import { deleteRegistro, formatarCNPJ, formatarTelefone } from "@/lib/utils";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 /**
@@ -120,8 +120,8 @@ export function Empresas() {
     setForm({
       nome: empresa.nome ?? "",
       razao_social: empresa.razao_social ?? "",
-      cnpj: empresa.cnpj ?? "",
-      telefone: empresa.telefone ?? "",
+      cnpj: formatarCNPJ(empresa.cnpj ?? ""),
+      telefone: formatarTelefone(empresa.telefone ?? ""),
       email: empresa.email ?? "",
       cidade: empresa.cidade ?? "",
       estado: empresa.estado ?? "",
@@ -197,6 +197,32 @@ export function Empresas() {
     }
   }
 
+  type UsuarioEmpresa = { id: number; nome: string; login: string; perfil?: string | null; ativo?: boolean | null; ultimo_acesso?: string | null; criado_em?: string | null };
+  const [usuariosDe, setUsuariosDe] = useState<Empresa | null>(null);
+  const [usuariosLista, setUsuariosLista] = useState<UsuarioEmpresa[]>([]);
+  const [carregandoUsuarios, setCarregandoUsuarios] = useState(false);
+
+  async function verUsuarios(empresa: Empresa) {
+    setUsuariosDe(empresa);
+    setUsuariosLista([]);
+    setCarregandoUsuarios(true);
+    try {
+      const dados = await chamarApi<UsuarioEmpresa[] | { data?: UsuarioEmpresa[] }>(`/api/empresas/${empresa.id}/usuarios`, "GET");
+      setUsuariosLista(Array.isArray(dados) ? dados : dados.data ?? []);
+    } catch (erro) {
+      alert(mensagemErro(erro));
+      setUsuariosDe(null);
+    } finally {
+      setCarregandoUsuarios(false);
+    }
+  }
+
+  const dataHoraBr = (valor?: string | null) => {
+    if (!valor) return "-";
+    const d = new Date(valor);
+    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  };
+
   async function excluirUsuarios(empresa: Empresa) {
     if (!confirm(`Deseja mesmo apagar TODOS os usuários da empresa ${empresa.nome}? Eles não poderão mais entrar no sistema.`)) return;
     try {
@@ -269,7 +295,7 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
                     {ordenadas.map((empresa) => (
                       <TableRow key={empresa.id}>
                         <TableCell className="font-medium">{empresa.nome}{empresa.razao_social ? <span className="block text-xs font-normal text-muted-foreground">{empresa.razao_social}</span> : null}</TableCell>
-                        <TableCell>{empresa.cnpj || "-"}</TableCell>
+                        <TableCell>{empresa.cnpj ? formatarCNPJ(empresa.cnpj) : "-"}</TableCell>
                         <TableCell>{[empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-"}</TableCell>
                         <TableCell>{empresa.email || "-"}</TableCell>
                         <TableCell>{empresa.max_usuarios == null ? `${empresa.total_usuarios ?? 0} (sem limite)` : `${empresa.total_usuarios ?? 0} / ${empresa.max_usuarios}`}</TableCell>
@@ -291,7 +317,8 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
                         <TableCell><Switch checked={empresa.ativo !== false} onCheckedChange={() => alternarAtivo(empresa)} aria-label="Empresa ativa" /></TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="icon" title="Criar administrador" aria-label="Criar administrador" onClick={() => { setAdmin(adminVazio); setAdminDe(empresa); }}><UserPlus className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" title="Apagar todos os usuários" aria-label="Apagar todos os usuários" onClick={() => excluirUsuarios(empresa)}><Users className="h-4 w-4 text-destructive" /></Button>
+                          <Button variant="ghost" size="icon" title="Ver usuários" aria-label="Ver usuários" onClick={() => verUsuarios(empresa)}><Users className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" title="Apagar todos os usuários" aria-label="Apagar todos os usuários" onClick={() => excluirUsuarios(empresa)}><UserX className="h-4 w-4 text-destructive" /></Button>
                           <Button variant="ghost" size="icon" aria-label="Editar empresa" onClick={() => editar(empresa)}><Edit className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" aria-label="Excluir empresa" onClick={() => excluir(empresa)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </TableCell>
@@ -311,7 +338,7 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
           <DialogHeader><DialogTitle>{editando ? "Editar empresa" : "Nova empresa"}</DialogTitle><DialogDescription>Dados cadastrais da empresa cliente.</DialogDescription></DialogHeader>
           <div className="grid gap-4 py-2 sm:grid-cols-2">
             {([["nome", "Nome fantasia"], ["razao_social", "Razão social"], ["cnpj", "CNPJ"], ["telefone", "Telefone"], ["email", "E-mail"], ["cidade", "Cidade"], ["estado", "UF"]] as [keyof EmpresaForm, string][]).map(([campo, label]) => (
-              <div key={campo} className="space-y-2"><Label>{label}</Label><Input value={String(form[campo] ?? "")} onChange={(e) => alterar(campo, e.target.value as never)} /></div>
+              <div key={campo} className="space-y-2"><Label>{label}</Label><Input value={String(form[campo] ?? "")} onChange={(e) => alterar(campo, (campo === "cnpj" ? formatarCNPJ(e.target.value) : campo === "telefone" ? formatarTelefone(e.target.value) : e.target.value) as never)} /></div>
             ))}
             <div className="space-y-2">
               <Label>Quantidade de usuários *</Label>
@@ -343,6 +370,31 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
             </div>
           )}
           <div className="flex justify-end gap-2 border-t border-border pt-4"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button><Button onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button></div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={usuariosDe !== null} onOpenChange={(aberto) => !aberto && setUsuariosDe(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Usuários de {usuariosDe?.nome}</DialogTitle>
+            <DialogDescription>{carregandoUsuarios ? "Carregando..." : `${usuariosLista.length} usuário(s)${usuariosDe?.max_usuarios != null ? ` de ${usuariosDe.max_usuarios} permitidos` : ""}.`}</DialogDescription>
+          </DialogHeader>
+          <Table>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Login</TableHead><TableHead>Perfil</TableHead><TableHead>Situação</TableHead><TableHead>Último acesso</TableHead><TableHead>Criado em</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {usuariosLista.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell className="font-medium">{u.nome}</TableCell>
+                  <TableCell>{u.login}</TableCell>
+                  <TableCell>{u.perfil ?? "-"}</TableCell>
+                  <TableCell>{u.ativo === false ? "Inativo" : "Ativo"}</TableCell>
+                  <TableCell>{dataHoraBr(u.ultimo_acesso)}</TableCell>
+                  <TableCell>{dataHoraBr(u.criado_em)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {!carregandoUsuarios && usuariosLista.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">Esta empresa ainda não tem usuários.</p>}
         </DialogContent>
       </Dialog>
 

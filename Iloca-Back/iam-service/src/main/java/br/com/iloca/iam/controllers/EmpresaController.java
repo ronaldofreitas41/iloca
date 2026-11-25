@@ -70,6 +70,12 @@ public class EmpresaController {
         return new Mensagem("Registro excluído com sucesso.");
     }
 
+    /** SUPER_ADMIN lista os usuários da empresa. */
+    @Get("/{id}/usuarios")
+    public java.util.List<UsuarioResponseDTO> usuarios(Authentication auth, @PathVariable Long id) {
+        return service.listarUsuarios(Sessao.de(auth), id);
+    }
+
     /** SUPER_ADMIN apaga todos os usuários da empresa. */
     @Delete("/{id}/usuarios")
     public Mensagem excluirUsuarios(Authentication auth, @PathVariable Long id) {
