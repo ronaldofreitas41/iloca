@@ -64,5 +64,21 @@ export function usuarioDaApi(u: UsuarioApi): UsuarioSessao {
   };
 }
 
+/** Evento disparado quando os dados do usuário logado mudam (o menu relê o sessionStorage). */
+export const EVENTO_USUARIO = "mh3:usuario";
+
+/** Busca o usuário logado no servidor, atualiza a cópia do navegador e avisa quem a exibe. */
+export async function atualizarUsuarioDaSessao() {
+  try {
+    const resposta = await fetch("/api/auth/me", { credentials: "include" });
+    if (!resposta.ok) return;
+    const usuario = usuarioDaApi((await resposta.json()) as UsuarioApi);
+    sessionStorage.setItem("mh3_usuario", JSON.stringify(usuario));
+    window.dispatchEvent(new Event(EVENTO_USUARIO));
+  } catch {
+    /* sem rede ou sem sessionStorage: mantém os dados atuais */
+  }
+}
+
 /** Primeira tela de cada perfil depois do login. */
 export const telaInicial = (usuario: { perfil?: string | null }) => (ehSuperAdmin(usuario) ? "/empresas" : "/dashboard");

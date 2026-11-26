@@ -14,6 +14,7 @@ import { PermissoesMatriz } from "@/components/ui/permissoes-matriz";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { deleteRegistro } from "@/lib/utils";
+import { atualizarUsuarioDaSessao } from "@/lib/sessao";
 
 /**
  * Usuários da empresa. Só o ADMIN acessa: cria usuários da PRÓPRIA empresa (a empresa vem do login, nunca do formulário)
@@ -149,6 +150,8 @@ export function Usuarios() {
       if (editando) await chamarApi(`/api/usuarios/${editando.id}`, "PUT", corpo);
       else await chamarApi("/api/usuarios", "POST", corpo);
       setDialogOpen(false);
+      // alterou o próprio cadastro: o menu precisa refletir o novo nome/login sem sair do sistema
+      if (editando && String(editando.id) === eu) await atualizarUsuarioDaSessao();
       await carregar();
     } catch (erro) {
       alert(mensagemErro(erro));

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { Dado, Logo } from "@/components/brand/logo";
 import { normalizarPermissoes } from "@/lib/utils";
 import { navGroups } from "@/lib/common";
-import { ehSuperAdmin } from "@/lib/sessao";
+import { ehSuperAdmin, EVENTO_USUARIO } from "@/lib/sessao";
 
 interface Usuario {
   id: string;
@@ -160,6 +160,20 @@ export function Sidebar({
     }
   }, []);
 
+  // Dados do usuário logado alterados em outra parte da tela: relê para o menu não ficar desatualizado.
+  useEffect(() => {
+    function reler() {
+      try {
+        const salvo = sessionStorage.getItem("mh3_usuario");
+        if (salvo) setUsuario(JSON.parse(salvo));
+      } catch (error) {
+        console.error("Erro ao atualizar o usuário da sidebar:", error);
+      }
+    }
+    window.addEventListener(EVENTO_USUARIO, reler);
+    return () => window.removeEventListener(EVENTO_USUARIO, reler);
+  }, []);
+
   useEffect(() => {
     if (pathname !== "/dashboard" || !usuario) return;
 
@@ -170,7 +184,21 @@ export function Sidebar({
     const primeiraPaginaPermitida = itensNavegacao.find((item) =>
       usuarioPodeAcessar(item, usuario),
     );
-    router.replace(primeiraPaginaPermitida?.href ?? "/login");
+    if (primeiraPaginaPermitida) {
+      router.replace(primeiraPaginaPermitida.href);
+      return;
+    }
+
+    // Sem nenhuma tela liberada: encerra a sessão antes de ir ao login. Só redirecionar criaria um
+    // ciclo sem fim, porque o proxy devolve ao painel quem ainda tem o cookie válido.
+    void fetch("/api/auth/logout", { method: "POST", credentials: "include" })
+      .catch(() => undefined)
+      .finally(() => {
+        sessionStorage.removeItem("mh3_token");
+        sessionStorage.removeItem("mh3_usuario");
+        sessionStorage.removeItem("mh3_expira");
+        window.location.assign("/login?sessao=sem-acesso");
+      });
   }, [pathname, router, usuario]);
 
   function toggleSidebar() {

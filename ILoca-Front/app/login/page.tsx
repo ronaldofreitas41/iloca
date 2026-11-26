@@ -58,7 +58,14 @@ function LoginForm() {
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
   // Vindo de uma sessão vencida (00:00) ou invalidada, avisa em vez de parecer um erro de login.
-  const [erro, setErro] = useState(searchParams.get("sessao") === "expirada" ? "Sua sessão expirou. Entre novamente para continuar." : "");
+  const motivo = searchParams.get("sessao");
+  const [erro, setErro] = useState(
+    motivo === "expirada"
+      ? "Sua sessão expirou. Entre novamente para continuar."
+      : motivo === "sem-acesso"
+        ? "Seu usuário não tem nenhuma tela liberada. Peça acesso ao administrador."
+        : "",
+  );
   const [carregando, setCarregando] = useState(false);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
