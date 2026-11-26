@@ -226,7 +226,7 @@ export function Empresas() {
   async function excluirUsuarios(empresa: Empresa) {
     if (!confirm(`Deseja mesmo apagar TODOS os usuários da empresa ${empresa.nome}? Eles não poderão mais entrar no sistema.`)) return;
     try {
-      await chamarApi(`/api/empresas/${empresa.id}/usuarios`, "DELETE");
+      if (!(await deleteRegistro(`/api/empresas/${empresa.id}/usuarios`))) return;
       await carregar();
     } catch (erro) {
       alert(mensagemErro(erro));

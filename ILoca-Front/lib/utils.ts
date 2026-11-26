@@ -237,8 +237,8 @@ export async function deleteRegistro(url: string): Promise<boolean> {
   const response = await fetch(url, {
     method: "DELETE",
     credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(autorizacao),
+    // codificada porque cabeçalhos HTTP não aceitam acentos
+    headers: { "X-Confirmacao-Senha": encodeURIComponent(autorizacao.senha) },
   });
 
   if (!response.ok) {

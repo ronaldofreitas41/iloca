@@ -10,4 +10,6 @@ import java.time.LocalDateTime;
 public interface LoginTentativaRepository extends CrudRepository<LoginTentativa, Long> {
 
     long countByLoginAndSucessoAndCriadoEmGreaterThan(String login, boolean sucesso, LocalDateTime desde);
+
+    long countByIpAndSucessoAndCriadoEmGreaterThan(String ip, boolean sucesso, LocalDateTime desde);
 }

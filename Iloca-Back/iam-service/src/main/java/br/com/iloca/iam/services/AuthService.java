@@ -19,8 +19,8 @@ import java.time.LocalDateTime;
 @Singleton
 public class AuthService {
 
-    private static final int MAX_FALHAS = 5;
-    private static final int JANELA_MINUTOS = 15;
+    /** Prefixo das falhas de confirmação de senha em login_tentativas (separadas das falhas de login). */
+    private static final String PREFIXO_CONFIRMACAO = "#confirmacao:";
     private static final String MSG_INVALIDO = "Login ou senha inválidos.";
 
     private final UsuarioRepository usuarios;
@@ -40,16 +40,18 @@ public class AuthService {
         this.auditor = auditor;
     }
 
-    @Transactional
+    public static String chaveConfirmacao(Sessao s) {
+        return PREFIXO_CONFIRMACAO + s.usuarioId();
+    }
+
+    // noRollbackFor: a tentativa falha precisa ser gravada mesmo terminando em erro, senão o limite nunca é atingido
+    @Transactional(noRollbackFor = ApiException.class)
     public LoginResponseDTO login(LoginRequestDTO r, String ip) {
         String login = r.login() == null ? "" : r.login().trim();
         if (login.isEmpty() || r.senha() == null || r.senha().isEmpty()) {
             throw ApiException.invalido("Login e senha são obrigatórios.");
         }
-        long falhas = tentativas.countByLoginAndSucessoAndCriadoEmGreaterThan(login, false, LocalDateTime.now().minusMinutes(JANELA_MINUTOS));
-        if (falhas >= MAX_FALHAS) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente novamente em alguns minutos.");
-        }
+        if (login.startsWith(PREFIXO_CONFIRMACAO)) throw new ApiException(HttpStatus.UNAUTHORIZED, MSG_INVALIDO);
         Usuario u = usuarios.findByLogin(login).orElse(null);
         // a mesma resposta para login inexistente e senha errada (não revela quais logins existem)
         if (u == null || !Senhas.confere(r.senha(), u.getSenha())) {
@@ -77,16 +79,22 @@ public class AuthService {
         return usuarioService.responder(u);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public void confirmarSenha(Sessao s, String senha) {
         Usuario u = usuarios.findById(s.usuarioId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Usuário não encontrado."));
-        if (!Senhas.confere(senha, u.getSenha())) throw new ApiException(HttpStatus.FORBIDDEN, "Senha incorreta.");
+        if (senha == null || !Senhas.confere(senha, u.getSenha())) {
+            registrar(chaveConfirmacao(s), null, false);
+            throw new ApiException(HttpStatus.FORBIDDEN, "Senha incorreta.");
+        }
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public void alterarSenha(Sessao s, AlterarSenhaRequestDTO r) {
         Usuario u = usuarios.findById(s.usuarioId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Usuário não encontrado."));
-        if (!Senhas.confere(r.senhaAtual(), u.getSenha())) throw new ApiException(HttpStatus.FORBIDDEN, "Senha atual incorreta.");
+        if (r.senhaAtual() == null || !Senhas.confere(r.senhaAtual(), u.getSenha())) {
+            registrar(chaveConfirmacao(s), null, false);
+            throw new ApiException(HttpStatus.FORBIDDEN, "Senha atual incorreta.");
+        }
         Senhas.validarForca(r.novaSenha());
         u.setSenha(Senhas.hash(r.novaSenha()));
         u.setSenhaProvisoria(false);

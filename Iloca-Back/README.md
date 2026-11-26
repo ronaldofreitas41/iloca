@@ -90,7 +90,7 @@ Garantias do isolamento:
 feita no backend em toda operação.
 
 **Proteções:** senhas com BCrypt (custo 12) e política mínima (8 caracteres, letras e números); bloqueio após 5 falhas
-em 15 minutos; mesma mensagem para login inexistente e senha errada; empresa inativa não loga; `ADMIN` define o perfil
+em 15 minutos por login (30 por IP), também nas confirmações de senha; mesma mensagem para login inexistente e senha errada; empresa inativa não loga; `ADMIN` define o perfil
 mas nunca eleva a si mesmo; ações sensíveis (acerto de saldo) exigem a **senha do próprio usuário**, conferida no iam.
 
 ## 5. Comunicação entre serviços (Kafka e HTTP)
@@ -204,7 +204,8 @@ SUPER_ADMIN_PASSWORD=... node tools/e2e-painel.mjs      # 64 checks: auditoria c
   equipamentos e investimentos).
 - Ids chegam como número (antes string) e valores decimais como número JSON (antes string). Ids de tabelas com id
   texto são gerados pelo servidor.
-- Exclusão não pede mais a senha no corpo; vale a permissão `modulo:excluir`.
+- Exclusão pelo gateway exige, além da permissão `modulo:excluir`, a senha do próprio usuário no cabeçalho
+  `X-Confirmacao-Senha` (percent-encoding). A senha não vai mais no corpo.
 - Aprovar/retornar medição gera/remove os lançamentos de forma assíncrona (Kafka).
 
 ## 12. Relatórios, Gestão à vista e o que ainda não foi portado

@@ -1,6 +1,8 @@
 package br.com.iloca.gateway;
 
 import io.micronaut.core.async.publisher.Publishers;
+import io.micronaut.http.HttpHeaders;
+import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
@@ -13,6 +15,7 @@ import io.micronaut.scheduling.annotation.ExecuteOn;
 import org.reactivestreams.Publisher;
 
 import java.net.URI;
+import java.util.Map;
 
 /**
  * Roteia a API para o serviço dono do recurso. Aceita dois formatos:
@@ -29,9 +32,12 @@ public class ProxyFilter {
     private final ProxyHttpClient client;
     private final GatewayRoutes routes;
 
-    public ProxyFilter(ProxyHttpClient client, GatewayRoutes routes) {
+    private final ConfirmacaoExclusao confirmacao;
+
+    public ProxyFilter(ProxyHttpClient client, GatewayRoutes routes, ConfirmacaoExclusao confirmacao) {
         this.client = client;
         this.routes = routes;
+        this.confirmacao = confirmacao;
     }
 
     @RequestFilter
@@ -55,12 +61,22 @@ public class ProxyFilter {
         if (base == null) {
             return Publishers.just(HttpResponse.status(HttpStatus.NOT_FOUND));
         }
+        if (request.getMethod() == HttpMethod.DELETE) {
+            var recusa = confirmacao.conferir(request.getHeaders().get(HttpHeaders.AUTHORIZATION),
+                    request.getHeaders().get(ConfirmacaoExclusao.CABECALHO));
+            if (recusa.isPresent()) {
+                return Publishers.just(HttpResponse.status(recusa.get().status()).body(Map.of("error", recusa.get().mensagem())));
+            }
+        }
         URI destino = URI.create(base);
         String caminhoFinal = caminho;
-        return client.proxy(request.mutate().uri(b -> b
+        var encaminhado = request.mutate().uri(b -> b
                 .scheme(destino.getScheme())
                 .host(destino.getHost())
                 .port(destino.getPort())
-                .replacePath(caminhoFinal)));
+                .replacePath(caminhoFinal));
+        // a senha serve só para a conferência acima: não segue para os serviços
+        encaminhado.getHeaders().remove(ConfirmacaoExclusao.CABECALHO);
+        return client.proxy(encaminhado);
     }
 }

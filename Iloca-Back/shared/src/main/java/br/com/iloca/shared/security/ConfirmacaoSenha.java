@@ -25,6 +25,9 @@ public class ConfirmacaoSenha {
             if (e.getStatus() == HttpStatus.FORBIDDEN || e.getStatus() == HttpStatus.UNAUTHORIZED) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "Senha incorreta.");
             }
+            if (e.getStatus() == HttpStatus.TOO_MANY_REQUESTS) {
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Aguarde alguns minutos e tente novamente.");
+            }
             LOG.error("iam-service respondeu {}: {}", e.getStatus(), e.getMessage());
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível confirmar a senha agora.");
         } catch (RuntimeException e) {

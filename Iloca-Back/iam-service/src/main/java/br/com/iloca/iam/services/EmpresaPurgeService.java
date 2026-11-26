@@ -1,5 +1,6 @@
 package br.com.iloca.iam.services;
 
+import io.micronaut.data.connection.annotation.Connectable;
 import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +41,7 @@ public class EmpresaPurgeService {
     }
 
     /** Remove apenas os usuários da empresa. Devolve quantos foram apagados. */
+    @Connectable // o DataSource do Micronaut Data só entrega conexão dentro de um contexto
     public int apagarUsuarios(Long empresaId) {
         try (Connection c = dataSource.getConnection(); PreparedStatement ps = c.prepareStatement(
                 "DELETE FROM iloca_iam.usuarios WHERE empresa_id = ?")) {
@@ -51,6 +53,7 @@ public class EmpresaPurgeService {
     }
 
     /** Remove a empresa e todos os dados vinculados. Devolve o total de linhas apagadas. */
+    @Connectable
     public long apagarEmpresaECascata(Long empresaId) {
         try (Connection c = dataSource.getConnection()) {
             c.setAutoCommit(false);
@@ -93,6 +96,8 @@ public class EmpresaPurgeService {
             } catch (SQLException | RuntimeException e) {
                 c.rollback();
                 throw e;
+            } finally {
+                c.setAutoCommit(true); // a conexão volta ao contexto no estado em que veio
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Falha ao excluir a empresa " + empresaId + " e seus dados", e);

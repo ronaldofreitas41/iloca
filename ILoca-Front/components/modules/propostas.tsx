@@ -401,7 +401,7 @@ export function Propostas() {
     },
     excluir: async (id) => {
       try {
-        await chamarApi(`/api/proposta-frases?id=${id}`, "DELETE");
+        if (!(await deleteRegistro(`/api/proposta-frases?id=${id}`))) return;
         await carregarFrasesSalvas();
       } catch (erro) {
         alert(mensagemErro(erro, "Não foi possível excluir a frase."));

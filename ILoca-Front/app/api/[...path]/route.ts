@@ -40,6 +40,9 @@ async function encaminhar(request: NextRequest, { params }: Contexto) {
   const headers = new Headers({ accept: request.headers.get("accept") ?? "application/json" });
   const tipo = request.headers.get("content-type");
   if (tipo) headers.set("content-type", tipo);
+  // senha digitada na confirmação de exclusão (conferida pelo gateway)
+  const confirmacao = request.headers.get("x-confirmacao-senha");
+  if (confirmacao) headers.set("x-confirmacao-senha", confirmacao);
   const ip = request.headers.get("x-forwarded-for");
   if (ip) headers.set("x-forwarded-for", ip);
 

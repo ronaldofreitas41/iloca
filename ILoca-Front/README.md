@@ -62,7 +62,7 @@ navegador ──/api/*──► Next (app/api/[...path]/route.ts) ──Authoriz
 - "Empresa do grupo" (emitente) em Frota, Medições e Propostas agora é a própria empresa do usuário (`/api/empresas/emitentes`), e o campo se chama `empresa_emitente_id`. Escolher a empresa é opcional.
 - O menu oculta o que ainda não tem back-end: apenas o *Fluxo de caixa*. *Relatórios*, *Gestão à vista* e *Contas a vencer* estão disponíveis (veja a seção Relatórios e painel).
 - Ações que dependem de regras ainda não portadas no back-end (movimentação de estoque, ações de pneus, finalizar OS, faturar venda, aprovar contrato...) respondem erro ou só fazem o cadastro básico; a lista completa está no README do `Iloca-Back`.
-- A confirmação de senha ao excluir ainda aparece, mas o back-end hoje não a exige: vale a permissão `módulo:excluir`.
+- Toda exclusão pede a senha do usuário, conferida pelo gateway (5 erros bloqueiam novas tentativas por 15 minutos).
 - Ids e valores chegam como número (antes, texto).
 
 ## Relatórios e painel

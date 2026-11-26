@@ -14,7 +14,7 @@ import { InputMoeda } from "@/components/ui/input-moeda";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
 
 type EquipamentoContrato = { equipamento_id?: string | null; origem?: string; placa?: string | null; modelo?: string | null; tipo?: string | null; valor?: string | number | null; horas?: string | number | null; horas_consumidas?: number };
 
@@ -213,7 +213,7 @@ export function Contratos() {
   async function excluir(c: Contrato) {
     if (!confirm(`Excluir o contrato ${c.numero}?`)) return;
     try {
-      await chamarApi(`/api/contratos/${c.id}`, "DELETE");
+      if (!(await deleteRegistro(`/api/contratos/${c.id}`))) return;
       setEditando(null);
       await carregar();
     } catch (erro) {
