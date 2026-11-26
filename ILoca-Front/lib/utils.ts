@@ -171,7 +171,7 @@ export function formatarCNPJ(value: string) {
 
 /** CPF (até 11 dígitos) ou CNPJ (mais que isso), conforme o que for digitado. */
 export function formatarCpfCnpj(value: string) {
-  const numeros = (value ?? "").replace(/D/g, "");
+  const numeros = (value ?? "").replace(/\D/g, "");
   return numeros.length <= 11 ? formatarCPF(numeros) : formatarCNPJ(numeros);
 }
 

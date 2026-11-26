@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { ChavePixInput } from "@/components/ui/chave-pix-input";
 import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, Building, CreditCard } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { chamarApi, mensagemErro } from "@/lib/api-client";
@@ -420,17 +421,13 @@ export function Parceiros() {
               <Label htmlFor="pix" className="text-foreground">
                 Chave PIX
               </Label>
-              <div className="relative">
-                <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="pix"
-                  value={formData.pix}
-                  onChange={(e) =>
-                    setFormData({ ...formData, pix: e.target.value })
-                  }
-                  className="pl-9 bg-input border-border"
-                />
-              </div>
+              <ChavePixInput
+                key={editingParceiro?.id ?? "novo"}
+                id="pix"
+                value={formData.pix}
+                onValueChange={(pix) => setFormData((atual) => ({ ...atual, pix }))}
+                className="bg-input border-border"
+              />
             </div>
 
             <div className="space-y-3 rounded-md border border-border p-3">

@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { ChavePixInput } from "@/components/ui/chave-pix-input";
 import {
   Select,
   SelectContent,
@@ -45,7 +46,6 @@ import {
   Phone,
   Building,
   DollarSign,
-  QrCode,
   Calendar,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -726,17 +726,13 @@ export function ComponenteAjudaMotorista() {
                 <Label htmlFor="pix" className="text-foreground">
                   Chave PIX
                 </Label>
-                <div className="relative">
-                  <QrCode className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="pix"
-                    value={formData.pix}
-                    onChange={(e) =>
-                      setFormData({ ...formData, pix: e.target.value })
-                    }
-                    className="pl-9 bg-input border-border"
-                  />
-                </div>
+                <ChavePixInput
+                  key={editingAjuda?.id ?? "novo"}
+                  id="pix"
+                  value={formData.pix}
+                  onValueChange={(pix) => setFormData((atual) => ({ ...atual, pix }))}
+                  className="bg-input border-border"
+                />
               </div>
             </div>
 

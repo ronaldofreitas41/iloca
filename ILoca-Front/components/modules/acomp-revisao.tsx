@@ -82,10 +82,16 @@ type FormData = {
   observacoes: string;
 };
 
+/** Data de hoje no fuso do usuário (toISOString usaria UTC e viraria "amanhã" à noite). */
+function hojeLocal() {
+  const agora = new Date();
+  return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
 const formularioInicial: FormData = {
   equipamentoId: "",
   placaManual: "",
-  dataContato: new Date().toISOString().slice(0, 10),
+  dataContato: hojeLocal(),
   contato: "",
   telefone: "",
   telefone2: "",
@@ -213,6 +219,22 @@ export default function AcompRevisaoPage() {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }
 
+  /**
+   * Informar o KM ou horímetro atual significa que houve contato hoje: a data é preenchida sozinha.
+   * Se a leitura voltar ao que estava salvo, a data salva também volta.
+   */
+  function alterarLeitura(campo: "kmAtual" | "hrAtual", valor: string) {
+    const salvo = editing ? lerObservacoes(editing.observacoes) : {};
+    setForm((atual) => {
+      const novo = { ...atual, [campo]: valor };
+      const informou = (["kmAtual", "hrAtual"] as const).some(
+        (leitura) => novo[leitura] !== "" && novo[leitura] !== String(salvo[leitura] || ""),
+      );
+      const dataAnterior = editing?.data_realizacao?.slice(0, 10) || hojeLocal();
+      return { ...novo, dataContato: informou ? hojeLocal() : dataAnterior };
+    });
+  }
+
   function ultimaPreventiva(equipamentoId: string) {
     return manutencoes
       .filter(
@@ -269,7 +291,7 @@ export default function AcompRevisaoPage() {
     setEditing(null);
     setForm({
       ...formularioInicial,
-      dataContato: new Date().toISOString().slice(0, 10),
+      dataContato: hojeLocal(),
     });
     setDialogOpen(true);
   }
@@ -868,7 +890,7 @@ export default function AcompRevisaoPage() {
                 type="number"
                 min="0"
                 value={form.kmAtual}
-                onChange={(event) => alterar("kmAtual", event.target.value)}
+                onChange={(event) => alterarLeitura("kmAtual", event.target.value)}
               />
             </div>
             <div className="space-y-2">
@@ -877,7 +899,7 @@ export default function AcompRevisaoPage() {
                 type="number"
                 min="0"
                 value={form.hrAtual}
-                onChange={(event) => alterar("hrAtual", event.target.value)}
+                onChange={(event) => alterarLeitura("hrAtual", event.target.value)}
               />
             </div>
             <div className="rounded-lg border border-border bg-muted/40 p-4 sm:col-span-2">
