@@ -741,7 +741,7 @@ export default function AcompRevisaoPage() {
                 id="placa-acompanhamento"
                 disabled={editandoFrota}
                 value={equipamentos.find((item) => String(item.id) === form.equipamentoId)?.placa || form.placaManual}
-                options={equipamentos.map((item) => item.placa || "")}
+                options={equipamentos.map((item) => item.placa || "").filter(Boolean)}
                 onValueChange={(placa) => {
                   const equipamento = equipamentos.find(
                     (item) => item.placa?.toUpperCase() === placa.trim().toUpperCase(),

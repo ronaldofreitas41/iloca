@@ -30,14 +30,18 @@ public class AlertasOperacaoService {
             @JsonProperty("diasParaVencer") Long diasParaVencer,
             @JsonProperty("placas") List<String> placas) {}
 
-    /** equipamentoId é resolvido para placa/descrição pelo alertas-service (o equipamento pertence ao cadastros). */
+    /**
+     * equipamentoId é resolvido para placa/descrição pelo alertas-service (o equipamento pertence ao cadastros).
+     * identificacao é o ID/placa digitado à mão quando o acompanhamento não usa um equipamento cadastrado.
+     */
     @Serdeable
     public record Revisao(
             @JsonProperty("id") String id,
             @JsonProperty("equipamentoId") String equipamentoId,
             @JsonProperty("tipo") String tipo,
             @JsonProperty("faltaKm") Double faltaKm,
-            @JsonProperty("faltaHr") Double faltaHr) {}
+            @JsonProperty("faltaHr") Double faltaHr,
+            @JsonProperty("identificacao") String identificacao) {}
 
     private final ConsultaJdbc jdbc;
     private final Json json;
@@ -73,18 +77,24 @@ public class AlertasOperacaoService {
             Object obs = r.get("observacoes") == null ? null : json.paraObjeto(String.valueOf(r.get("observacoes")));
             Double kmAtual = null;
             Double hrAtual = null;
+            String identificacao = null;
             if (obs instanceof Map<?, ?> m) {
                 kmAtual = numero(m.get("kmAtual"));
                 hrAtual = numero(m.get("hrAtual"));
+                identificacao = texto(m.get("placaManual"));
             }
             Double faltaKm = r.get("km_proxima") instanceof Number kp && kmAtual != null && kmAtual > 0 ? kp.doubleValue() - kmAtual : null;
             Double faltaHr = r.get("horas_proxima") instanceof Number hp && hrAtual != null && hrAtual > 0 ? hp.doubleValue() - hrAtual : null;
             boolean vencida = (faltaKm != null && faltaKm <= 0) || (faltaHr != null && faltaHr <= 0) || "vencida".equals(r.get("status"));
             if (!vencida) continue;
             saida.add(new Revisao(String.valueOf(r.get("id")), r.get("equipamento_id") == null ? null : String.valueOf(r.get("equipamento_id")),
-                    (String) r.get("tipo"), faltaKm, faltaHr));
+                    (String) r.get("tipo"), faltaKm, faltaHr, identificacao));
         }
         return saida;
+    }
+
+    private static String texto(Object v) {
+        return v == null || String.valueOf(v).isBlank() ? null : String.valueOf(v).trim();
     }
 
     private static Double numero(Object v) {

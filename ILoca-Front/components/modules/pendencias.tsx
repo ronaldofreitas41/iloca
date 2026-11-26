@@ -389,7 +389,7 @@ export function Pendencias() {
             {dados.revisoes.map((r) => (
               <li key={r.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${FUNDO_VENCIDO}`}>
                 <span>
-                  <strong>{r.placa || "Sem placa"}</strong> — {r.equipamento || r.tipo || "Revisão"}
+                  <strong>{r.placa || r.equipamento || "Sem identificação"}</strong> — {(r.placa && r.equipamento) || r.tipo || "Revisão"}
                   <span className="block text-xs text-red-700">
                     {r.faltaKm !== null && `Km: ${r.faltaKm <= 0 ? `passou ${Math.abs(r.faltaKm).toLocaleString("pt-BR")} km` : "no limite"}`}
                     {r.faltaKm !== null && r.faltaHr !== null && " · "}

@@ -932,7 +932,7 @@ export function Vendas() {
                     htmlFor="cliente_manual"
                     className="cursor-pointer font-normal"
                   >
-                    {clienteManual ? "Digitar manual" : "Selecionar cliente"}
+                    {clienteManual ? "Selecionar cliente" : "Digitar manual"}
                   </Label>
                 </div>
                 {clienteManual ? (

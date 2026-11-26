@@ -24,5 +24,6 @@ public interface OperacaoClient {
             @JsonProperty("equipamentoId") String equipamentoId,
             @JsonProperty("tipo") String tipo,
             @JsonProperty("faltaKm") Double faltaKm,
-            @JsonProperty("faltaHr") Double faltaHr) {}
+            @JsonProperty("faltaHr") Double faltaHr,
+            @JsonProperty("identificacao") String identificacao) {}
 }

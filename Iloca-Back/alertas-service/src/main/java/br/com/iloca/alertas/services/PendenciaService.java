@@ -102,7 +102,10 @@ public class PendenciaService {
         });
     }
 
-    /** A revisão guarda só o id do equipamento (que pertence ao cadastros): busca placa e descrição lá. */
+    /**
+     * A revisão de equipamento cadastrado guarda só o id (que pertence ao cadastros): busca placa e descrição lá.
+     * A lançada à mão traz o ID/placa digitado.
+     */
     @SuppressWarnings("unchecked")
     private List<Revisao> enriquecer(List<OperacaoClient.RevisaoBruta> brutas, String authorization) {
         Map<String, Map<String, Object>> porId = new HashMap<>();
@@ -120,6 +123,8 @@ public class PendenciaService {
         for (OperacaoClient.RevisaoBruta r : brutas) {
             Map<String, Object> eq = r.equipamentoId() == null ? null : porId.get(r.equipamentoId());
             String placa = eq == null ? null : (String) eq.get("placa");
+            // máquinas e equipamentos sem placa: vale o ID digitado no acompanhamento
+            if (placa == null || placa.isBlank()) placa = r.identificacao();
             String descricao = eq == null ? null : String.join(" ", java.util.stream.Stream.of(eq.get("tipo"), eq.get("marca"), eq.get("modelo"))
                     .filter(v -> v != null && !String.valueOf(v).isBlank()).map(String::valueOf).toList());
             saida.add(new Revisao(r.id(), placa, descricao == null || descricao.isBlank() ? null : descricao, r.tipo(), r.faltaKm(), r.faltaHr()));
