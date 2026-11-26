@@ -222,7 +222,8 @@ export function ComponenteAjudaMotorista() {
       telefone: formatPhone(ajuda.telefone || ""),
       valor: ajuda.valor ? String(ajuda.valor) : "",
       data: ajuda.data ? ajuda.data.split("T")[0].split("-").reverse().join("/") : "",
-      forma_pagamento: ajuda.forma_pagamento || "PIX",
+      // registros antigos guardaram "Pix": a opção da lista é "PIX"
+      forma_pagamento: /^pix$/i.test(ajuda.forma_pagamento || "PIX") ? "PIX" : ajuda.forma_pagamento,
       pix: ajuda.pix || "",
       observacoes: ajuda.observacoes || "",
       placa: ajuda.placa || "",
@@ -714,7 +715,7 @@ export function ComponenteAjudaMotorista() {
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Pix">PIX</SelectItem>
+                    <SelectItem value="PIX">PIX</SelectItem>
                     <SelectItem value="Transferência">Transferência</SelectItem>
                     <SelectItem value="Dinheiro">Dinheiro</SelectItem>
                     <SelectItem value="Cartão">Cartão</SelectItem>
