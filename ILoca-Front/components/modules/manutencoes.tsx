@@ -112,10 +112,7 @@ type PneuEstoque = {
 };
 
 type ItemOS = {
-  /** Id estável do item (gerado no servidor); liga a peça comprada à despesa do Contas a Pagar. */
   id?: string;
-  /** Peça comprada para esta OS: gera a despesa automaticamente no Contas a Pagar. */
-  comprada?: boolean;
   desc: string;
   tipo: string;
   qtd: number;
@@ -232,6 +229,8 @@ export function Manutencoes() {
   const [mes, setMes] = useState(() => new Date().toISOString().slice(0, 7));
   const [pneusEstoque, setPneusEstoque] = useState<PneuEstoque[]>([]);
   const [pneuSelecionado, setPneuSelecionado] = useState("");
+  const [numeroPneu, setNumeroPneu] = useState("");
+  const [avisoPneu, setAvisoPneu] = useState("");
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ManutencaoApi | null>(null);
@@ -398,6 +397,8 @@ export function Manutencoes() {
       pneus: [],
     });
     setPneuSelecionado("");
+    setNumeroPneu("");
+    setAvisoPneu("");
     carregarPneus();
     setDialogOpen(true);
   }
@@ -440,6 +441,8 @@ export function Manutencoes() {
 
     setEditing(dados);
     setPneuSelecionado("");
+    setNumeroPneu("");
+    setAvisoPneu("");
     carregarPneus();
     setAbaAtiva("geral");
     setChecklistSelecionado("");
@@ -483,7 +486,6 @@ export function Manutencoes() {
           qtd: Number(item.qtd ?? item.quantidade ?? 1),
           val: Number(item.val ?? item.valor ?? 0),
           ...(typeof item.id === "string" && item.id ? { id: item.id } : {}),
-          comprada: item.comprada === true,
         };
       }),
       checklist: parseJsonArray(dados.checklist).map((entry) => {
@@ -503,7 +505,8 @@ export function Manutencoes() {
 
   async function alterarStatus(manutencao: ManutencaoApi, status: string) {
     if (statusDaOS(manutencao.status) === "finalizada" && status !== "finalizada" && !confirm("Reabrir esta OS? Ela volta para Em aberto e poderá ser alterada.")) return;
-    await chamarApi(`/api/manutencoes/${manutencao.id}/status`, "POST", { status });
+    // a falha é tratada pelo StatusSelect, que avisa e volta ao valor anterior
+    await chamarApi(`/api/manutencoes/${manutencao.id}`, "PATCH", { status, finStatus: status });
     await carregar();
   }
 
@@ -560,10 +563,28 @@ export function Manutencoes() {
     );
   }
 
+  function adicionarPneu(pneu: PneuEstoque) {
+    setForm((atual) => atual.pneus.some((x) => x.pneu_id === pneu.id)
+      ? atual
+      : { ...atual, pneus: [...atual.pneus, { pneu_id: pneu.id, numero: pneu.numero }] });
+    setPneuSelecionado("");
+    setNumeroPneu("");
+    setAvisoPneu("");
+  }
+
+  function adicionarPneuPorNumero() {
+    const digitado = numeroPneu.trim().toLowerCase();
+    if (!digitado) return;
+    const pneu = pneusEstoque.find((p) => String(p.numero ?? "").trim().toLowerCase() === digitado);
+    if (!pneu) return setAvisoPneu(`Pneu nº ${numeroPneu.trim()} não está no estoque.`);
+    if (form.pneus.some((x) => x.pneu_id === pneu.id)) return setAvisoPneu(`Pneu nº ${pneu.numero} já foi adicionado.`);
+    adicionarPneu(pneu);
+  }
+
   function adicionarItemManual() {
     setForm((atual) => ({
       ...atual,
-      lancs: [...atual.lancs, { desc: "", tipo: "Peça", qtd: 1, val: 0, comprada: true }],
+      lancs: [...atual.lancs, { desc: "", tipo: "Peça", qtd: 1, val: 0 }],
     }));
   }
 
@@ -579,7 +600,6 @@ export function Manutencoes() {
           tipo: "Peça",
           qtd: 1,
           val: Number(item.custo_unitario) || 0,
-          comprada: false,
         },
       ],
     }));
@@ -644,7 +664,7 @@ export function Manutencoes() {
     if (!form.placa) return alert("Selecione a placa do veículo cadastrado na frota.");
     if (!form.tipo) return alert("Selecione o tipo da OS.");
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
-      return alert("Na troca de pneus, selecione os pneus do estoque que serão retirados.");
+      return alert("Na troca de pneus, informe os pneus do estoque que serão retirados.");
     }
 
     setSalvando(true);
@@ -1146,32 +1166,43 @@ export function Manutencoes() {
                       Pneus retirados do estoque (pelo nº cadastrado)
                     </Label>
                     <div className="flex gap-2">
-                      <Select value={pneuSelecionado} onValueChange={(valor) => setPneuSelecionado(valor ?? "")}>
-                        <SelectTrigger className="h-10 bg-white"><SelectValue placeholder="Selecionar pneu em estoque" /></SelectTrigger>
-                        <SelectContent>
-                          {pneusEstoque
-                            .filter((p) => !form.pneus.some((x) => x.pneu_id === p.id))
-                            .map((p) => (
-                              <SelectItem key={p.id} value={p.id}>
-                                {`Nº ${p.numero} — ${[p.marca, p.medida, p.condicao].filter(Boolean).join(" · ")}`}
-                              </SelectItem>
-                            ))}
-                          {pneusEstoque.length === 0 && <SelectItem value="sem-pneus" disabled>Nenhum pneu em estoque</SelectItem>}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        type="button"
-                        disabled={!pneuSelecionado}
-                        onClick={() => {
-                          const pneu = pneusEstoque.find((p) => p.id === pneuSelecionado);
-                          if (!pneu) return;
-                          setForm((atual) => ({ ...atual, pneus: [...atual.pneus, { pneu_id: pneu.id, numero: pneu.numero }] }));
-                          setPneuSelecionado("");
+                      <Input
+                        id="pneu-numero"
+                        aria-label="Número do pneu"
+                        placeholder="Digite o nº do pneu"
+                        value={numeroPneu}
+                        onChange={(event) => { setNumeroPneu(event.target.value); setAvisoPneu(""); }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          adicionarPneuPorNumero();
                         }}
-                      >
+                        className="h-10 bg-white"
+                      />
+                      <Button type="button" disabled={!numeroPneu.trim()} onClick={adicionarPneuPorNumero}>
                         <Plus className="mr-1 h-4 w-4" /> Adicionar
                       </Button>
                     </div>
+                    {avisoPneu && <p role="alert" className="text-xs text-destructive">{avisoPneu}</p>}
+                    <Select
+                      value={pneuSelecionado}
+                      onValueChange={(valor) => {
+                        const pneu = pneusEstoque.find((p) => p.id === valor);
+                        if (pneu) adicionarPneu(pneu);
+                      }}
+                    >
+                      <SelectTrigger id="pneu-estoque" className="h-10 bg-white"><SelectValue placeholder="Ou selecione um pneu em estoque" /></SelectTrigger>
+                      <SelectContent>
+                        {pneusEstoque
+                          .filter((p) => !form.pneus.some((x) => x.pneu_id === p.id))
+                          .map((p) => (
+                            <SelectItem key={p.id} value={p.id}>
+                              {`Nº ${p.numero} — ${[p.marca, p.medida, p.condicao].filter(Boolean).join(" · ")}`}
+                            </SelectItem>
+                          ))}
+                        {pneusEstoque.length === 0 && <SelectItem value="sem-pneus" disabled>Nenhum pneu em estoque</SelectItem>}
+                      </SelectContent>
+                    </Select>
                     <div className="flex flex-wrap gap-2">
                       {form.pneus.length === 0 && <span className="text-xs text-muted-foreground">Nenhum pneu selecionado.</span>}
                       {form.pneus.map((p) => (
@@ -1296,7 +1327,6 @@ export function Manutencoes() {
                     <TableHeader>
                       <TableRow className="bg-muted/40">
                         <TableHead className="text-[10px] uppercase">Descrição</TableHead>
-                        <TableHead className="w-28 text-center text-[10px] uppercase" title="Gera a despesa automaticamente no Contas a Pagar">Compra</TableHead>
                         <TableHead className="w-24 text-[10px] uppercase">Qtd</TableHead>
                         <TableHead className="w-36 text-right text-[10px] uppercase">Valor unitário</TableHead>
                         <TableHead className="w-36 text-right text-[10px] uppercase">Subtotal</TableHead>
@@ -1307,19 +1337,6 @@ export function Manutencoes() {
                       {form.lancs.map((item, index) => (
                         <TableRow key={index}>
                           <TableCell><Input aria-label="Descrição do item" value={item.desc} onChange={(event) => alterarItemOS(index, "desc", event.target.value)} className="h-9 min-w-40" /></TableCell>
-                          <TableCell className="text-center">
-                            <input
-                              type="checkbox"
-                              className="h-4 w-4"
-                              checked={item.comprada === true}
-                              aria-label="Peça comprada: gerar despesa no Contas a Pagar"
-                              title="Marcado: gera a despesa no Contas a Pagar (Peça comprada para a OS)"
-                              onChange={(event) => setForm((atual) => ({
-                                ...atual,
-                                lancs: atual.lancs.map((l, i) => (i === index ? { ...l, comprada: event.target.checked } : l)),
-                              }))}
-                            />
-                          </TableCell>
                           <TableCell><Input aria-label="Quantidade" type="number" min="1" value={item.qtd} onChange={(event) => alterarItemOS(index, "qtd", event.target.value)} className="h-9" /></TableCell>
                           <TableCell><Input
                             aria-label="Valor unitário do item"
@@ -1351,14 +1368,11 @@ export function Manutencoes() {
                         </TableRow>
                       ))}
                       {!form.lancs.length && (
-                        <TableRow><TableCell colSpan={6} className="h-24 text-center text-xs text-muted-foreground">Nenhum item adicionado.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={5} className="h-24 text-center text-xs text-muted-foreground">Nenhum item adicionado.</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Itens marcados em <strong>Compra</strong> geram a despesa no Contas a Pagar ("Peça comprada para a OS-XXXXX"), sem lançar duas vezes. Itens tirados do estoque não geram despesa.
-                </p>
                 <div className="flex justify-end border-t border-border pt-3 text-xs text-muted-foreground">
                   Total OS: <strong className="ml-2 text-emerald-700">R$ {form.lancs.reduce((total, item) => total + item.val, 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong>
                 </div>
