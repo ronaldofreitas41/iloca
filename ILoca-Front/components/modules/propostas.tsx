@@ -427,8 +427,13 @@ export function Propostas() {
   const OPCOES_STATUS = [
     { value: "analise", label: "Em análise", cor: "bg-amber-100 text-amber-800" },
     { value: "aprovada", label: "Aprovada", cor: "bg-blue-100 text-blue-800" },
-    { value: "assinado", label: "Contrato assinado", cor: "bg-emerald-100 text-emerald-800" },
   ];
+
+  // "Contrato assinado" não é escolhido aqui: só aparece em proposta que já está marcada como assinada
+  const opcoesDaProposta = (proposta: Proposta) =>
+    proposta.ctAssinado
+      ? [...OPCOES_STATUS, { value: "assinado", label: "Contrato assinado", cor: "bg-emerald-100 text-emerald-800" }]
+      : OPCOES_STATUS;
 
   const statusDaProposta = (proposta: Proposta) =>
     proposta.ctAssinado ? "assinado" : proposta.aprovada ? "aprovada" : "analise";
@@ -870,7 +875,7 @@ export function Propostas() {
                         <TableCell>
                           <StatusSelect
                             value={statusDaProposta(proposta)}
-                            opcoes={OPCOES_STATUS}
+                            opcoes={opcoesDaProposta(proposta)}
                             onChange={(novo) => alterarStatus(proposta, novo)}
                           />
                         </TableCell>

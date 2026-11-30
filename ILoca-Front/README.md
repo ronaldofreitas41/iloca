@@ -67,7 +67,7 @@ navegador ──/api/*──► Next (app/api/[...path]/route.ts) ──Authoriz
 
 ## Relatórios e painel
 
-- **Relatórios:** cada tipo é gerado pelo serviço dono dos dados (`/api/relatorios-financeiro|operacao|cadastros`). Disponíveis: faturamento, lucro sobre parceiros, a pagar, a receber, pagar e receber, lucro, clientes, parceiros, estoque, pneus em estoque e movimentação de pneus. *Resultado por placa* e *pendências* ainda não existem.
+- **Relatórios:** cada tipo é gerado pelo serviço dono dos dados (`/api/relatorios-financeiro|operacao|cadastros`). Disponíveis: faturamento, lucro sobre parceiros, a pagar, a receber, pagar e receber, lucro, clientes, parceiros, estoque, pneus em estoque e movimentação de pneus. *Pendências* é montado no front com os dados da Gestão à vista (`/api/pendencias`). *Resultado por placa* ainda não existe.
 - **Gestão à vista** (`/pendencias`): pendências manuais, documentos da frota, seguros, contratos a vencer, revisões vencidas, pneus e romaneios. *Ajudas de motorista* e *medições a gerar* ainda vêm vazios.
 - **Contas a vencer** (`/contas-vencidas`): contas a pagar e a receber vencidas ou a vencer em 10 dias.
 - **Auditoria:** filtros (usuário, módulo, ação, período, texto) e paginação funcionando.

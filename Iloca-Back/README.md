@@ -225,5 +225,5 @@ com o token do usuário; se um serviço estiver fora do ar só o bloco dele fica
 (inutilizar, voltar ao estoque, retorno de romaneio, entrada de pendência de OS), OS/manutenção (finalizar/reabrir gerando despesas),
 vendas (faturar → conta a receber), contratos (criar da proposta, aprovar, renovar, reabrir), parcelas de financiamento
 (frota/implementos), ajudas de motorista recorrentes e "medições a gerar" (blocos do painel), validação de placas do seguro,
-relatórios *resultado por placa* e *pendências* (dependem de dados de vários serviços), fluxo de caixa, link de PDF compartilhado,
+relatório *resultado por placa* (depende de dados de vários serviços; o de *pendências* é montado no front a partir de `/pendencias`), fluxo de caixa, link de PDF compartilhado,
 fotos de equipamento por rota aninhada, filtros `?search=`/`?mes=` das listas e o `documentos-service`.

@@ -326,6 +326,11 @@ export default function AcompRevisaoPage() {
 
   async function salvar() {
     if (salvando) return;
+    // sem equipamento nem ID digitado o alerta de revisão não teria como ser identificado
+    if (!form.equipamentoId && !form.placaManual.trim()) {
+      alert("Selecione a placa ou digite o ID/placa do equipamento.");
+      return;
+    }
     setSalvando(true);
     const calculo = calcularSituacao(form);
     const dadosAnteriores = editing ? lerObservacoes(editing.observacoes) : {};

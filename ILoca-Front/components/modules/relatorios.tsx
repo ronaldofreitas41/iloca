@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
+import { montarRelatorioPendencias } from "@/lib/relatorio-pendencias";
 
 type Coluna = { chave: string; rotulo: string; tipo: "texto" | "moeda" | "numero" | "data" };
 type Linha = Record<string, string | number | null>;
@@ -32,7 +33,7 @@ const ROTULOS: Record<string, string> = {
   frota: "Frota (posição atual)",
 };
 // Cada relatório é gerado pelo serviço que guarda os dados dele (o front só escolhe a rota).
-const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros"> = {
+const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"> = {
   faturamento: "operacao",
   "lucro-parceiros": "operacao",
   "a-pagar": "financeiro",
@@ -45,6 +46,7 @@ const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros"> = {
   "pneus-estoque": "cadastros",
   pneus: "cadastros",
   frota: "cadastros",
+  pendencias: "alertas",
 };
 // Relatórios que mostram a posição atual, sem usar o período.
 const SEM_PERIODO = new Set(["estoque", "pneus-estoque", "pendencias", "frota"]);
@@ -98,10 +100,12 @@ export function Relatorios() {
     try {
       const params = new URLSearchParams({ tipo, inicio, fim });
       if (empresa) params.set("empresa", empresa);
-      const resposta = await fetch(`/api/relatorios-${ORIGEM[tipo]}?${params}`);
+      // pendências juntam dados de vários serviços: vêm prontas do painel Gestão à vista
+      const painel = ORIGEM[tipo] === "alertas";
+      const resposta = await fetch(painel ? "/api/pendencias" : `/api/relatorios-${ORIGEM[tipo]}?${params}`);
       const dados = await resposta.json();
       if (!resposta.ok) throw new Error(dados.error || "Não foi possível gerar o relatório.");
-      setRelatorio(dados);
+      setRelatorio(painel ? montarRelatorioPendencias(dados) : dados);
     } catch (e) {
       setRelatorio(null);
       setErro(e instanceof Error ? e.message : "Não foi possível gerar o relatório.");
