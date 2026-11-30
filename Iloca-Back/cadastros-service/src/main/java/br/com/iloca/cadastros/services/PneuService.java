@@ -56,6 +56,10 @@ public class PneuService extends CrudService<Pneu, String, PneuRequestDTO, PneuR
 
     @Override
     protected PneuResponseDTO responder(Pneu entidade) {
+        return paraResposta(entidade);
+    }
+
+    static PneuResponseDTO paraResposta(Pneu entidade) {
         return new PneuResponseDTO(entidade.getId(),
                 entidade.getCodigo(),
                 entidade.getPctBorracha(),

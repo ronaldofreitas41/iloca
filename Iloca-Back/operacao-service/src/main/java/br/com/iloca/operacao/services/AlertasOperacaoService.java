@@ -43,6 +43,13 @@ public class AlertasOperacaoService {
             @JsonProperty("faltaHr") Double faltaHr,
             @JsonProperty("identificacao") String identificacao) {}
 
+    /** Medição já lançada para um contrato (usada para saber quais ciclos ainda faltam medir). */
+    @Serdeable
+    public record MedicaoLancada(
+            @JsonProperty("contratoId") String contratoId,
+            @JsonProperty("periodo") String periodo,
+            @JsonProperty("data") String data) {}
+
     private final ConsultaJdbc jdbc;
     private final Json json;
 
@@ -65,6 +72,16 @@ public class AlertasOperacaoService {
                     ChronoUnit.DAYS.between(hoje, fim), placas(r.get("placas"))));
         }
         return saida;
+    }
+
+    public List<MedicaoLancada> medicoes(Sessao s) {
+        Long tenant = s.exigir("medicoes", Acao.VER);
+        return jdbc.linhas("""
+                SELECT contrato_id, periodo, data_medicao FROM medicoes
+                WHERE empresa_id = ? AND contrato_id IS NOT NULL AND (papel IS NULL OR papel = 'contratante')""", tenant)
+                .stream().map(r -> new MedicaoLancada(String.valueOf(r.get("contrato_id")), (String) r.get("periodo"),
+                        String.valueOf(r.get("data_medicao"))))
+                .toList();
     }
 
     /** Revisões em que a quilometragem ou as horas atuais já passaram da próxima revisão (ou marcadas como vencidas). */

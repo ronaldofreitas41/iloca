@@ -12,7 +12,7 @@ import java.util.Map;
 @Serdeable
 public record PendenciasDTO(
         @JsonProperty("manuais") List<Manual> manuais,
-        @JsonProperty("medicoesAGerar") List<Object> medicoesAGerar,
+        @JsonProperty("medicoesAGerar") List<MedicaoAGerar> medicoesAGerar,
         @JsonProperty("contratos") List<Contrato> contratos,
         @JsonProperty("revisoes") List<Revisao> revisoes,
         @JsonProperty("ajudas") List<br.com.iloca.alertas.clients.FinanceiroClient.AjudaPendente> ajudas,
@@ -35,6 +35,17 @@ public record PendenciasDTO(
             @JsonProperty("remarcada_em") LocalDateTime remarcadaEm,
             @JsonProperty("diasParaVencer") Long diasParaVencer,
             @JsonProperty("podeExcluir") boolean podeExcluir) {}
+
+    @Serdeable
+    public record MedicaoAGerar(
+            @JsonProperty("id") String id,
+            @JsonProperty("numero") String numero,
+            @JsonProperty("contratante") String contratante,
+            @JsonProperty("obra") String obra,
+            @JsonProperty("ciclo") String ciclo,
+            @JsonProperty("cicloInicio") LocalDate cicloInicio,
+            @JsonProperty("cicloFim") LocalDate cicloFim,
+            @JsonProperty("diasAtraso") long diasAtraso) {}
 
     @Serdeable
     public record Contrato(

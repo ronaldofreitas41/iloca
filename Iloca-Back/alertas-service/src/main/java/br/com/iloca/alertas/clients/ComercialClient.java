@@ -10,6 +10,9 @@ import java.util.List;
 @Client(id = "comercial")
 public interface ComercialClient {
 
+    @Get("/alertas-comercial/medicoes")
+    List<PendenciasDTO.MedicaoAGerar> ciclos(@Header("Authorization") String authorization);
+
     @Get("/alertas-comercial/contratos")
     List<PendenciasDTO.Contrato> contratos(@Header("Authorization") String authorization);
 }

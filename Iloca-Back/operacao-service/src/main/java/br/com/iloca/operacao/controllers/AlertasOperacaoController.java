@@ -20,6 +20,11 @@ public class AlertasOperacaoController {
         this.service = service;
     }
 
+    @Get("/medicoes")
+    public List<AlertasOperacaoService.MedicaoLancada> medicoes(Authentication auth) {
+        return service.medicoes(Sessao.de(auth));
+    }
+
     @Get("/seguros")
     public List<AlertasOperacaoService.Seguro> seguros(Authentication auth) {
         return service.seguros(Sessao.de(auth));

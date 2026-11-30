@@ -216,14 +216,14 @@ faturamento e lucro sobre parceiros (operação); estoque, pneus em estoque e mo
 Como a empresa agora é o tenant, o "lucro por empresa" é uma única linha (recebido − pago) e não há mais quebra por empresa emitente.
 
 **Gestão à vista** (`GET /pendencias` no alertas-service): pendências manuais, documentos da frota (10 dias), seguros (15 dias),
-contratos a vencer (15 dias), revisões vencidas, pneus pendentes e romaneios em aberto. Cada bloco vem do serviço dono do dado,
+contratos a vencer (15 dias), medições a gerar (permissão em medições), revisões vencidas, pneus pendentes e romaneios em aberto. Cada bloco vem do serviço dono do dado,
 com o token do usuário; se um serviço estiver fora do ar só o bloco dele fica vazio.
 
 **Contas a vencer** (`GET /contas-vencidas`): contas a pagar e a receber vencidas ou que vencem em até 10 dias.
 
 **Ainda não portado** (hoje só há o CRUD ou o bloco vem vazio): movimentação de estoque (entrada/saída/ajuste), ações de pneus
 (inutilizar, voltar ao estoque, retorno de romaneio, entrada de pendência de OS), OS/manutenção (finalizar/reabrir gerando despesas),
-vendas (faturar → conta a receber), contratos (criar da proposta, aprovar, renovar, reabrir), parcelas de financiamento
-(frota/implementos), ajudas de motorista recorrentes e "medições a gerar" (blocos do painel), validação de placas do seguro,
+vendas (faturar → conta a receber), saldo de horas consumidas do contrato, parcelas de financiamento
+(frota/implementos), ajudas de motorista recorrentes (bloco do painel), validação de placas do seguro,
 relatório *resultado por placa* (depende de dados de vários serviços; o de *pendências* é montado no front a partir de `/pendencias`), fluxo de caixa, link de PDF compartilhado,
 fotos de equipamento por rota aninhada, filtros `?search=`/`?mes=` das listas e o `documentos-service`.

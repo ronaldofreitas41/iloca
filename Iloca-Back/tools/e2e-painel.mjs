@@ -114,7 +114,7 @@ checa("seguro a vencer em 6 dias aparece; o cancelado não", P.seguros.length ==
 checa("contrato a 7 dias aparece; o de 90 dias não", P.contratos.length === 1 && P.contratos[0].numero === "CT-1" && P.contratos[0].diasParaVencer === 7, JSON.stringify(P.contratos));
 checa("revisão vencida vem com placa e descrição da frota (dados de outro serviço)", P.revisoes.length === 1 && P.revisoes[0].placa === "ABC1D23" && P.revisoes[0].equipamento === "Caminhão Volvo FH" && P.revisoes[0].faltaKm === -500, JSON.stringify(P.revisoes));
 checa("pneu pendente e romaneio em aberto", P.pneus.some((p) => p.os_num === "OS-9") && P.romaneios.some((r) => r.reformadora === "Reforma Pneus Ltda"));
-checa("blocos sem implementação vêm vazios (ajudas, medições a gerar)", P.ajudas.length === 0 && P.medicoesAGerar.length === 0);
+checa("ajudas vazias; contratos sem início e ciclo não geram alerta de medição", P.ajudas.length === 0 && P.medicoesAGerar.length === 0);
 
 const nova = await chama("/pendencias", { metodo: "POST", token: A.token, corpo: { acao: "criar_manual", titulo: "Ligar para o cliente", descricao: "Cobrar", vencimento: somaDias(HOJE, 2), responsavel: "Maria" } });
 checa("cria pendência manual", nova.status === 200 && nova.json.ok === true, nova.texto);

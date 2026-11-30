@@ -13,6 +13,7 @@ function leituraRevisao(r: Item) {
 const BLOCOS: Array<[chave: string, categoria: string, linha: (i: Item) => [string, string, unknown]]> = [
   ["manuais", "Pendência cadastrada", (i) => [String(i.titulo ?? ""), texto(i.descricao, i.responsavel && `responsável: ${i.responsavel}`), i.vencimento]],
   ["contratos", "Contrato a vencer", (i) => [String(i.numero ?? ""), texto(i.contratante, i.obra), i.data_fim]],
+  ["medicoesAGerar", "Medição a gerar", (i) => [String(i.numero ?? ""), texto(i.contratante, i.obra), i.cicloFim]],
   ["ajudas", "Ajuda de motorista", (i) => [String(i.motorista ?? ""), texto(i.empresa, i.placa), i.vencimento]],
   ["documentos", "Documento da frota", (i) => [String(i.placa ?? ""), String(i.documento ?? ""), i.vencimento]],
   ["revisoes", "Revisão vencida", (i) => [String(i.placa || i.equipamento || "Sem identificação"), texto(i.placa && i.equipamento, leituraRevisao(i)), null]],

@@ -103,6 +103,9 @@ type Romaneio = {
   itens: ItemRomaneio[];
 };
 
+/** Garante a lista de itens: um romaneio sem esse campo não pode derrubar a tela. */
+const comItens = (dados: Romaneio[] | undefined): Romaneio[] => (dados ?? []).map((r) => ({ ...r, itens: r.itens ?? [] }));
+
 type Pendencia = { id: string; os_num?: string | null; placa?: string | null; pneu_saida_id?: string | null; status: string; criado_em?: string };
 
 type RetornoItem = { resultado: "" | "reformado" | "recusado"; pct_borracha: string; valor_reforma: string; reformas: string };
@@ -151,7 +154,7 @@ export function Pneus() {
   const [filtroCondicao, setFiltroCondicao] = useState("todas");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [usuario, setUsuario] = useState(() => (typeof window === "undefined" ? null : usuarioLogado()));
+  const [usuario, setUsuario] = useState<ReturnType<typeof usuarioLogado>>(null);
 
   // cadastro / edição (também usado para lançar a entrada de uma pendência)
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -185,7 +188,7 @@ export function Pneus() {
         fetch("/api/pneu-pendencias", { credentials: "include" }).then((x) => x.json()),
       ]);
       setPneus(Array.isArray(p) ? p : p.data || []);
-      setRomaneios(r.data || []);
+      setRomaneios(comItens(r.data));
       setPendencias(pend.data || []);
     } catch (erro) {
       console.error("Erro ao carregar pneus:", erro);
@@ -329,7 +332,7 @@ export function Pneus() {
       setRomaneioOpen(false);
       await carregarTudo();
       const lista = await fetch("/api/romaneios", { credentials: "include" }).then((x) => x.json());
-      const novo = (lista.data || []).find((r: Romaneio) => String(r.id) === String(criado.id));
+      const novo = comItens(lista.data).find((r) => String(r.id) === String(criado.id));
       if (novo) imprimirRomaneio(novo);
     } catch (erro) {
       alert(mensagemErro(erro));

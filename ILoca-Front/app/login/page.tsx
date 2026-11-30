@@ -164,7 +164,7 @@ function LoginForm() {
                     setLogin(event.target.value);
                     if (erro) setErro("");
                   }}
-                  placeholder="seu.usuario"
+                  placeholder="Usuário"
                   autoComplete="username"
                   autoFocus
                   disabled={carregando}

@@ -10,6 +10,8 @@ import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
+import br.com.iloca.shared.security.Acao;
+import io.micronaut.transaction.annotation.Transactional;
 import br.com.iloca.shared.util.Json;
 import br.com.iloca.shared.util.Ids;
 
@@ -18,9 +20,30 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
 
     private final Json json;
 
-    public PropostaService(PropostaRepository repository, Auditor auditor, Json json) {
+    private final ContratoService contratos;
+
+    public PropostaService(PropostaRepository repository, Auditor auditor, Json json, ContratoService contratos) {
         super(repository, auditor, "propostas");
         this.json = json;
+        this.contratos = contratos;
+    }
+
+    @Override
+    @Transactional
+    public PropostaResponseDTO criar(Sessao sessao, PropostaRequestDTO r) {
+        PropostaResponseDTO criada = super.criar(sessao, r);
+        if (Boolean.TRUE.equals(criada.aprovada())) contratos.gerarDaProposta(carregar(sessao.tenant(), criada.id()), sessao);
+        return criada;
+    }
+
+    /** O contrato nasce no momento em que a proposta passa a aprovada. */
+    @Override
+    @Transactional
+    public PropostaResponseDTO atualizar(Sessao sessao, String id, PropostaRequestDTO r) {
+        boolean jaAprovada = Boolean.TRUE.equals(carregar(sessao.exigir(recurso(), Acao.EDITAR), id).getAprovada());
+        PropostaResponseDTO salva = super.atualizar(sessao, id, r);
+        if (!jaAprovada && Boolean.TRUE.equals(salva.aprovada())) contratos.gerarDaProposta(carregar(sessao.tenant(), id), sessao);
+        return salva;
     }
 
     @Override

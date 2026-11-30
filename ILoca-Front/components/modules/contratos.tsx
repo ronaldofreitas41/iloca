@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
 
-type EquipamentoContrato = { equipamento_id?: string | null; origem?: string; placa?: string | null; modelo?: string | null; tipo?: string | null; valor?: string | number | null; horas?: string | number | null; horas_consumidas?: number };
+type EquipamentoContrato = { equipamento_id?: string | null; origem?: string; placa?: string | null; modelo?: string | null; tipo?: string | null; valor?: string | number | null; horas?: string | number | null; horas_consumidas?: number; cobranca?: string | null; valor_hora?: string | number | null; turno?: number | null };
 
 type Contrato = {
   id: string;
@@ -51,10 +51,19 @@ function cobrancaDaProposta(p: PropostaCobranca | undefined, turno: number) {
     const linhas = linhasComValor(p);
     const l = linhas.find((x) => x.turno === turno) || linhas[0];
     if (!l) return null;
-    return { modo: "hora" as const, turno: l.turno, valor: valorLinha(l), horas: num(l.gar) };
+    return { modo: "hora" as const, turno: l.turno, valor: valorLinha(l), horas: num(l.gar), valorHora: num(l.vh) };
   }
-  return { modo: "fechado" as const, turno: p.turnoFechado || 1, valor: num(p.valorFechado), horas: 0 };
+  return { modo: "fechado" as const, turno: p.turnoFechado || 1, valor: num(p.valorFechado), horas: 0, valorHora: 0 };
 }
+
+/** "R$ 200,00/h · 1 turno · 180 h" para cada combinação cobrada por hora no contrato. */
+const resumoHora = (equips: EquipamentoContrato[]) => [
+  ...new Set(
+    equips
+      .filter((e) => num(e.valor_hora) > 0)
+      .map((e) => [`${formatCurrency(num(e.valor_hora))}/h`, e.turno ? `${e.turno} turno${e.turno > 1 ? "s" : ""}` : "", num(e.horas) ? `${num(e.horas)} h` : ""].filter(Boolean).join(" · ")),
+  ),
+];
 
 const somaEquips = (equips: EquipamentoContrato[]) => equips.reduce((t, e) => t + num(e.valor), 0);
 const textoModo = (p?: PropostaCobranca) => (!p ? "" : p.cobrancaModo === "hora" ? "Por hora trabalhada" : "Mensal fechado");
@@ -135,6 +144,9 @@ export function Contratos() {
       ...e,
       valor: sobrescrever || !num(e.valor) ? String(cob.valor) : e.valor,
       horas: cob.modo === "hora" && (sobrescrever || !num(e.horas)) ? String(cob.horas) : e.horas,
+      cobranca: sobrescrever || !e.cobranca ? cob.modo : e.cobranca,
+      turno: sobrescrever || !e.turno ? cob.turno : e.turno,
+      valor_hora: sobrescrever || !num(e.valor_hora) ? cob.valorHora : e.valor_hora,
     }));
     const total = somaEquips(equipamentos);
     return { ...base, equipamentos, valor: sobrescrever || !num(base.valor) ? (total ? String(total) : base.valor) : base.valor };
@@ -285,7 +297,8 @@ export function Contratos() {
                           </TableCell>
                           <TableCell className="text-sm">{c.contratante || "-"}{c.obra && <span className="block text-xs text-muted-foreground">{c.obra}</span>}</TableCell>
                           <TableCell className="text-xs">{c.equipamentos.map((e) => e.placa || "sem placa").join(", ") || "-"}</TableCell>
-                          <TableCell className="whitespace-nowrap">{Number(c.valor) ? formatCurrency(Number(c.valor)) : "-"}{propostaDe(c) && <span className="block text-xs text-muted-foreground">{textoModo(propostaDe(c))}</span>}</TableCell>
+                          <TableCell className="whitespace-nowrap">{Number(c.valor) ? formatCurrency(Number(c.valor)) : "-"}{propostaDe(c) && <span className="block text-xs text-muted-foreground">{textoModo(propostaDe(c))}</span>}
+                            {resumoHora(c.equipamentos).map((t) => <span key={t} className="block text-xs text-muted-foreground">{t}</span>)}</TableCell>
                           <TableCell className="whitespace-nowrap text-sm">{c.data_inicio ? `${formatDate(c.data_inicio)} a ${c.data_fim ? formatDate(c.data_fim) : "—"}` : "-"}</TableCell>
                           <TableCell className="text-sm">{c.ciclo_medicao || "-"}</TableCell>
                           <TableCell>

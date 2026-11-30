@@ -71,6 +71,7 @@ public class PendenciaService {
         boolean verPneus = s.pode("pneus", Acao.VER);
         boolean verRevisao = s.pode("acomp_revisao", Acao.VER);
         boolean verAjudas = s.pode("ajudas_motoristas", Acao.VER);
+        boolean verMedicoes = s.pode("medicoes", Acao.VER);
 
         CompletableFuture<List<PendenciasDTO.Contrato>> contratos = buscar("contratos", verContratos, List.of(), () -> comercial.contratos(authorization));
         CompletableFuture<List<FinanceiroClient.AjudaPendente>> ajudas = buscar("ajudas", verAjudas, List.<FinanceiroClient.AjudaPendente>of(), () -> financeiro.ajudas(authorization));
@@ -80,18 +81,45 @@ public class PendenciaService {
         CompletableFuture<List<Revisao>> revisoes = buscar("revisões", verRevisao, List.<OperacaoClient.RevisaoBruta>of(), () -> operacao.revisoes(authorization))
                 .thenApply(lista -> lista.isEmpty() ? List.<Revisao>of() : enriquecer(lista, authorization));
 
+        CompletableFuture<List<PendenciasDTO.MedicaoAGerar>> medicoes = buscar("medições a gerar", verMedicoes, List.of(), () -> medicoesAGerar(authorization));
+
         List<PendenciasDTO.Manual> lista = listarManuais(s, tenant);
         Map<String, Boolean> acesso = new LinkedHashMap<>();
         acesso.put("contratos", verContratos);
-        acesso.put("medicoes", s.pode("medicoes", Acao.VER));
+        acesso.put("medicoes", verMedicoes);
         acesso.put("frota", verFrota);
         acesso.put("acomp_revisao", verRevisao);
         acesso.put("seguro", verSeguro);
         acesso.put("pneus", verPneus);
         CadastrosClient.Pneus p = pneus.join();
-        // medições a gerar ainda não foram portadas: bloco vazio
-        return new PendenciasDTO(lista, List.of(), contratos.join(), revisoes.join(), ajudas.join(), documentos.join(), seguros.join(),
+        return new PendenciasDTO(lista, medicoes.join(), contratos.join(), revisoes.join(), ajudas.join(), documentos.join(), seguros.join(),
                 p.pneus(), p.romaneios(), acesso);
+    }
+
+    /** Ciclos fechados de contratos aprovados que ainda não têm medição. Se um dos serviços falhar, não alerta. */
+    private List<PendenciasDTO.MedicaoAGerar> medicoesAGerar(String authorization) {
+        List<PendenciasDTO.MedicaoAGerar> ciclos = comercial.ciclos(authorization);
+        if (ciclos.isEmpty()) return ciclos;
+        List<OperacaoClient.MedicaoLancada> lancadas = operacao.medicoes(authorization);
+        return ciclos.stream()
+                .filter(c -> lancadas.stream().noneMatch(m -> c.id().equals(m.contratoId()) && cobre(m, c)))
+                .toList();
+    }
+
+    /** A medição cobre o ciclo se o período dela cruza o ciclo; sem período, vale a data do lançamento. */
+    static boolean cobre(OperacaoClient.MedicaoLancada m, PendenciasDTO.MedicaoAGerar c) {
+        try {
+            String periodo = m.periodo() == null ? "" : m.periodo().trim();
+            if (periodo.matches("\\d{4}-\\d{2}-\\d{2}\\D+\\d{4}-\\d{2}-\\d{2}")) {
+                LocalDate inicio = LocalDate.parse(periodo.substring(0, 10));
+                LocalDate fim = LocalDate.parse(periodo.substring(periodo.length() - 10));
+                return !fim.isBefore(c.cicloInicio()) && !inicio.isAfter(c.cicloFim());
+            }
+            if (periodo.matches("\\d{4}-\\d{2}")) return periodo.equals(c.cicloFim().toString().substring(0, 7));
+            return !LocalDate.parse(m.data().substring(0, 10)).isBefore(c.cicloInicio());
+        } catch (RuntimeException dataIlegivel) {
+            return false;
+        }
     }
 
     private <T> CompletableFuture<T> buscar(String nome, boolean permitido, T padrao, Supplier<T> chamada) {

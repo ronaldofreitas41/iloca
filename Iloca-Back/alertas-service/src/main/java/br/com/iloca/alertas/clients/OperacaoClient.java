@@ -12,6 +12,15 @@ import java.util.List;
 @Client(id = "operacao")
 public interface OperacaoClient {
 
+    @Get("/alertas-operacao/medicoes")
+    List<MedicaoLancada> medicoes(@Header("Authorization") String authorization);
+
+    @Serdeable
+    record MedicaoLancada(
+            @JsonProperty("contratoId") String contratoId,
+            @JsonProperty("periodo") String periodo,
+            @JsonProperty("data") String data) {}
+
     @Get("/alertas-operacao/seguros")
     List<PendenciasDTO.Seguro> seguros(@Header("Authorization") String authorization);
 

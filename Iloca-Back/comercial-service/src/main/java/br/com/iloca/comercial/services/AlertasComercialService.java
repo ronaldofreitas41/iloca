@@ -9,12 +9,15 @@ import io.micronaut.serde.annotation.Serdeable;
 import jakarta.inject.Singleton;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Fatia do painel Gestão à vista que pertence ao comercial: contratos a vencer. */
 @Singleton
@@ -31,10 +34,58 @@ public class AlertasComercialService {
             @JsonProperty("data_fim") LocalDate dataFim,
             @JsonProperty("diasParaVencer") Long diasParaVencer) {}
 
+    /** Último ciclo de medição já fechado de um contrato aprovado. */
+    @Serdeable
+    public record Ciclo(
+            @JsonProperty("id") String id,
+            @JsonProperty("numero") String numero,
+            @JsonProperty("contratante") String contratante,
+            @JsonProperty("obra") String obra,
+            @JsonProperty("ciclo") String ciclo,
+            @JsonProperty("cicloInicio") LocalDate cicloInicio,
+            @JsonProperty("cicloFim") LocalDate cicloFim,
+            @JsonProperty("diasAtraso") long diasAtraso) {}
+
+    private static final Pattern INTERVALO = Pattern.compile("(\\d{1,2})\\s*a\\s*(\\d{1,2})");
+
     private final ConsultaJdbc jdbc;
 
     public AlertasComercialService(ConsultaJdbc jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** Contratos aprovados e vigentes com um ciclo fechado; quem já foi medido é descartado pelo alertas-service. */
+    public List<Ciclo> ciclos(Sessao s) {
+        Long tenant = s.exigir("medicoes", Acao.VER);
+        LocalDate hoje = Hoje.data();
+        List<Ciclo> saida = new ArrayList<>();
+        for (Map<String, Object> c : jdbc.linhas("""
+                SELECT id, numero, contratante, obra, ciclo_medicao, data_inicio FROM contratos
+                WHERE empresa_id = ? AND status = 'aprovado' AND data_inicio IS NOT NULL AND (data_fim IS NULL OR data_fim >= ?)
+                ORDER BY id""", tenant, hoje)) {
+            String ciclo = c.get("ciclo_medicao") == null ? "" : String.valueOf(c.get("ciclo_medicao"));
+            LocalDate fim = ultimoFechamento(ciclo, hoje);
+            LocalDate inicio = ultimoFechamento(ciclo, fim.minusDays(1)).plusDays(1);
+            LocalDate inicioContrato = LocalDate.parse(String.valueOf(c.get("data_inicio")));
+            if (fim.isBefore(inicioContrato)) continue;
+            saida.add(new Ciclo(String.valueOf(c.get("id")), (String) c.get("numero"), (String) c.get("contratante"), (String) c.get("obra"),
+                    ciclo, inicio.isBefore(inicioContrato) ? inicioContrato : inicio, fim, ChronoUnit.DAYS.between(fim, hoje)));
+        }
+        return saida;
+    }
+
+    /**
+     * Data em que fechou o ciclo mais recente até "ate". "21 a 20" fecha no dia 20; "01 a 30/31" e os textos sem
+     * dias (ex.: "Conforme calendário do contratante") fecham no último dia do mês.
+     */
+    static LocalDate ultimoFechamento(String ciclo, LocalDate ate) {
+        Matcher m = INTERVALO.matcher(ciclo);
+        int dia = m.find() && Integer.parseInt(m.group(1)) > 1 ? Integer.parseInt(m.group(2)) : 31;
+        YearMonth mes = YearMonth.from(ate);
+        LocalDate fechamento = mes.atDay(Math.max(1, Math.min(dia, mes.lengthOfMonth())));
+        if (!fechamento.isAfter(ate)) return fechamento;
+        YearMonth anterior = mes.minusMonths(1);
+        return anterior.atDay(Math.max(1, Math.min(dia, anterior.lengthOfMonth())));
     }
 
     /** Contratos vencidos ou a até 15 dias de vencer e ainda sem renovação: hora de combinar um novo com o cliente. */

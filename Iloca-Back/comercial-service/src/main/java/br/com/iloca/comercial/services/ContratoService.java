@@ -10,14 +10,246 @@ import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
+import br.com.iloca.comercial.common.contratoequipamento.ContratoEquipamento;
+import br.com.iloca.comercial.common.contratoequipamento.ContratoEquipamentoRequestDTO;
+import br.com.iloca.comercial.common.proposta.Proposta;
+import br.com.iloca.comercial.repositories.ContratoEquipamentoRepository;
+import br.com.iloca.comercial.repositories.PropostaRepository;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.sequence.SequenciaService;
+import br.com.iloca.shared.util.Hoje;
+import br.com.iloca.shared.util.Json;
+import io.micronaut.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @Singleton
 public class ContratoService extends CrudService<Contrato, Long, ContratoRequestDTO, ContratoResponseDTO> {
 
 
-    public ContratoService(ContratoRepository repository, Auditor auditor) {
-        super(repository, auditor, "contratos");
+    private final ContratoRepository repository;
+    private final ContratoEquipamentoRepository repoEquipamento;
+    private final ContratoEquipamentoService equipamentos;
+    private final PropostaRepository repoProposta;
+    private final SequenciaService sequencias;
+    private final Auditor auditor;
+    private final Json json;
 
+    public ContratoService(ContratoRepository repository, Auditor auditor, ContratoEquipamentoRepository repoEquipamento,
+                           ContratoEquipamentoService equipamentos, PropostaRepository repoProposta,
+                           SequenciaService sequencias, Json json) {
+        super(repository, auditor, "contratos");
+        this.repository = repository;
+        this.auditor = auditor;
+        this.repoEquipamento = repoEquipamento;
+        this.equipamentos = equipamentos;
+        this.repoProposta = repoProposta;
+        this.sequencias = sequencias;
+        this.json = json;
+    }
+
+    @Override
+    @Transactional
+    public ContratoResponseDTO criar(Sessao sessao, ContratoRequestDTO r) {
+        ContratoResponseDTO criado = super.criar(sessao, r);
+        Contrato contrato = carregar(sessao.tenant(), criado.id());
+        if (r.equipamentos() != null) gravarEquipamentos(contrato, r.equipamentos());
+        if (r.status() == null) contrato.setStatus(situacao(contrato));
+        return responder(repository.update(contrato));
+    }
+
+    @Override
+    @Transactional
+    public ContratoResponseDTO atualizar(Sessao sessao, Long id, ContratoRequestDTO r) {
+        if (r.acao() == null) return super.atualizar(sessao, id, r);
+        Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
+        Contrato contrato = carregar(tenant, id);
+        switch (r.acao()) {
+            case "aprovar" -> aprovar(contrato, sessao);
+            case "reabrir" -> reabrir(contrato);
+            case "renovar" -> {
+                return renovar(contrato, sessao);
+            }
+            default -> throw ApiException.invalido("Ação inválida.");
+        }
+        Contrato salvo = repository.update(contrato);
+        auditor.registrar(sessao, r.acao().toUpperCase(), recurso(), salvo.getId(), resumo(salvo));
+        return responder(salvo);
+    }
+
+    private void aprovar(Contrato c, Sessao sessao) {
+        if (vencido(c)) throw ApiException.invalido("Contrato vencido não pode ser aprovado.");
+        List<String> faltas = pendencias(c, equipamentosDe(c));
+        if (!faltas.isEmpty()) throw ApiException.invalido("Complete o contrato antes de aprovar. Falta: " + String.join(", ", faltas) + ".");
+        c.setStatus("aprovado");
+        c.setAprovadoPor(sessao.nome());
+        c.setAprovadoEm(LocalDateTime.now());
+        marcarProposta(c, true);
+    }
+
+    private void reabrir(Contrato c) {
+        c.setStatus(situacao(c));
+        c.setAprovadoPor(null);
+        c.setAprovadoEm(null);
+        marcarProposta(c, false);
+    }
+
+    /** O novo contrato repete as partes e os equipamentos; período e valores ficam para informar. */
+    private ContratoResponseDTO renovar(Contrato antigo, Sessao sessao) {
+        String descricao = "Renovação do contrato " + antigo.getNumero();
+        if (!repository.findByEmpresaIdAndDescricao(antigo.getEmpresaId(), descricao).isEmpty()) {
+            throw ApiException.conflito("Este contrato já tem um novo contrato criado.");
+        }
+        Contrato novo = new Contrato();
+        novo.setEmpresaId(antigo.getEmpresaId());
+        novo.setNumero(sequencias.proximo(antigo.getEmpresaId(), "CTR"));
+        novo.setDescricao(descricao);
+        novo.setPropostaId(antigo.getPropostaId());
+        novo.setEmpresaEmitenteId(antigo.getEmpresaEmitenteId());
+        novo.setClienteId(antigo.getClienteId());
+        novo.setContratante(antigo.getContratante());
+        novo.setObra(antigo.getObra());
+        novo.setCicloMedicao(antigo.getCicloMedicao());
+        novo.setValor(BigDecimal.ZERO);
+        Contrato salvo = repository.save(novo);
+        for (ContratoEquipamento e : equipamentosDe(antigo)) {
+            ContratoEquipamento copia = new ContratoEquipamento();
+            copia.setEmpresaId(salvo.getEmpresaId());
+            copia.setContratoId(salvo.getId());
+            copia.setEquipamentoId(e.getEquipamentoId());
+            copia.setOrigem(e.getOrigem());
+            copia.setPlaca(e.getPlaca());
+            copia.setModelo(e.getModelo());
+            copia.setTipo(e.getTipo());
+            copia.setCobranca(e.getCobranca());
+            copia.setTurno(e.getTurno());
+            repoEquipamento.save(copia);
+        }
+        auditor.registrar(sessao, "CRIAR", recurso(), salvo.getId(), resumo(salvo));
+        return responder(salvo);
+    }
+
+    /**
+     * Proposta aprovada vira um contrato "dados incompletos", com um equipamento por unidade proposta e os
+     * valores do primeiro turno preenchido. Não repete se a proposta já tiver contrato.
+     */
+    void gerarDaProposta(Proposta p, Sessao sessao) {
+        Long tenant = p.getEmpresaId();
+        if (!repository.findByEmpresaIdAndPropostaId(tenant, p.getId()).isEmpty()) return;
+        boolean porHora = "hora".equals(p.getCobrancaModo());
+        BigDecimal valor = BigDecimal.ZERO;
+        BigDecimal horas = BigDecimal.ZERO;
+        BigDecimal valorHora = BigDecimal.ZERO;
+        Integer turno = p.getTurnoFechado() == null ? 1 : p.getTurnoFechado();
+        if (!porHora) {
+            if (p.getValorFechado() != null) valor = p.getValorFechado();
+        } else if (json.paraObjeto(p.getLinhas()) instanceof List<?> linhas) {
+            for (Object o : linhas) {
+                if (!(o instanceof Map<?, ?> linha)) continue;
+                BigDecimal vh = numero(linha.get("vh"));
+                BigDecimal vm = numero(linha.get("vm"));
+                if (vh.signum() <= 0 && vm.signum() <= 0) continue;
+                horas = numero(linha.get("gar"));
+                valorHora = vh;
+                valor = vm.signum() > 0 ? vm : vh.multiply(horas);
+                turno = numero(linha.get("turno")).intValue();
+                break;
+            }
+        }
+        int quantidade = p.getQtd() == null ? 1 : Math.max(1, Math.min(p.getQtd(), 100));
+
+        Contrato c = new Contrato();
+        c.setEmpresaId(tenant);
+        c.setNumero(sequencias.proximo(tenant, "CTR"));
+        c.setPropostaId(p.getId());
+        c.setContratante(p.getContratante());
+        c.setObra(p.getObra());
+        String ciclo = p.getCiclo();
+        c.setCicloMedicao(ciclo != null && ciclo.length() > 50 ? ciclo.substring(0, 50) : ciclo);
+        c.setValor(valor.multiply(BigDecimal.valueOf(quantidade)));
+        Contrato salvo = repository.save(c);
+        for (int i = 0; i < quantidade; i++) {
+            ContratoEquipamento e = new ContratoEquipamento();
+            e.setEmpresaId(tenant);
+            e.setContratoId(salvo.getId());
+            e.setTipo(p.getVeiculo());
+            e.setModelo(p.getModelo());
+            e.setValor(valor);
+            e.setHoras(horas);
+            e.setValorHora(valorHora);
+            e.setCobranca(porHora ? "hora" : "fechado");
+            e.setTurno(turno);
+            repoEquipamento.save(e);
+        }
+        auditor.registrar(sessao, "CRIAR", recurso(), salvo.getId(), resumo(salvo) + " (proposta " + p.getNumero() + ")");
+    }
+
+    private static BigDecimal numero(Object v) {
+        if (v == null) return BigDecimal.ZERO;
+        try {
+            return new BigDecimal(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            return BigDecimal.ZERO;
+        }
+    }
+
+    private void gravarEquipamentos(Contrato c, List<ContratoEquipamentoRequestDTO> lista) {
+        repoEquipamento.deleteByEmpresaIdAndContratoId(c.getEmpresaId(), c.getId());
+        for (ContratoEquipamentoRequestDTO r : lista) {
+            ContratoEquipamento e = new ContratoEquipamento();
+            equipamentos.aplicar(e, r);
+            e.setEmpresaId(c.getEmpresaId());
+            e.setContratoId(c.getId());
+            repoEquipamento.save(e);
+        }
+    }
+
+    private List<ContratoEquipamento> equipamentosDe(Contrato c) {
+        return repoEquipamento.findByEmpresaIdAndContratoIdOrderById(c.getEmpresaId(), c.getId());
+    }
+
+    private static boolean vazio(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private static boolean semValor(BigDecimal v) {
+        return v == null || v.signum() <= 0;
+    }
+
+    /** O que falta para o contrato poder ser aprovado. */
+    private static List<String> pendencias(Contrato c, List<ContratoEquipamento> lista) {
+        List<String> faltas = new ArrayList<>();
+        if (vazio(c.getContratante())) faltas.add("contratante");
+        if (semValor(c.getValor())) faltas.add("valor");
+        if (vazio(c.getCicloMedicao())) faltas.add("período de medição");
+        if (c.getDataInicio() == null) faltas.add("início do contrato");
+        if (c.getDataFim() == null) faltas.add("fim do contrato");
+        if (lista.isEmpty()) {
+            faltas.add("equipamentos");
+        } else if (lista.stream().anyMatch(e -> vazio(e.getPlaca()) || vazio(e.getModelo()) || vazio(e.getTipo()) || semValor(e.getValor()))) {
+            faltas.add("placa, modelo, tipo e valor dos equipamentos");
+        }
+        return faltas;
+    }
+
+    private String situacao(Contrato c) {
+        return pendencias(c, equipamentosDe(c)).isEmpty() ? "completo" : "dados_incompletos";
+    }
+
+    private static boolean vencido(Contrato c) {
+        return c.getDataFim() != null && c.getDataFim().isBefore(Hoje.data());
+    }
+
+    /** "Contrato assinado" na proposta acompanha a aprovação do contrato. */
+    private void marcarProposta(Contrato c, boolean assinado) {
+        if (c.getPropostaId() == null) return;
+        repoProposta.findByIdAndEmpresaId(c.getPropostaId(), c.getEmpresaId()).ifPresent(p -> {
+            p.setCtAssinado(assinado);
+            repoProposta.update(p);
+        });
     }
 
     @Override
@@ -49,6 +281,9 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
 
     @Override
     protected ContratoResponseDTO responder(Contrato entidade) {
+        List<ContratoEquipamento> lista = equipamentosDe(entidade);
+        String propostaNumero = entidade.getPropostaId() == null ? null
+                : repoProposta.findByIdAndEmpresaId(entidade.getPropostaId(), entidade.getEmpresaId()).map(Proposta::getNumero).orElse(null);
         return new ContratoResponseDTO(entidade.getId(),
                 entidade.getEmpresaEmitenteId(),
                 entidade.getClienteId(),
@@ -67,7 +302,11 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
                 entidade.getAprovadoEm(),
                 entidade.getObservacoes(),
                 entidade.getCriadoEm(),
-                entidade.getAtualizadoEm());
+                entidade.getAtualizadoEm(),
+                propostaNumero,
+                lista.stream().map(equipamentos::responder).toList(),
+                pendencias(entidade, lista),
+                vencido(entidade));
     }
 
     @Override
@@ -82,7 +321,18 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
 
     @Override
     protected void antesDeCriar(Contrato entidade, ContratoRequestDTO r, Sessao sessao) {
+        if (vazio(entidade.getNumero())) entidade.setNumero(sequencias.proximo(entidade.getEmpresaId(), "CTR"));
+    }
 
+    /** Alterar os dados refaz a situação; um contrato aprovado perde a aprovação. */
+    @Override
+    protected void antesDeAtualizar(Contrato entidade, ContratoRequestDTO r, Sessao sessao) {
+        if (r.equipamentos() != null) gravarEquipamentos(entidade, r.equipamentos());
+        if (r.status() == null) reabrir(entidade);
+    }
 
+    @Override
+    protected void antesDeExcluir(Contrato entidade, Sessao sessao) {
+        marcarProposta(entidade, false);
     }
 }

@@ -61,14 +61,14 @@ navegador ──/api/*──► Next (app/api/[...path]/route.ts) ──Authoriz
 - Telas **Empresas** e **Usuários** foram refeitas para o novo modelo (empresa = cliente do sistema; usuários e permissões por módulo).
 - "Empresa do grupo" (emitente) em Frota, Medições e Propostas agora é a própria empresa do usuário (`/api/empresas/emitentes`), e o campo se chama `empresa_emitente_id`. Escolher a empresa é opcional.
 - O menu oculta o que ainda não tem back-end: apenas o *Fluxo de caixa*. *Relatórios*, *Gestão à vista* e *Contas a vencer* estão disponíveis (veja a seção Relatórios e painel).
-- Ações que dependem de regras ainda não portadas no back-end (movimentação de estoque, ações de pneus, finalizar OS, faturar venda, aprovar contrato...) respondem erro ou só fazem o cadastro básico; a lista completa está no README do `Iloca-Back`.
+- Ações que dependem de regras ainda não portadas no back-end (movimentação de estoque, ações de pneus, finalizar OS, faturar venda...) respondem erro ou só fazem o cadastro básico; a lista completa está no README do `Iloca-Back`.
 - Toda exclusão pede a senha do usuário, conferida pelo gateway (5 erros bloqueiam novas tentativas por 15 minutos).
 - Ids e valores chegam como número (antes, texto).
 
 ## Relatórios e painel
 
 - **Relatórios:** cada tipo é gerado pelo serviço dono dos dados (`/api/relatorios-financeiro|operacao|cadastros`). Disponíveis: faturamento, lucro sobre parceiros, a pagar, a receber, pagar e receber, lucro, clientes, parceiros, estoque, pneus em estoque e movimentação de pneus. *Pendências* é montado no front com os dados da Gestão à vista (`/api/pendencias`). *Resultado por placa* ainda não existe.
-- **Gestão à vista** (`/pendencias`): pendências manuais, documentos da frota, seguros, contratos a vencer, revisões vencidas, pneus e romaneios. *Ajudas de motorista* e *medições a gerar* ainda vêm vazios.
+- **Gestão à vista** (`/pendencias`): pendências manuais, documentos da frota, seguros, contratos a vencer, revisões vencidas, pneus e romaneios. Inclui as medições a gerar (contratos aprovados com ciclo fechado e sem medição; exige permissão em Medições). *Ajudas de motorista* ainda vem vazio.
 - **Contas a vencer** (`/contas-vencidas`): contas a pagar e a receber vencidas ou a vencer em 10 dias.
 - **Auditoria:** filtros (usuário, módulo, ação, período, texto) e paginação funcionando.
 - **Contas a receber:** filtro por vencimento (mês ou período) além do status.

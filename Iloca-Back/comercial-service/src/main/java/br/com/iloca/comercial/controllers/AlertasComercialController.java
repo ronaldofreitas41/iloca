@@ -20,6 +20,11 @@ public class AlertasComercialController {
         this.service = service;
     }
 
+    @Get("/medicoes")
+    public List<AlertasComercialService.Ciclo> ciclos(Authentication auth) {
+        return service.ciclos(Sessao.de(auth));
+    }
+
     @Get("/contratos")
     public List<AlertasComercialService.ContratoAVencer> contratos(Authentication auth) {
         return service.contratos(Sessao.de(auth));
