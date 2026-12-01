@@ -1214,6 +1214,10 @@ export type ParcelaPrejuizo = { valor: string; data_vencimento: string };
 export type EmpresaOption = {
   id: string | number;
   nome: string;
+  tipo?: string | null;
+  ativo?: boolean | null;
+  cor_primaria?: string | null;
+  cor_secundaria?: string | null;
   razao_social?: string | null;
   cpf?: string | null;
   cnpj?: string | null;
@@ -1738,3 +1742,29 @@ declare global {
     semBarra?: boolean;
   }
 }
+
+// ---------- components/modules/empresas-grupo.tsx ----------
+
+export type EmpresaGrupoForm = {
+  nome: string;
+  razao_social: string;
+  cpf: string;
+  cnpj: string;
+  inscricao_estadual: string;
+  telefone: string;
+  email: string;
+  endereco: string;
+  cidade: string;
+  estado: string;
+  cep: string;
+  logo: string;
+  cor_primaria: string;
+  cor_secundaria: string;
+  ativo: boolean;
+};
+
+/** Empresa do grupo de um cliente: a principal ou uma secundária (só para propostas). */
+export type EmpresaGrupo = { id: string | number; tipo: "principal" | "secundaria" } & {
+  [Campo in keyof EmpresaGrupoForm]?: EmpresaGrupoForm[Campo] | null;
+} & { nome: string };
+

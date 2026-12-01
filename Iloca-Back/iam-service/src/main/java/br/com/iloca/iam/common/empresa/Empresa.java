@@ -8,7 +8,10 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Empresa = tenant. Só o SUPER_ADMIN cadastra e gerencia. */
+/**
+ * Sem grupo_id: cliente do sistema (tenant), gerenciado pelo SUPER_ADMIN; é a empresa principal do próprio grupo.
+ * Com grupo_id: empresa secundária daquele cliente, sem usuários, usada para emitir propostas.
+ */
 @Entity
 @Table(name = "empresas")
 @Getter
@@ -19,6 +22,9 @@ public class Empresa {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(name = "grupo_id")
+    private Long grupoId;
 
     @Column(name = "nome", nullable = false, length = 150)
     private String nome;

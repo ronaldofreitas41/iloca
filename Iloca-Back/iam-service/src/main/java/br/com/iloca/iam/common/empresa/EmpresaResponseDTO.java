@@ -29,4 +29,6 @@ public record EmpresaResponseDTO(
         @JsonProperty("max_usuarios") Integer maxUsuarios,
         @JsonProperty("total_usuarios") Long totalUsuarios,
         @JsonProperty("data_vencimento") LocalDate dataVencimento,
-        @JsonProperty("tipo_vencimento") String tipoVencimento) {}
+        @JsonProperty("tipo_vencimento") String tipoVencimento,
+        /** "principal" (o cliente do sistema) ou "secundaria". */
+        @JsonProperty("tipo") String tipo) {}

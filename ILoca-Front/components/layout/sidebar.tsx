@@ -27,7 +27,7 @@ const MODULOS_INDISPONIVEIS = new Set(["fluxo"]);
 
 /**
  * Visibilidade dos itens do menu (o servidor continua sendo quem autoriza):
- * - SUPER_ADMIN só administra empresas;
+ * - SUPER_ADMIN só administra empresas (os clientes do sistema; os demais veem as empresas do próprio grupo);
  * - ADMIN vê tudo da própria empresa, mais Usuários e Auditoria;
  * - demais perfis veem somente os módulos que receberam.
  */
@@ -37,7 +37,6 @@ function usuarioPodeAcessar(item: NavItemSidebar, usuario: UsuarioSidebar | null
 
   if (item.resource && MODULOS_INDISPONIVEIS.has(item.resource)) return false;
   if (perfil === "SUPER_ADMIN") return item.resource === "empresas";
-  if (item.resource === "empresas") return false;
   if (item.somenteAdmin || item.resource === "usuarios") return perfil === "ADMIN";
   if (!item.resource) return true;
   if (perfil === "ADMIN") return true;

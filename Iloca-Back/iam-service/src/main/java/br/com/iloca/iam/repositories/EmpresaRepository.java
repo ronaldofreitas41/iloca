@@ -9,9 +9,13 @@ import java.util.List;
 @Repository
 public interface EmpresaRepository extends CrudRepository<Empresa, Long> {
 
-    List<Empresa> findAllOrderByIdDesc();
+    /** Clientes do sistema (sem as empresas secundárias deles). */
+    List<Empresa> findByGrupoIdIsNullOrderByIdDesc();
 
-    boolean existsByCnpj(String cnpj);
+    /** Empresas secundárias de um cliente. */
+    List<Empresa> findByGrupoIdOrderById(Long grupoId);
 
-    boolean existsByCnpjAndIdNotEqual(String cnpj, Long id);
+    boolean existsByCnpjAndGrupoIdIsNull(String cnpj);
+
+    boolean existsByCnpjAndGrupoIdIsNullAndIdNotEqual(String cnpj, Long id);
 }

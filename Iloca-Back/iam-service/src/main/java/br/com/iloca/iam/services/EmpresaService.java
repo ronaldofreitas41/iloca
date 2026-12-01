@@ -12,6 +12,7 @@ import br.com.iloca.iam.repositories.EmpresaRepository;
 import br.com.iloca.iam.repositories.UsuarioRepository;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.Perfis;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
@@ -22,9 +23,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
-/** Gestão de empresas: exclusiva do SUPER_ADMIN. */
+/**
+ * Clientes do sistema: geridos pelo SUPER_ADMIN.
+ * Empresas do grupo (principal e secundárias): geridas por cada cliente, com a permissão "empresas".
+ */
 @Singleton
 public class EmpresaService {
 
@@ -56,7 +61,7 @@ public class EmpresaService {
     @Transactional
     public List<EmpresaResponseDTO> listar(Sessao s) {
         exigirSuperAdmin(s);
-        return empresas.findAllOrderByIdDesc().stream().map(this::responder).toList();
+        return empresas.findByGrupoIdIsNullOrderByIdDesc().stream().map(this::responder).toList();
     }
 
     @Transactional
@@ -168,13 +173,93 @@ public class EmpresaService {
         return usuarioService.responder(salvo);
     }
 
+    // ---------- empresas do grupo (do próprio cliente) ----------
+
+    private static final String RECURSO_GRUPO = "empresas";
+
+    /** A principal (o próprio cliente) seguida das secundárias dele. */
+    @Transactional
+    public List<EmpresaResponseDTO> listarGrupo(Sessao s) {
+        s.exigir(RECURSO_GRUPO, Acao.VER);
+        return emitentes(s);
+    }
+
+    /** Opções de empresa emitente nas telas de proposta, frota, medição e relatórios: qualquer usuário do cliente. */
+    @Transactional
+    public List<EmpresaResponseDTO> emitentes(Sessao s) {
+        Long tenant = s.tenant();
+        List<EmpresaResponseDTO> grupo = new ArrayList<>();
+        grupo.add(responder(carregar(tenant)));
+        empresas.findByGrupoIdOrderById(tenant).forEach(e -> grupo.add(responder(e)));
+        return grupo;
+    }
+
+    @Transactional
+    public EmpresaResponseDTO criarDoGrupo(Sessao s, EmpresaRequestDTO r) {
+        Long tenant = s.exigir(RECURSO_GRUPO, Acao.EDITAR);
+        if (r.nome() == null || r.nome().isBlank()) throw ApiException.invalido("Informe o nome da empresa.");
+        Empresa e = new Empresa();
+        e.setGrupoId(tenant);
+        aplicarCadastro(e, r);
+        if (r.ativo() != null) e.setAtivo(r.ativo());
+        validarCnpjNoGrupo(tenant, e.getCnpj(), null);
+        Empresa salva = empresas.save(e);
+        auditor.registrar(s, "CRIAR", RECURSO_GRUPO, salva.getId(), salva.getNome());
+        return responder(salva);
+    }
+
+    /** Na principal só os dados cadastrais mudam: situação, limite de usuários e vencimento são do SUPER_ADMIN. */
+    @Transactional
+    public EmpresaResponseDTO atualizarDoGrupo(Sessao s, Long id, EmpresaRequestDTO r) {
+        Long tenant = s.exigir(RECURSO_GRUPO, Acao.EDITAR);
+        Empresa e = carregarDoGrupo(tenant, id);
+        if (r.nome() != null && r.nome().isBlank()) throw ApiException.invalido("Informe o nome da empresa.");
+        boolean principal = e.getGrupoId() == null;
+        aplicarCadastro(e, r);
+        if (!principal && r.ativo() != null) e.setAtivo(r.ativo());
+        if (principal) validarCnpj(e.getCnpj(), tenant);
+        else validarCnpjNoGrupo(tenant, e.getCnpj(), id);
+        Empresa salva = empresas.update(e);
+        if (principal) publicar("EMPRESA_ATUALIZADA", salva);
+        auditor.registrar(s, "EDITAR", RECURSO_GRUPO, id, salva.getNome());
+        return responder(salva);
+    }
+
+    @Transactional
+    public void excluirDoGrupo(Sessao s, Long id) {
+        Long tenant = s.exigir(RECURSO_GRUPO, Acao.EXCLUIR);
+        Empresa e = carregarDoGrupo(tenant, id);
+        if (e.getGrupoId() == null) throw ApiException.conflito("A empresa principal não pode ser excluída.");
+        empresas.deleteById(id);
+        auditor.registrar(s, "EXCLUIR", RECURSO_GRUPO, id, e.getNome());
+    }
+
+    private Empresa carregarDoGrupo(Long tenant, Long id) {
+        return empresas.findById(id)
+                .filter(e -> tenant.equals(e.getId()) || tenant.equals(e.getGrupoId()))
+                .orElseThrow(() -> ApiException.naoEncontrado("Empresa não encontrada."));
+    }
+
+    private void validarCnpjNoGrupo(Long tenant, String cnpj, Long id) {
+        if (cnpj == null || cnpj.isBlank()) return;
+        boolean duplicado = emUso(carregar(tenant), cnpj, id)
+                || empresas.findByGrupoIdOrderById(tenant).stream().anyMatch(e -> emUso(e, cnpj, id));
+        if (duplicado) throw ApiException.conflito("Já existe uma empresa do grupo com este CNPJ.");
+    }
+
+    private static boolean emUso(Empresa e, String cnpj, Long ignorar) {
+        return cnpj.equals(e.getCnpj()) && !e.getId().equals(ignorar);
+    }
+
+    /** Cliente do sistema (nunca uma empresa secundária). */
     private Empresa carregar(Long id) {
-        return empresas.findById(id).orElseThrow(() -> ApiException.naoEncontrado("Empresa não encontrada."));
+        return empresas.findById(id).filter(e -> e.getGrupoId() == null)
+                .orElseThrow(() -> ApiException.naoEncontrado("Empresa não encontrada."));
     }
 
     private void validarCnpj(String cnpj, Long id) {
         if (cnpj == null || cnpj.isBlank()) return;
-        boolean duplicado = id == null ? empresas.existsByCnpj(cnpj) : empresas.existsByCnpjAndIdNotEqual(cnpj, id);
+        boolean duplicado = id == null ? empresas.existsByCnpjAndGrupoIdIsNull(cnpj) : empresas.existsByCnpjAndGrupoIdIsNullAndIdNotEqual(cnpj, id);
         if (duplicado) throw ApiException.conflito("Já existe uma empresa com este CNPJ.");
     }
 
@@ -188,7 +273,8 @@ public class EmpresaService {
 
     private static final java.util.Set<String> TIPOS_VENCIMENTO = java.util.Set.of("pagamento", "teste_gratis");
 
-    private static void aplicar(Empresa e, EmpresaRequestDTO r) {
+    /** Dados cadastrais e identidade visual (o que aparece nos documentos). */
+    private static void aplicarCadastro(Empresa e, EmpresaRequestDTO r) {
         if (r.nome() != null) e.setNome(r.nome().trim());
         if (r.razaoSocial() != null) e.setRazaoSocial(r.razaoSocial());
         if (r.cpf() != null) e.setCpf(Mascaras.cpf(r.cpf()));
@@ -200,10 +286,15 @@ public class EmpresaService {
         if (r.cidade() != null) e.setCidade(r.cidade());
         if (r.estado() != null) e.setEstado(r.estado());
         if (r.cep() != null) e.setCep(r.cep());
-        if (r.ativo() != null) e.setAtivo(r.ativo());
         if (r.logo() != null) e.setLogo(r.logo());
         if (r.corPrimaria() != null) e.setCorPrimaria(r.corPrimaria());
         if (r.corSecundaria() != null) e.setCorSecundaria(r.corSecundaria());
+    }
+
+    /** Tudo que o SUPER_ADMIN pode alterar em um cliente. */
+    private static void aplicar(Empresa e, EmpresaRequestDTO r) {
+        aplicarCadastro(e, r);
+        if (r.ativo() != null) e.setAtivo(r.ativo());
         if (r.maxUsuarios() != null) e.setMaxUsuarios(r.maxUsuarios());
         // texto vazio limpa o vencimento; ausente (null) mantém o que está gravado
         if (r.dataVencimento() != null) {
@@ -224,6 +315,6 @@ public class EmpresaService {
                 e.getInscricaoEstadual(), e.getTelefone(), e.getEmail(), e.getEndereco(), e.getCidade(), e.getEstado(),
                 e.getCep(), e.getAtivo(), e.getLogo(), e.getCorPrimaria(), e.getCorSecundaria(), e.getCriadoEm(), e.getAtualizadoEm(),
                 e.getMaxUsuarios(), usuarios.countByEmpresaId(e.getId()),
-                e.getDataVencimento(), e.getTipoVencimento());
+                e.getDataVencimento(), e.getTipoVencimento(), e.getGrupoId() == null ? "principal" : "secundaria");
     }
 }

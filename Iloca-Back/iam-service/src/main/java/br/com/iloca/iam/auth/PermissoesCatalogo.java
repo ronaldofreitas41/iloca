@@ -18,7 +18,7 @@ public final class PermissoesCatalogo {
 
     public static final List<String> MODULOS = List.of(
             "acomp_revisao", "ajuda", "ajudas_motoristas", "checklist", "clientes", "configuracoes",
-            "contas_pagar", "contas_receber", "contas_vencidas", "contratos", "dashboard", "estoque",
+            "contas_pagar", "contas_receber", "contas_vencidas", "contratos", "dashboard", "empresas", "estoque",
             "fluxo", "frota", "funcionarios", "lista_compras", "manutencao", "medicoes", "mobilizacao", "nf_e", "parceiros",
             "pendencias", "pneus", "prejuizos", "propostas", "relatorios", "seguro", "tratativas", "venda_avaria");
 
@@ -34,9 +34,11 @@ public final class PermissoesCatalogo {
         return todas;
     }
 
-    /** Padrão de um usuário novo sem permissões explícitas: só visualizar os módulos. */
+    /** Padrão de um usuário novo sem permissões explícitas: só visualizar os módulos (menos o cadastro de empresas). */
     public static List<String> padrao() {
-        return new ArrayList<>(MODULOS);
+        List<String> padrao = new ArrayList<>(MODULOS);
+        padrao.remove("empresas");
+        return padrao;
     }
 
     /** Rejeita chaves fora do catálogo (impede inventar permissões) e remove duplicadas. */

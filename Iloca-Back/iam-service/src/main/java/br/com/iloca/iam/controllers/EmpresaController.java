@@ -34,13 +34,32 @@ public class EmpresaController {
         return service.atual(Sessao.de(auth));
     }
 
-    /**
-     * Empresas "do grupo" para escolher como emitente em frota, medições e propostas:
-     * cada empresa enxerga somente a si mesma (em lista, no formato que as telas já consomem).
-     */
+    /** Empresas do grupo do usuário (principal e secundárias) para escolher como emitente. */
     @Get("/emitentes")
     public Pagina<EmpresaResponseDTO> emitentes(Authentication auth) {
-        return new Pagina<>(java.util.List.of(service.atual(Sessao.de(auth))), 1);
+        return new Pagina<>(service.emitentes(Sessao.de(auth)), 1);
+    }
+
+    @Get("/grupo")
+    public Pagina<EmpresaResponseDTO> grupo(Authentication auth) {
+        return new Pagina<>(service.listarGrupo(Sessao.de(auth)), 1);
+    }
+
+    @Post("/grupo")
+    @Status(HttpStatus.CREATED)
+    public EmpresaResponseDTO criarDoGrupo(Authentication auth, @Body EmpresaRequestDTO body) {
+        return service.criarDoGrupo(Sessao.de(auth), body);
+    }
+
+    @Put("/grupo/{id}")
+    public EmpresaResponseDTO atualizarDoGrupo(Authentication auth, @PathVariable Long id, @Body EmpresaRequestDTO body) {
+        return service.atualizarDoGrupo(Sessao.de(auth), id, body);
+    }
+
+    @Delete("/grupo/{id}")
+    public Mensagem excluirDoGrupo(Authentication auth, @PathVariable Long id) {
+        service.excluirDoGrupo(Sessao.de(auth), id);
+        return new Mensagem("Registro excluído com sucesso.");
     }
 
     @Get("/{id}")

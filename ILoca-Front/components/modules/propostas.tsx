@@ -1034,7 +1034,7 @@ export function Propostas() {
                     <SelectValue placeholder="Selecione a empresa cadastrada" />
                   </SelectTrigger>
                   <SelectContent>
-                    {empresas.map((empresa) => (
+                    {empresas.filter((empresa) => empresa.ativo !== false || String(empresa.id) === String(formData.empresaId)).map((empresa) => (
                       <SelectItem
                         key={String(empresa.id)}
                         value={String(empresa.id)}

@@ -1,5 +1,5 @@
-import { Empresas } from "@/components/modules/empresas";
+import { EmpresasPorPerfil } from "@/components/modules/empresas-por-perfil";
 
 export default function EmpresasPage() {
-  return <Empresas />;
+  return <EmpresasPorPerfil />;
 }
