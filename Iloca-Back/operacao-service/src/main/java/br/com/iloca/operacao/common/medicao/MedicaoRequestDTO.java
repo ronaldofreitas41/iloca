@@ -39,4 +39,6 @@ public record MedicaoRequestDTO(
         @JsonProperty("empresa_emitente_id") Object empresaEmitenteId,
         @JsonProperty("vendas") Object vendas,
         @JsonProperty("obra") String obra,
-        @JsonProperty("cliente_nome") String clienteNome) {}
+        @JsonProperty("cliente_nome") String clienteNome,
+        /** Medição com parceria lançada pela tela: um item por parceiro, cada um vira uma medição própria. */
+        @JsonProperty("parceiros_medicao") Object parceirosMedicao) {}
