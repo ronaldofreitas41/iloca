@@ -8,16 +8,19 @@ import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.sequence.SequenciaService;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
 
 @Singleton
 public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueItemRequestDTO, EstoqueItemResponseDTO> {
+    private final EstoqueItemRepository repository;
+    private final SequenciaService sequencias;
 
-
-    public EstoqueItemService(EstoqueItemRepository repository, Auditor auditor) {
+    public EstoqueItemService(EstoqueItemRepository repository, Auditor auditor, SequenciaService sequencias) {
         super(repository, auditor, "estoque");
-
+        this.repository = repository;
+        this.sequencias = sequencias;
     }
 
     @Override
@@ -27,7 +30,8 @@ public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueIt
 
     @Override
     protected void aplicar(EstoqueItem entidade, EstoqueItemRequestDTO r) {
-        if (r.codigo() != null) entidade.setCodigo(r.codigo());
+        // código em branco não apaga o que o item já tem
+        if (r.codigo() != null && !r.codigo().isBlank()) entidade.setCodigo(r.codigo().trim());
         if (r.descricao() != null) entidade.setDescricao(r.descricao());
         if (r.categoria() != null) entidade.setCategoria(r.categoria());
         if (r.unidade() != null) entidade.setUnidade(r.unidade());
@@ -76,7 +80,21 @@ public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueIt
 
     @Override
     protected void antesDeCriar(EstoqueItem entidade, EstoqueItemRequestDTO r, Sessao sessao) {
+        garantirCodigo(entidade);
+    }
 
+    @Override
+    protected void antesDeAtualizar(EstoqueItem entidade, EstoqueItemRequestDTO r, Sessao sessao) {
+        garantirCodigo(entidade);
+    }
 
+    /** A movimentação identifica o item pelo código: sem um informado, o sistema gera (sem repetir os já usados). */
+    private void garantirCodigo(EstoqueItem entidade) {
+        if (entidade.getCodigo() != null && !entidade.getCodigo().isBlank()) return;
+        String codigo;
+        do {
+            codigo = sequencias.proximo(entidade.getEmpresaId(), "EST");
+        } while (repository.findByEmpresaIdAndCodigo(entidade.getEmpresaId(), codigo).isPresent());
+        entidade.setCodigo(codigo);
     }
 }

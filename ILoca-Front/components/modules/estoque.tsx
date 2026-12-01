@@ -787,7 +787,8 @@ export function ComponenteEstoque() {
                   <SelectValue placeholder="Selecione o item" />
                 </SelectTrigger>
                 <SelectContent>
-                  {itens.map((i) => (
+                  {/* a lista não aceita opção sem valor: item antigo sem código aparece depois de receber um */}
+                  {itens.filter((i) => i.codigo).map((i) => (
                     <SelectItem key={i.codigo} value={i.codigo}>
                       {i.codigo} — {i.descricao} (saldo {Number(i.quantidade ?? 0)} {i.unidade})
                     </SelectItem>
