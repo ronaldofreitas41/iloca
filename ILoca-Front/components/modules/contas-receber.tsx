@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Menu,
+  Plus,
   Receipt,
   RotateCcw,
   Search,
@@ -17,6 +18,8 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
+import { InputMoeda } from "@/components/ui/input-moeda";
+import { NomeCadastroInput } from "@/components/ui/nome-cadastro-input";
 import {
   Dialog,
   DialogContent,
@@ -41,7 +44,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ContaReceber, AcaoContaReceber } from "@/lib/types";
+import { ContaReceber, AcaoContaReceber, LancamentoManualForm } from "@/lib/types";
 import {
   deleteRegistro,
   formatCurrency,
@@ -52,6 +55,7 @@ import {
   paginate,
   avisoAtencao,
   avisoErro,
+  avisoSucesso,
 } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { useAutoria } from "@/lib/use-autoria";
@@ -104,6 +108,18 @@ const COR_STATUS: Record<string, string> = {
   cancelado: "bg-slate-200 text-slate-700",
 };
 
+/** Receitas que não nascem de medição nem de venda do sistema. */
+const TIPOS_MANUAIS = ["Negociação", "Venda de ativo", "Outros"];
+
+const manualInicial = (): LancamentoManualForm => ({
+  tipo: "",
+  cliente: "",
+  descricao: "",
+  valor: "",
+  vencimento: "",
+  competencia: hojeISO().slice(0, 7),
+});
+
 export function ContasReceber() {
   const [contas, setContas] = useState<ContaReceber[]>([]);
   const { autoria } = useAutoria("contas_receber", contas);
@@ -123,6 +139,11 @@ export function ContasReceber() {
   const [motivo, setMotivo] = useState("");
   const [processando, setProcessando] = useState(false);
 
+  const [manual, setManual] = useState<LancamentoManualForm | null>(null);
+  const [salvandoManual, setSalvandoManual] = useState(false);
+  const alterarManual = (campo: keyof LancamentoManualForm, valor: string) =>
+    setManual((atual) => (atual ? { ...atual, [campo]: valor } : atual));
+
   async function carregar() {
     const response = await fetch("/api/contas-receber", { credentials: "include" });
     const payload = await response.json();
@@ -131,6 +152,35 @@ export function ContasReceber() {
   useEffect(() => {
     carregar();
   }, []);
+
+  async function salvarManual() {
+    if (!manual || salvandoManual) return;
+    if (!manual.tipo) return avisoAtencao("Selecione o tipo do lançamento.");
+    if (!manual.cliente.trim()) return avisoAtencao("Informe de quem é o recebimento.");
+    if (!manual.descricao.trim()) return avisoAtencao("Descreva o lançamento.");
+    if (!(Number(manual.valor) > 0)) return avisoAtencao("Informe o valor.");
+    if (!manual.vencimento) return avisoAtencao("Informe o vencimento.");
+    if (!manual.competencia) return avisoAtencao("Informe a competência.");
+    setSalvandoManual(true);
+    try {
+      await chamarApi("/api/contas-receber", "POST", {
+        cliente: manual.cliente.trim(),
+        // o tipo abre a descrição: aparece na lista e é encontrado pela busca
+        observacoes: `${manual.tipo}: ${manual.descricao.trim()}`,
+        valor_total: Number(manual.valor),
+        data_vencimento: manual.vencimento,
+        competencia: manual.competencia,
+        data_emissao: hojeISO(),
+      });
+      setManual(null);
+      await carregar();
+      avisoSucesso("Lançamento incluído em Contas a Receber.");
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o lançamento."));
+    } finally {
+      setSalvandoManual(false);
+    }
+  }
 
   async function excluir(id: string) {
     setDeletingId(id);
@@ -241,9 +291,15 @@ export function ContasReceber() {
             </button>
             <h1 className="text-lg font-bold sm:text-2xl">Contas a receber</h1>
           </div>
-          <p className="hidden max-w-sm text-right text-xs text-muted-foreground md:block">
-            As contas são geradas automaticamente ao aprovar uma medição ou faturar uma venda.
-          </p>
+          <div className="flex items-center gap-4">
+            <p className="hidden max-w-sm text-right text-xs text-muted-foreground lg:block">
+              Medições aprovadas e vendas faturadas geram contas automaticamente. Use o lançamento manual para o restante.
+            </p>
+            <Button onClick={() => setManual(manualInicial())}>
+              <Plus className="mr-2 h-4 w-4" />
+              Lançamento manual
+            </Button>
+          </div>
         </header>
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
       {/* Filters */}
@@ -327,7 +383,7 @@ export function ContasReceber() {
                           <TableCell className="font-mono text-xs">
                             {conta.numero || "-"}
                             <span className="block font-sans text-[11px] text-muted-foreground">
-                              {conta.medicao_id ? "Origem: medição" : conta.venda_id ? "Origem: venda" : conta.prejuizo_id ? "Origem: renegociação" : "Lançamento antigo"}
+                              {conta.medicao_id ? "Origem: medição" : conta.venda_id ? "Origem: venda" : conta.prejuizo_id ? "Origem: renegociação" : "Lançamento manual"}
                             </span>
                           </TableCell>
                           <TableCell className="w-64 min-w-48 max-w-64 whitespace-normal break-words text-xs" title={conta.observacoes || undefined}>
@@ -383,7 +439,7 @@ export function ContasReceber() {
                                 </Button>
                               )}
                               {status === "pendente" && !conta.medicao_id && !conta.venda_id && !conta.prejuizo_id && (
-                                <Button variant="ghost" size="icon" title="Excluir lançamento antigo" disabled={deletingId === conta.id} onClick={() => excluir(conta.id)}>
+                                <Button variant="ghost" size="icon" title="Excluir lançamento manual" disabled={deletingId === conta.id} onClick={() => excluir(conta.id)}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
                               )}
@@ -405,6 +461,58 @@ export function ContasReceber() {
           </Card>
         </main>
       </div>
+
+      <Dialog open={!!manual} onOpenChange={(aberto) => !aberto && setManual(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto bg-card sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Lançamento manual</DialogTitle>
+            <DialogDescription>
+              Para negociações, venda de ativos e outras receitas que o sistema não gera. A conta entra como pendente.
+            </DialogDescription>
+          </DialogHeader>
+          {manual && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Tipo *</Label>
+                <Select value={manual.tipo} onValueChange={(v) => alterarManual("tipo", v ?? "")}>
+                  <SelectTrigger className="bg-input border-border">
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TIPOS_MANUAIS.map((tipo) => (
+                      <SelectItem key={tipo} value={tipo}>{tipo}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="manual-cliente">Cliente / pagador *</Label>
+                <NomeCadastroInput id="manual-cliente" fontes={["clientes", "parceiros"]} value={manual.cliente} onChange={(v) => alterarManual("cliente", v)} className="bg-input border-border" aviso="Nome fora do cadastro: será lançado como digitado." />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="manual-descricao">Descrição *</Label>
+                <Input id="manual-descricao" value={manual.descricao} onChange={(e) => alterarManual("descricao", e.target.value)} placeholder="Ex.: venda do caminhão ABC1D23" className="bg-input border-border" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="manual-valor">Valor (R$) *</Label>
+                <InputMoeda id="manual-valor" value={manual.valor} onValueChange={(v) => alterarManual("valor", String(v))} className="bg-input border-border" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="manual-vencimento">Vencimento *</Label>
+                <Input id="manual-vencimento" type="date" value={manual.vencimento} onChange={(e) => alterarManual("vencimento", e.target.value)} className="bg-input border-border" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="manual-competencia">Competência *</Label>
+                <Input id="manual-competencia" type="month" value={manual.competencia} onChange={(e) => alterarManual("competencia", e.target.value)} className="bg-input border-border" />
+              </div>
+              <div className="flex justify-end gap-2 sm:col-span-2">
+                <Button variant="outline" onClick={() => setManual(null)}>Cancelar</Button>
+                <Button onClick={salvarManual} disabled={salvandoManual}>{salvandoManual ? "Salvando..." : "Lançar"}</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!acao} onOpenChange={(aberto) => !aberto && setAcao(null)}>
         <DialogContent>

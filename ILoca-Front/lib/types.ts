@@ -1768,3 +1768,13 @@ export type EmpresaGrupo = { id: string | number; tipo: "principal" | "secundari
   [Campo in keyof EmpresaGrupoForm]?: EmpresaGrupoForm[Campo] | null;
 } & { nome: string };
 
+// ---------- components/modules/contas-receber.tsx ----------
+
+export type LancamentoManualForm = {
+  tipo: string;
+  cliente: string;
+  descricao: string;
+  valor: string;
+  vencimento: string;
+  competencia: string;
+};
