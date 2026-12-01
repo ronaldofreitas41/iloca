@@ -1,8 +1,6 @@
 import type jsPDF from "jspdf";
 import { aplicarMarcaPdf } from "@/lib/pdf/marca";
-
-/** "baixar" salva o arquivo na pasta Downloads; "arquivo" devolve o PDF para ser compartilhado (WhatsApp). */
-export type EntregaPdf = "baixar" | "arquivo";
+import type { EntregaPdf } from "@/lib/types";
 
 export function entregarPdf(doc: jsPDF, nome: string, modo: EntregaPdf = "baixar"): File | undefined {
   // Todo PDF sai com a marca d'água e a assinatura "Powered by iloca".

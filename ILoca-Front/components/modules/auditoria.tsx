@@ -9,36 +9,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usuarioLogado } from "@/lib/permissoes-client";
-
-type Registro = {
-  id: string;
-  usuario_nome?: string | null;
-  acao?: string | null;
-  modulo?: string | null;
-  registro_id?: string | number | null;
-  descricao?: string | null;
-  ip?: string | null;
-  criado_em: string;
-};
-type Resposta = {
-  data: Registro[];
-  total: number;
-  pagina: number;
-  limite: number;
-  filtros: { usuarios: string[]; modulos: string[]; acoes: string[] };
-};
+import { formatarDataHora, avisoErro } from "@/lib/utils";
+import type { RegistroAuditoria, RespostaAuditoria } from "@/lib/types";
 
 const LIMITE = 50;
 const selectClasse = "flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
-const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR");
-
 /** Uma linha de texto por operação, no formato gravado/exportado. */
-const linhaTexto = (r: Registro) =>
-  `[${dataHora(r.criado_em)}] ${r.usuario_nome || "Sistema"} | ${r.acao || "-"} | ${r.modulo || "-"}${r.registro_id ? ` #${r.registro_id}` : ""} | ${(r.descricao || "").replace(/\s+/g, " ").trim()}${r.ip ? ` | IP ${r.ip}` : ""}`;
+const linhaTexto = (r: RegistroAuditoria) =>
+  `[${formatarDataHora(r.criado_em)}] ${r.usuario_nome || "Sistema"} | ${r.acao || "-"} | ${r.modulo || "-"}${r.registro_id ? ` #${r.registro_id}` : ""} | ${(r.descricao || "").replace(/\s+/g, " ").trim()}${r.ip ? ` | IP ${r.ip}` : ""}`;
 
 export function Auditoria() {
   const [admin, setAdmin] = useState<boolean | null>(null);
-  const [resposta, setResposta] = useState<Resposta | null>(null);
+  const [resposta, setResposta] = useState<RespostaAuditoria | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [pagina, setPagina] = useState(1);
   const [filtro, setFiltro] = useState({ usuario: "", modulo: "", acao: "", inicio: "", fim: "", busca: "" });
@@ -63,7 +45,7 @@ export function Auditoria() {
     setCarregando(true);
     try {
       const res = await fetch(`/api/auditoria?${consulta({ pagina: String(pagina), limite: String(LIMITE) })}`, { credentials: "include" });
-      setResposta(res.ok ? ((await res.json()) as Resposta) : null);
+      setResposta(res.ok ? ((await res.json()) as RespostaAuditoria) : null);
     } catch {
       setResposta(null);
     } finally {
@@ -85,7 +67,7 @@ export function Auditoria() {
     try {
       const res = await fetch(`/api/auditoria?${consulta({ pagina: "1", limite: "5000" })}`, { credentials: "include" });
       if (!res.ok) throw new Error("Não foi possível exportar a auditoria.");
-      const dados = (await res.json()) as Resposta;
+      const dados = (await res.json()) as RespostaAuditoria;
       const texto = [...dados.data].reverse().map(linhaTexto).join("\n");
       const blob = new Blob([`﻿${texto}\n`], { type: "text/plain;charset=utf-8" });
       const link = document.createElement("a");
@@ -94,7 +76,7 @@ export function Auditoria() {
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (erro) {
-      alert(erro instanceof Error ? erro.message : "Não foi possível exportar a auditoria.");
+      avisoErro(erro instanceof Error ? erro.message : "Não foi possível exportar a auditoria.");
     } finally {
       setExportando(false);
     }
@@ -212,7 +194,7 @@ export function Auditoria() {
                       <TableBody>
                         {resposta?.data.map((r) => (
                           <TableRow key={r.id}>
-                            <TableCell className="whitespace-nowrap text-xs">{dataHora(r.criado_em)}</TableCell>
+                            <TableCell className="whitespace-nowrap text-xs">{formatarDataHora(r.criado_em)}</TableCell>
                             <TableCell className="text-xs font-medium">{r.usuario_nome || "Sistema"}</TableCell>
                             <TableCell>
                               <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold">{r.acao || "-"}</span>

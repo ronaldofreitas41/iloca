@@ -11,14 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-export type SortDirection = "asc" | "desc";
-export type SortValueGetter<T> = (item: T) => unknown;
-export type SortOption<T> = {
-  label: string;
-  key: string;
-  getValue: SortValueGetter<T>;
-};
+import type { SortDirection, SortValueGetter, SortOption } from "@/lib/types";
 
 function parseDate(value: string): number | null {
   const brazilianDate = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);

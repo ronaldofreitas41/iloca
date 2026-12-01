@@ -8,37 +8,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  formatarDataHora,
+  brParaIso,
+  formatarData,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import type { DadosPendencias, PendenciaManual, AjudaPendente } from "@/lib/types";
 
-type Ajuda = { ajudaId: string; mes: string; vencimento: string; diasParaVencer: number; motorista?: string | null; empresa?: string | null; placa?: string | null; valor: number };
-type Documento = { equipamentoId: string; placa?: string | null; documento: string; vencimento: string; diasParaVencer: number };
-type Seguro = { id: string; seguradora?: string | null; numero_apolice?: string | null; data_fim?: string | null; diasParaVencer: number | null; placas?: string[] | null };
-type PendenciaPneu = { id: string; os_num?: string | null; placa?: string | null };
-type Romaneio = { id: string; numero?: string | null; reformadora?: string | null; previsao_retorno?: string | null };
-
-type RevisaoVencida = { id: string; placa?: string | null; equipamento?: string | null; tipo?: string | null; faltaKm: number | null; faltaHr: number | null };
-
-type ContratoAVencer = { id: string; numero?: string | null; contratante?: string | null; obra?: string | null; data_fim?: string | null; diasParaVencer: number | null };
-
-type MedicaoAGerar = { id: string; numero?: string | null; contratante?: string | null; obra?: string | null; ciclo?: string | null; cicloInicio: string; cicloFim: string; diasAtraso: number };
-
-type Manual = { remarcacoes?: number; remarcada_em?: string | null; id: string; titulo: string; descricao?: string | null; vencimento?: string | null; responsavel?: string | null; criado_por?: string | null; criado_em?: string | null; diasParaVencer: number | null; podeExcluir: boolean };
-
-type Dados = {
-  manuais: Manual[];
-  medicoesAGerar: MedicaoAGerar[];
-  contratos: ContratoAVencer[];
-  revisoes: RevisaoVencida[];
-  ajudas: Ajuda[];
-  documentos: Documento[];
-  seguros: Seguro[];
-  pneus: PendenciaPneu[];
-  romaneios: Romaneio[];
-  acesso: Record<string, boolean>;
-};
-
-const vazio: Dados = { manuais: [], medicoesAGerar: [], contratos: [], revisoes: [], ajudas: [], documentos: [], seguros: [], pneus: [], romaneios: [], acesso: {} };
+const vazio: DadosPendencias = { manuais: [], medicoesAGerar: [], contratos: [], revisoes: [], ajudas: [], documentos: [], seguros: [], pneus: [], romaneios: [], acesso: {} };
 
 function prazo(dias: number | null) {
   if (dias === null) return "";
@@ -57,30 +40,6 @@ const passou = (data?: string | null) => {
   const iso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`;
   return data.slice(0, 10) < iso;
 };
-
-/** Máscara DD/MM/AAAA enquanto digita. */
-function mascaraData(valor: string) {
-  const n = valor.replace(/\D/g, "").slice(0, 8);
-  if (n.length <= 2) return n;
-  if (n.length <= 4) return `${n.slice(0, 2)}/${n.slice(2)}`;
-  return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
-}
-
-/** DD/MM/AAAA -> AAAA-MM-DD (formato do banco); null se a data não existir. */
-function dataBrParaIso(texto: string) {
-  const m = texto.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!m) return null;
-  const [, d, mes, a] = m;
-  const dt = new Date(Number(a), Number(mes) - 1, Number(d));
-  if (dt.getFullYear() !== Number(a) || dt.getMonth() !== Number(mes) - 1 || dt.getDate() !== Number(d)) return null;
-  return `${a}-${mes}-${d}`;
-}
-
-function dataHora(iso?: string | null) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-}
 
 /** Progresso do prazo: da abertura até o fim do dia do prazo. Verde até 50%, amarelo até 75%, depois vermelho. */
 function BarraPrazo({ criadoEm, vencimento }: { criadoEm?: string | null; vencimento: string }) {
@@ -117,7 +76,7 @@ function Bloco({ titulo, descricao, quantidade, children, destaque = false }: { 
 }
 
 export function Pendencias() {
-  const [dados, setDados] = useState<Dados>(vazio);
+  const [dados, setDados] = useState<DadosPendencias>(vazio);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [confirmando, setConfirmando] = useState<string | null>(null);
@@ -127,7 +86,7 @@ export function Pendencias() {
   const [novaAberta, setNovaAberta] = useState(false);
   const [nova, setNova] = useState({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
   const [salvandoNova, setSalvandoNova] = useState(false);
-  const [remarcando, setRemarcando] = useState<Manual | null>(null);
+  const [remarcando, setRemarcando] = useState<PendenciaManual | null>(null);
   const [novoPrazo, setNovoPrazo] = useState("");
   const [editandoId, setEditandoId] = useState<string | null>(null);
 
@@ -137,7 +96,7 @@ export function Pendencias() {
     setNovaAberta(true);
   }
 
-  function abrirEdicao(m: Manual) {
+  function abrirEdicao(m: PendenciaManual) {
     setEditandoId(m.id);
     setNova({ titulo: m.titulo, descricao: m.descricao ?? "", vencimento: m.vencimento?.slice(0, 10) ?? "", responsavel: m.responsavel ?? "" });
     setNovaAberta(true);
@@ -145,63 +104,64 @@ export function Pendencias() {
 
   async function remarcarManual() {
     if (!remarcando) return;
-    const iso = dataBrParaIso(novoPrazo);
-    if (!iso) return alert("Informe o novo prazo no formato DD/MM/AAAA.");
+    const iso = brParaIso(novoPrazo);
+    if (!iso) return avisoAtencao("Informe o novo prazo no formato DD/MM/AAAA.");
     try {
-      await chamarApi("/api/pendencias", "POST", { acao: "remarcar_manual", id: remarcando.id, vencimento: iso });
+      await chamarApi("/api/pendencias", "POST", { acao: "remarcar_manual", id: remarcando.id, vencimento: iso }, { semBarra: true });
       setRemarcando(null);
       setNovoPrazo("");
-      await carregar();
+      await carregar(true);
     } catch (e) {
-      alert(mensagemErro(e));
+      avisoErro(mensagemErro(e));
     }
   }
 
-  async function recusarAjuda(ajuda: Ajuda) {
+  async function recusarAjuda(ajuda: AjudaPendente) {
     if (!confirm(`Recusar a ajuda de ${ajuda.motorista ?? "motorista"} de ${ajuda.mes}? Nenhuma conta a pagar será gerada.`)) return;
     const chave = `${ajuda.ajudaId}-${ajuda.mes}`;
     setConfirmando(chave);
     try {
-      await chamarApi("/api/pendencias", "POST", { acao: "recusar_ajuda", ajudaId: ajuda.ajudaId, mes: ajuda.mes });
-      await carregar();
+      await chamarApi("/api/pendencias", "POST", { acao: "recusar_ajuda", ajudaId: ajuda.ajudaId, mes: ajuda.mes }, { semBarra: true });
+      await carregar(true);
     } catch (e) {
-      alert(mensagemErro(e));
+      avisoErro(mensagemErro(e));
     } finally {
       setConfirmando(null);
     }
   }
 
   async function criarManual() {
-    if (!nova.titulo.trim()) return alert("Informe o título da pendência.");
+    if (!nova.titulo.trim()) return avisoAtencao("Informe o título da pendência.");
     setSalvandoNova(true);
     try {
-      await chamarApi("/api/pendencias", "POST", editandoId ? { acao: "editar_manual", id: editandoId, ...nova } : { acao: "criar_manual", ...nova });
+      await chamarApi("/api/pendencias", "POST", editandoId ? { acao: "editar_manual", id: editandoId, ...nova } : { acao: "criar_manual", ...nova }, { semBarra: true });
       setNovaAberta(false);
       setEditandoId(null);
       setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
-      await carregar();
+      await carregar(true);
     } catch (e) {
-      alert(mensagemErro(e));
+      avisoErro(mensagemErro(e));
     } finally {
       setSalvandoNova(false);
     }
   }
 
-  async function acaoManual(acao: "concluir_manual" | "excluir_manual", m: Manual) {
+  async function acaoManual(acao: "concluir_manual" | "excluir_manual", m: PendenciaManual) {
     if (acao === "excluir_manual" && !confirm(`Excluir a pendência "${m.titulo}"?`)) return;
     try {
-      await chamarApi("/api/pendencias", "POST", { acao, id: m.id });
-      await carregar();
+      await chamarApi("/api/pendencias", "POST", { acao, id: m.id }, { semBarra: true });
+      await carregar(true);
     } catch (e) {
-      alert(mensagemErro(e));
+      avisoErro(mensagemErro(e));
     }
   }
 
-  async function carregar() {
-    setCarregando(true);
+  /** `emSegundoPlano`: atualização depois de uma ação, sem barra de progresso nem recarregar a tela. */
+  async function carregar(emSegundoPlano = false) {
+    if (!emSegundoPlano) setCarregando(true);
     setErro("");
     try {
-      const response = await fetch("/api/pendencias", { credentials: "include" });
+      const response = await fetch("/api/pendencias", { credentials: "include", semBarra: emSegundoPlano });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error);
       setDados({ ...vazio, ...payload });
@@ -216,14 +176,14 @@ export function Pendencias() {
     carregar();
   }, []);
 
-  async function confirmarAjuda(ajuda: Ajuda) {
+  async function confirmarAjuda(ajuda: AjudaPendente) {
     const chave = `${ajuda.ajudaId}-${ajuda.mes}`;
     setConfirmando(chave);
     try {
-      await chamarApi("/api/pendencias", "POST", { acao: "confirmar_ajuda", ajudaId: ajuda.ajudaId, mes: ajuda.mes });
-      await carregar();
+      await chamarApi("/api/pendencias", "POST", { acao: "confirmar_ajuda", ajudaId: ajuda.ajudaId, mes: ajuda.mes }, { semBarra: true });
+      await carregar(true);
     } catch (e) {
-      alert(mensagemErro(e));
+      avisoErro(mensagemErro(e));
     } finally {
       setConfirmando(null);
     }
@@ -296,7 +256,7 @@ export function Pendencias() {
                       m.vencimento ? `prazo ${formatDate(m.vencimento)} (${prazo(m.diasParaVencer)})` : "sem prazo",
                       m.responsavel ? `responsável: ${m.responsavel}` : "",
                       m.criado_por ? `criada por ${m.criado_por}` : "criada por usuário não identificado",
-                      m.criado_em ? `aberta em ${dataHora(m.criado_em)}` : "",
+                      m.criado_em ? `aberta em ${formatarDataHora(m.criado_em, "", { dateStyle: "short", timeStyle: "short" })}` : "",
                     ].filter(Boolean).join(" — ")}
                   </span>
                   {m.vencimento && <BarraPrazo criadoEm={m.remarcada_em ?? m.criado_em} vencimento={m.vencimento} />}
@@ -349,7 +309,7 @@ export function Pendencias() {
             ))}
           </Bloco>
 
-          <Bloco titulo="Ajudas de motorista a confirmar" descricao="Recorrentes: aparecem 7 dias antes do vencimento. Confirmar gera a conta a pagar; recusar tira da lista sem gerar conta." quantidade={dados.ajudas.length}>
+          <Bloco titulo="Motorista/Corretores a confirmar" descricao="Recorrentes: aparecem 7 dias antes do vencimento. Confirmar gera a conta a pagar; recusar tira da lista sem gerar conta." quantidade={dados.ajudas.length}>
             {dados.ajudas.map((a) => {
               const chave = `${a.ajudaId}-${a.mes}`;
               return (
@@ -448,7 +408,7 @@ export function Pendencias() {
           </DialogHeader>
           <div className="space-y-2">
             <Label>Novo prazo de solução</Label>
-            <Input inputMode="numeric" placeholder="DD/MM/AAAA" maxLength={10} value={novoPrazo} onChange={(e) => setNovoPrazo(mascaraData(e.target.value))} />
+            <Input inputMode="numeric" dataBr placeholder="DD/MM/AAAA" maxLength={10} value={novoPrazo} onChange={(e) => setNovoPrazo(formatarData(e.target.value))} />
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setRemarcando(null)}>Cancelar</Button>

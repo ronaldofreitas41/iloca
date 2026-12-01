@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { ContextoProxy } from "@/lib/types";
 
 /**
  * Ponte (BFF) entre o navegador e o gateway do back-end.
@@ -30,9 +31,7 @@ function segundosAteExpirar(token: string) {
   return 60 * 60; // limite de segurança se o exp não puder ser lido
 }
 
-type Contexto = { params: Promise<{ path: string[] }> };
-
-async function encaminhar(request: NextRequest, { params }: Contexto) {
+async function encaminhar(request: NextRequest, { params }: ContextoProxy) {
   const { path } = await params;
   const rota = path.join("/");
   const destino = `${API_URL}/api/${rota}${request.nextUrl.search}`;

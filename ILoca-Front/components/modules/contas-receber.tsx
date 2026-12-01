@@ -41,19 +41,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ContaReceber } from "@/lib/types";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import { ContaReceber, AcaoContaReceber } from "@/lib/types";
+import {
+  deleteRegistro,
+  formatCurrency,
+  formatDate,
+  hojeISO,
+  chamarApi,
+  mensagemErro,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
-const hojeISO = () => new Date().toISOString().slice(0, 10);
-
-type Acao = "receber" | "remarcar" | "atrasado" | "retornar_medicao" | "estornar";
-
-const TITULOS: Record<Acao, { titulo: string; descricao: string; botao: string }> = {
+const TITULOS: Record<AcaoContaReceber, { titulo: string; descricao: string; botao: string }> = {
   receber: {
     titulo: "Registrar recebimento",
     descricao: "Informe em qual conta o valor entrou. O saldo da conta será atualizado.",
@@ -112,7 +117,7 @@ export function ContasReceber() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const [acao, setAcao] = useState<{ tipo: Acao; conta: ContaReceber } | null>(null);
+  const [acao, setAcao] = useState<{ tipo: AcaoContaReceber; conta: ContaReceber } | null>(null);
   const [contaBanco, setContaBanco] = useState("");
   const [dataAcao, setDataAcao] = useState(hojeISO());
   const [motivo, setMotivo] = useState("");
@@ -133,13 +138,13 @@ export function ContasReceber() {
       if (!(await deleteRegistro(`/api/contas-receber/${id}`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir a conta."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a conta."));
     } finally {
       setDeletingId(null);
     }
   }
 
-  function abrirAcao(tipo: Acao, conta: ContaReceber) {
+  function abrirAcao(tipo: AcaoContaReceber, conta: ContaReceber) {
     setAcao({ tipo, conta });
     setContaBanco("");
     setMotivo("");
@@ -149,8 +154,8 @@ export function ContasReceber() {
   async function confirmarAcao() {
     if (!acao) return;
     const { tipo, conta } = acao;
-    if (tipo === "receber" && !contaBanco) return alert("Selecione a conta que recebeu.");
-    if (tipo !== "receber" && motivo.trim().length < 5) return alert("Informe o motivo (mínimo 5 caracteres).");
+    if (tipo === "receber" && !contaBanco) return avisoAtencao("Selecione a conta que recebeu.");
+    if (tipo !== "receber" && motivo.trim().length < 5) return avisoAtencao("Informe o motivo (mínimo 5 caracteres).");
     setProcessando(true);
     try {
       await chamarApi(`/api/contas-receber/${conta.id}/acao`, "POST", {
@@ -163,7 +168,7 @@ export function ContasReceber() {
       setAcao(null);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setProcessando(false);
     }

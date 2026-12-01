@@ -180,7 +180,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
         },
         {
           href: "/ajuda-motoristas",
-          label: "Ajuda Motoristas",
+          label: "Motorista/Corretores",
           resource: "ajudas_motoristas",
           icon: CircleQuestionMark,
         },
@@ -248,28 +248,6 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
       ],
     },
   ];
-
-export type MetricaCard = {
-  label: string;
-  valor: number;
-  percentual?: number;
-  tipo: "positivo" | "negativo" | "neutro";
-};
-
-export type RelatorioTab =
-  | "financeiro"
-  | "receitas"
-  | "despesas"
-  | "frota"
-  | "clientes"
-  | "estoque"
-  | "os"
-  | "contratos"
-  | "fluxo-caixa"
-  | "contas-pagar"
-  | "contas-receber"
-  | "resultado-placa"
-  | "resultado-geral";
 
 export const modulosPermissoes = navGroups.flatMap((group) =>
   group.items

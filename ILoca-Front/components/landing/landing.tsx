@@ -104,7 +104,7 @@ function Mockup() {
         </div>
         <div className="flex">
           <div className="hidden w-24 shrink-0 border-r border-border p-3 sm:block">
-            <Logo className="h-4" color="#0f1b2d" />
+            <Logo className="h-4" color="var(--foreground)" />
             <div className="mt-4 space-y-2">
               <div className="h-2 rounded bg-brand/60" />
               {[60, 80, 50, 70].map((w, i) => <div key={i} className="h-2 rounded bg-navy/10" style={{ width: `${w}%` }} />)}
@@ -168,7 +168,7 @@ export function Landing() {
       {/* NAV */}
       <header className={`fixed inset-x-0 top-0 z-50 transition-all ${rolou || menu ? "border-b border-border bg-white/85 shadow-sm backdrop-blur-lg" : "bg-transparent"}`}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <a href="#topo" aria-label="iloca"><Logo className="h-7" color="#0f1b2d" /></a>
+          <a href="#topo" aria-label="iloca"><Logo className="h-7" color="var(--foreground)" /></a>
           <nav className="hidden items-center gap-7 md:flex">
             {links.map(([t, h]) => <a key={h} href={h} className="text-sm font-medium text-muted-foreground transition hover:text-navy">{t}</a>)}
           </nav>
@@ -434,7 +434,7 @@ export function Landing() {
       <footer className="border-t border-border px-5 py-10">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 md:flex-row">
           <div>
-            <Logo className="h-6" color="#0f1b2d" />
+            <Logo className="h-6" color="var(--foreground)" />
             <p className="mt-3 max-w-xs text-sm text-muted-foreground">Gestão inteligente para locadoras: contratos, frota, cobrança e financeiro num lugar só.</p>
           </div>
           <nav className="flex flex-wrap items-start gap-x-6 gap-y-2 text-sm text-muted-foreground">

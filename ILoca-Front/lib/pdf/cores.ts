@@ -1,4 +1,4 @@
-export type Rgb = [number, number, number];
+import type { Rgb } from "@/lib/types";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 

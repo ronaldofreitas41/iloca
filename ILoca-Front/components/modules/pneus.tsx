@@ -23,10 +23,17 @@ import {
 import { Label } from "@/components/ui/label";
 import { AlertTriangle, Ban, Edit, Menu, Plus, Printer, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
+import {
+  deleteRegistro,
+  formatCurrency,
+  formatDate,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
 import { gerarPdfRomaneio } from "@/lib/pdf/pdfRomaneio";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { useSortableData } from "@/components/ui/sortable-table";
 import {
@@ -37,6 +44,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type {
+  RomaneioPneus,
+  PneuForm,
+  AbaPneus,
+  PneuCadastro,
+  PendenciaReposicao,
+  RetornoItem,
+} from "@/lib/types";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -49,66 +64,8 @@ const CONDICOES = [
   { valor: "carcaça", rotulo: "Carcaça" },
 ];
 
-interface Pneu {
-  id: string;
-  codigo?: string | null;
-  numero: string;
-  marca: string;
-  modelo?: string | null;
-  medida?: string | null;
-  dot?: string | null;
-  numero_serie?: string | null;
-  condicao: string;
-  pct_borracha?: number | null;
-  reformas?: number | null;
-  valor?: string | null;
-  data?: string | null;
-  observacao?: string | null;
-  situacao: string;
-  placa?: string | null;
-}
-
-type PneuForm = {
-  numero: string;
-  marca: string;
-  modelo: string;
-  medida: string;
-  dot: string;
-  numero_serie: string;
-  condicao: string;
-  pct_borracha: string;
-  reformas: string;
-  valor: string;
-  data: string;
-  observacao: string;
-};
-
-type ItemRomaneio = {
-  id: string;
-  pneu_id: string;
-  resultado?: string | null;
-  pct_borracha?: number | null;
-  valor_reforma?: string | number | null;
-  pneu?: Pneu | null;
-};
-
-type Romaneio = {
-  id: string;
-  numero?: string | null;
-  reformadora?: string | null;
-  data_saida?: string | null;
-  previsao_retorno?: string | null;
-  status: string;
-  observacoes?: string | null;
-  itens: ItemRomaneio[];
-};
-
 /** Garante a lista de itens: um romaneio sem esse campo não pode derrubar a tela. */
-const comItens = (dados: Romaneio[] | undefined): Romaneio[] => (dados ?? []).map((r) => ({ ...r, itens: r.itens ?? [] }));
-
-type Pendencia = { id: string; os_num?: string | null; placa?: string | null; pneu_saida_id?: string | null; status: string; criado_em?: string };
-
-type RetornoItem = { resultado: "" | "reformado" | "recusado"; pct_borracha: string; valor_reforma: string; reformas: string };
+const comItens = (dados: RomaneioPneus[] | undefined): RomaneioPneus[] => (dados ?? []).map((r) => ({ ...r, itens: r.itens ?? [] }));
 
 const ROTULO_SITUACAO: Record<string, { label: string; cor: string }> = {
   estoque: { label: "Em estoque", cor: "bg-emerald-100 text-emerald-700" },
@@ -139,16 +96,14 @@ const formularioVazio = (): PneuForm => ({
   observacao: "",
 });
 
-type Aba = "estoque" | "romaneios" | "pendencias";
-
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export function Pneus() {
-  const [aba, setAba] = useState<Aba>("estoque");
-  const [pneus, setPneus] = useState<Pneu[]>([]);
+  const [aba, setAba] = useState<AbaPneus>("estoque");
+  const [pneus, setPneus] = useState<PneuCadastro[]>([]);
   const { autoria } = useAutoria("pneus", pneus);
-  const [romaneios, setRomaneios] = useState<Romaneio[]>([]);
-  const [pendencias, setPendencias] = useState<Pendencia[]>([]);
+  const [romaneios, setRomaneios] = useState<RomaneioPneus[]>([]);
+  const [pendencias, setPendencias] = useState<PendenciaReposicao[]>([]);
   const [search, setSearch] = useState("");
   const [filtroSituacao, setFiltroSituacao] = useState("estoque");
   const [filtroCondicao, setFiltroCondicao] = useState("todas");
@@ -158,13 +113,13 @@ export function Pneus() {
 
   // cadastro / edição (também usado para lançar a entrada de uma pendência)
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<Pneu | null>(null);
-  const [pendenciaEntrada, setPendenciaEntrada] = useState<Pendencia | null>(null);
+  const [editing, setEditing] = useState<PneuCadastro | null>(null);
+  const [pendenciaEntrada, setPendenciaEntrada] = useState<PendenciaReposicao | null>(null);
   const [form, setForm] = useState<PneuForm>(formularioVazio());
   const [salvando, setSalvando] = useState(false);
 
   // inutilização
-  const [inutilizando, setInutilizando] = useState<Pneu | null>(null);
+  const [inutilizando, setInutilizando] = useState<PneuCadastro | null>(null);
   const [motivo, setMotivo] = useState("");
 
   // romaneio de saída
@@ -173,7 +128,7 @@ export function Pneus() {
   const [romaneioForm, setRomaneioForm] = useState({ reformadora: "", data_saida: new Date().toISOString().slice(0, 10), previsao_retorno: "", observacoes: "" });
 
   // retorno do romaneio
-  const [retornando, setRetornando] = useState<Romaneio | null>(null);
+  const [retornando, setRetornando] = useState<RomaneioPneus | null>(null);
   const [retorno, setRetorno] = useState<Record<string, RetornoItem>>({});
 
   useEffect(() => setUsuario(usuarioLogado()), []);
@@ -242,7 +197,7 @@ export function Pneus() {
     setDialogOpen(true);
   }
 
-  function abrirEdicao(p: Pneu) {
+  function abrirEdicao(p: PneuCadastro) {
     setEditing(p);
     setPendenciaEntrada(null);
     setForm({
@@ -262,7 +217,7 @@ export function Pneus() {
     setDialogOpen(true);
   }
 
-  function abrirEntrada(pendencia: Pendencia) {
+  function abrirEntrada(pendencia: PendenciaReposicao) {
     setEditing(null);
     setPendenciaEntrada(pendencia);
     setForm({ ...formularioVazio(), condicao: "carcaça", observacao: `Carcaça da ${pendencia.os_num ?? "OS"} (${pendencia.placa ?? ""})` });
@@ -270,11 +225,11 @@ export function Pneus() {
   }
 
   async function salvar() {
-    if (!form.numero.trim()) return alert("Informe o número de fogo do pneu.");
-    if (!form.marca.trim()) return alert("Informe a marca.");
-    if (!form.dot.trim()) return alert("Informe o DOT do pneu.");
-    if (form.valor === "" || !(Number(form.valor) >= 0)) return alert("Informe o valor do pneu.");
-    if (form.pct_borracha === "") return alert("Informe a % de borracha do pneu.");
+    if (!form.numero.trim()) return avisoAtencao("Informe o número de fogo do pneu.");
+    if (!form.marca.trim()) return avisoAtencao("Informe a marca.");
+    if (!form.dot.trim()) return avisoAtencao("Informe o DOT do pneu.");
+    if (form.valor === "" || !(Number(form.valor) >= 0)) return avisoAtencao("Informe o valor do pneu.");
+    if (form.pct_borracha === "") return avisoAtencao("Informe a % de borracha do pneu.");
     setSalvando(true);
     try {
       const payload = { ...form, pct_borracha: form.pct_borracha === "" ? null : Number(form.pct_borracha), reformas: form.reformas === "" ? 0 : Number(form.reformas) };
@@ -286,32 +241,32 @@ export function Pneus() {
       await carregarTudo();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar o pneu."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o pneu."));
     } finally {
       setSalvando(false);
     }
   }
 
-  async function excluir(p: Pneu) {
+  async function excluir(p: PneuCadastro) {
     if (!confirm(`Excluir o pneu ${p.numero}?`)) return;
     try {
       if (!(await deleteRegistro(`/api/pneus/${p.id}`))) return;
       await carregarTudo();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir o pneu."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o pneu."));
     }
   }
 
   async function confirmarInutilizacao() {
     if (!inutilizando) return;
-    if (motivo.trim().length < 5) return alert("Informe o motivo (mínimo 5 caracteres).");
+    if (motivo.trim().length < 5) return avisoAtencao("Informe o motivo (mínimo 5 caracteres).");
     try {
       await chamarApi(`/api/pneus/${inutilizando.id}/inutilizar`, "POST", { motivo });
       setInutilizando(null);
       setMotivo("");
       await carregarTudo();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -325,8 +280,8 @@ export function Pneus() {
   const elegiveis = pneus.filter((p) => p.situacao === "estoque" && !pneusEmRomaneio.has(p.id));
 
   async function criarRomaneio() {
-    if (!romaneioForm.reformadora.trim()) return alert("Informe a reformadora.");
-    if (!selecionados.length) return alert("Selecione ao menos um pneu.");
+    if (!romaneioForm.reformadora.trim()) return avisoAtencao("Informe a reformadora.");
+    if (!selecionados.length) return avisoAtencao("Selecione ao menos um pneu.");
     try {
       const criado = await chamarApi<{ id: string }>("/api/romaneios", "POST", { ...romaneioForm, pneu_ids: selecionados });
       setRomaneioOpen(false);
@@ -335,16 +290,16 @@ export function Pneus() {
       const novo = comItens(lista.data).find((r) => String(r.id) === String(criado.id));
       if (novo) imprimirRomaneio(novo);
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
-  async function imprimirRomaneio(r: Romaneio) {
+  async function imprimirRomaneio(r: RomaneioPneus) {
     const orientacao = await escolherOrientacaoPdf();
     if (orientacao) gerarPdfRomaneio(r, orientacao);
   }
 
-  function abrirRetorno(r: Romaneio) {
+  function abrirRetorno(r: RomaneioPneus) {
     setRetornando(r);
     const inicial: Record<string, RetornoItem> = {};
     for (const i of r.itens) {
@@ -364,17 +319,17 @@ export function Pneus() {
         valor_reforma: v.valor_reforma === "" ? null : Number(v.valor_reforma),
         reformas: v.resultado === "reformado" && v.reformas !== "" ? Number(v.reformas) : undefined,
       }));
-    if (!itens.length) return alert("Marque o resultado (reformado ou recusado) de ao menos um pneu.");
+    if (!itens.length) return avisoAtencao("Marque o resultado (reformado ou recusado) de ao menos um pneu.");
     try {
       await chamarApi(`/api/romaneios/${retornando.id}`, "PUT", { itens });
       setRetornando(null);
       await carregarTudo();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
-  async function voltarAoEstoque(p: Pneu) {
+  async function voltarAoEstoque(p: PneuCadastro) {
     const aviso = p.situacao === "instalado"
       ? `Voltar o pneu ${p.numero} para o estoque? Ele deixa de constar no veículo ${p.placa ?? ""} (a OS não é alterada).`
       : `Voltar o pneu ${p.numero} para o estoque? Ele será retirado do romaneio de reforma (o pneu não é excluído).`;
@@ -383,24 +338,24 @@ export function Pneus() {
       await chamarApi(`/api/pneus/${p.id}/voltar-estoque`, "POST", {});
       await carregarTudo();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
-  async function excluirRomaneio(r: Romaneio) {
+  async function excluirRomaneio(r: RomaneioPneus) {
     if (!confirm(`Excluir o romaneio ${r.numero}?`)) return;
     try {
       if (!(await deleteRegistro(`/api/romaneios/${r.id}`))) return;
       await carregarTudo();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
   const pendenciasAbertas = pendencias.filter((p) => p.status === "pendente");
   const romaneiosAbertos = romaneios.filter((r) => r.status === "aberto");
 
-  const abas: [Aba, string, number][] = [
+  const abas: [AbaPneus, string, number][] = [
     ["estoque", "Pneus", pneus.length],
     ["romaneios", "Romaneios de reforma", romaneiosAbertos.length],
     ["pendencias", "Entradas pendentes", pendenciasAbertas.length],

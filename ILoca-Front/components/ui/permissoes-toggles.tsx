@@ -5,12 +5,7 @@ import { ChevronDown, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { navGroups, permissoesExtras } from "@/lib/common";
-import type { Permissoes } from "@/lib/types";
-
-interface PermissoesTogglesProps {
-  permissoes: Permissoes;
-  onChange: (permissoes: Permissoes) => void;
-}
+import type { Permissoes, PermissoesTogglesProps } from "@/lib/types";
 
 const acoesGenericas = [
   { sufixo: "", label: "Acesso" },

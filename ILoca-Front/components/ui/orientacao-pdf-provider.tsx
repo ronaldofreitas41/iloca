@@ -11,13 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import {
-  definirIncluirFotosNoPdf,
-  incluirFotosNoPdf,
-  registerOrientacaoPdfHandler,
-  type OpcoesModalPdf,
-  type OrientacaoPdf,
-} from "@/lib/pdf/orientacao";
+import { definirIncluirFotosNoPdf, incluirFotosNoPdf, registerOrientacaoPdfHandler } from "@/lib/pdf/orientacao";
+import type { OrientacaoPdf, OpcoesModalPdf } from "@/lib/types";
 
 const CHAVE_PREFERENCIA = "pdf-orientacao";
 

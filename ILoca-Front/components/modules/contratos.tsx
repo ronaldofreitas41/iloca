@@ -13,32 +13,23 @@ import { Input } from "@/components/ui/input";
 import { InputMoeda } from "@/components/ui/input-moeda";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
-
-type EquipamentoContrato = { equipamento_id?: string | null; origem?: string; placa?: string | null; modelo?: string | null; tipo?: string | null; valor?: string | number | null; horas?: string | number | null; horas_consumidas?: number; cobranca?: string | null; valor_hora?: string | number | null; turno?: number | null };
-
-type Contrato = {
-  id: string;
-  numero?: string | null;
-  proposta_numero?: string | null;
-  contratante?: string | null;
-  obra?: string | null;
-  valor?: string | number | null;
-  data_inicio?: string | null;
-  data_fim?: string | null;
-  ciclo_medicao?: string | null;
-  status?: string | null;
-  observacoes?: string | null;
-  aprovado_por?: string | null;
-  aprovado_em?: string | null;
-  vencido: boolean;
-  pendencias: string[];
-  equipamentos: EquipamentoContrato[];
-};
-
-type LinhaProposta = { turno: number; vh?: number | string; gar?: number | string; vm?: number | string };
-type PropostaCobranca = { numero?: string; cobrancaModo?: string; turnoFechado?: number; valorFechado?: number | string; linhas?: LinhaProposta[]; pagamento?: string };
+import {
+  deleteRegistro,
+  formatCurrency,
+  formatDate,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import type {
+  LinhaProposta,
+  PropostaCobranca,
+  EquipamentoContrato,
+  Contrato,
+  FrotaContrato,
+  ContratoForm,
+} from "@/lib/types";
 
 const num = (v: unknown) => Number(v) || 0;
 const valorLinha = (l: LinhaProposta) => num(l.vm) || num(l.vh) * num(l.gar);
@@ -68,10 +59,6 @@ const resumoHora = (equips: EquipamentoContrato[]) => [
 const somaEquips = (equips: EquipamentoContrato[]) => equips.reduce((t, e) => t + num(e.valor), 0);
 const textoModo = (p?: PropostaCobranca) => (!p ? "" : p.cobrancaModo === "hora" ? "Por hora trabalhada" : "Mensal fechado");
 
-type Frota = { id: string | number; placa?: string | null; tipo?: string | null; marca?: string | null; modelo?: string | null };
-
-type Form = { contratante: string; obra: string; valor: string; data_inicio: string; data_fim: string; ciclo_medicao: string; observacoes: string; equipamentos: EquipamentoContrato[] };
-
 const CICLOS = ["01 a 30/31", "21 a 20", "Conforme calendário do contratante"];
 
 function situacao(c: Contrato) {
@@ -87,13 +74,13 @@ export function Contratos() {
   const [contratos, setContratos] = useState<Contrato[]>([]);
   const nomesClientes = useNomesCadastro(["clientes"]);
   const { autoria } = useAutoria("contratos", contratos);
-  const [frota, setFrota] = useState<Frota[]>([]);
+  const [frota, setFrota] = useState<FrotaContrato[]>([]);
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [editando, setEditando] = useState<Contrato | null>(null);
-  const [form, setForm] = useState<Form | null>(null);
+  const [form, setForm] = useState<ContratoForm | null>(null);
   const [frotaEscolhida, setFrotaEscolhida] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [propostas, setPropostas] = useState<Record<string, PropostaCobranca>>({});
@@ -106,7 +93,7 @@ export function Contratos() {
       if (!resposta.ok) throw new Error(payload.error);
       setContratos(payload.data || []);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível carregar os contratos."));
+      avisoErro(mensagemErro(erro, "Não foi possível carregar os contratos."));
     } finally {
       setCarregando(false);
     }
@@ -116,7 +103,7 @@ export function Contratos() {
     carregar();
     fetch("/api/equipamentos", { credentials: "include" })
       .then((r) => r.json())
-      .then((p) => setFrota((p.data || []).filter((e: Frota) => e.placa)))
+      .then((p) => setFrota((p.data || []).filter((e: FrotaContrato) => e.placa)))
       .catch(() => undefined);
     fetch("/api/propostas", { credentials: "include" })
       .then((r) => r.json())
@@ -137,7 +124,7 @@ export function Contratos() {
   }, [contratos, busca]);
 
   /** Preenche valor e horas dos equipamentos (e o total do contrato) a partir da proposta. */
-  function aplicarProposta(base: Form, p: PropostaCobranca | undefined, turno: number, sobrescrever: boolean): Form {
+  function aplicarProposta(base: ContratoForm, p: PropostaCobranca | undefined, turno: number, sobrescrever: boolean): ContratoForm {
     const cob = cobrancaDaProposta(p, turno);
     if (!cob) return base;
     const equipamentos = base.equipamentos.map((e) => ({
@@ -158,7 +145,7 @@ export function Contratos() {
     const p = c.proposta_numero ? propostas[c.proposta_numero] : undefined;
     const turno = cobrancaDaProposta(p, 1)?.turno ?? 1;
     setTurnoSel(turno);
-    const base: Form = {
+    const base: ContratoForm = {
       contratante: c.contratante || "",
       obra: c.obra || "",
       valor: Number(c.valor) ? String(c.valor) : "",
@@ -171,15 +158,37 @@ export function Contratos() {
     setForm(aplicarProposta(base, p, turno, false));
   }
 
-  const campo = (chave: keyof Omit<Form, "equipamentos">, valor: string) => setForm((f) => (f ? { ...f, [chave]: valor } : f));
+  const campo = (chave: keyof Omit<ContratoForm, "equipamentos">, valor: string) => setForm((f) => (f ? { ...f, [chave]: valor } : f));
   const alterarEquip = (indice: number, chave: keyof EquipamentoContrato, valor: string) =>
     setForm((f) => (f ? { ...f, equipamentos: f.equipamentos.map((e, i) => (i === indice ? { ...e, [chave]: chave === "placa" ? valor.toUpperCase() : valor } : e)) } : f));
+
+  /** Altera turno, valor da hora ou horas. Com valor da hora, recalcula o valor do equipamento e o total. */
+  function alterarCobranca(indice: number, mudanca: Partial<EquipamentoContrato>) {
+    setForm((f) => {
+      if (!f) return f;
+      const equipamentos = f.equipamentos.map((e, i) => {
+        if (i !== indice) return e;
+        const novo = { ...e, ...mudanca };
+        const calculado = num(novo.valor_hora) * num(novo.horas);
+        return calculado ? { ...novo, cobranca: "hora", valor: calculado.toFixed(2) } : novo;
+      });
+      const total = somaEquips(equipamentos);
+      return { ...f, equipamentos, valor: total ? String(total) : f.valor };
+    });
+  }
+
+  /** Trocar o turno puxa da proposta o valor da hora e a garantia daquele turno. */
+  function alterarTurno(indice: number, turno: number) {
+    const p = propostaDe(editando);
+    const linha = p?.cobrancaModo === "hora" ? linhasComValor(p).find((l) => l.turno === turno) : undefined;
+    alterarCobranca(indice, linha ? { turno, valor_hora: num(linha.vh), horas: String(num(linha.gar)), valor: String(valorLinha(linha)) } : { turno });
+  }
 
   function adicionarDaFrota() {
     const item = frota.find((e) => String(e.id) === frotaEscolhida);
     if (!item || !form) return;
     const placa = String(item.placa).toUpperCase();
-    if (form.equipamentos.some((e) => (e.placa || "").toUpperCase() === placa)) return alert("Esta placa já está no contrato.");
+    if (form.equipamentos.some((e) => (e.placa || "").toUpperCase() === placa)) return avisoAtencao("Esta placa já está no contrato.");
     setForm(
       aplicarProposta(
         { ...form, equipamentos: [...form.equipamentos, { equipamento_id: String(item.id), origem: "frota", placa, tipo: item.tipo || "", modelo: [item.marca, item.modelo].filter(Boolean).join(" "), valor: "", horas: "" }] },
@@ -193,14 +202,14 @@ export function Contratos() {
 
   async function salvar() {
     if (!editando || !form || salvando) return;
-    if (!nomeNoCadastro(nomesClientes, form.contratante)) return alert("O contratante precisa ser um cliente do cadastro (evita divergência em medições e vendas).");
+    if (!nomeNoCadastro(nomesClientes, form.contratante)) return avisoErro("O contratante precisa ser um cliente do cadastro (evita divergência em medições e vendas).");
     setSalvando(true);
     try {
       await chamarApi(`/api/contratos/${editando.id}`, "PUT", { ...form, valor: Number(form.valor) || 0 });
       setEditando(null);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar o contrato."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o contrato."));
     } finally {
       setSalvando(false);
     }
@@ -218,7 +227,7 @@ export function Contratos() {
       setEditando(null);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -229,7 +238,7 @@ export function Contratos() {
       setEditando(null);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -406,16 +415,33 @@ export function Contratos() {
                 </div>
                 {form.equipamentos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum equipamento. Adicione da frota ou manualmente.</p>}
                 {form.equipamentos.map((e, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_1fr_1fr_1fr_6rem_auto] items-center gap-2">
-                    <Input placeholder="Placa" aria-label="Placa" value={e.placa || ""} maxLength={20} readOnly={e.origem === "frota"} onChange={(ev) => alterarEquip(i, "placa", ev.target.value)} />
-                    <Input placeholder="Modelo do equipamento" aria-label="Modelo" value={e.modelo || ""} onChange={(ev) => alterarEquip(i, "modelo", ev.target.value)} />
-                    <Input placeholder="Tipo do equipamento" aria-label="Tipo" value={e.tipo || ""} onChange={(ev) => alterarEquip(i, "tipo", ev.target.value)} />
-                    <InputMoeda placeholder="Valor (R$)" aria-label="Valor do equipamento" value={e.valor} onValueChange={(v) => setForm((f) => { if (!f) return f; const equipamentos = f.equipamentos.map((x, j) => (j === i ? { ...x, valor: v } : x)); const total = somaEquips(equipamentos); return { ...f, equipamentos, valor: total ? String(total) : f.valor }; })} />
-                    <Input type="number" min="0" step="0.01" placeholder="Horas" aria-label="Horas previstas em contrato" title={Number(e.horas) > 0 ? `Consumidas: ${e.horas_consumidas ?? 0} h · Saldo: ${(Number(e.horas) - (e.horas_consumidas ?? 0)).toLocaleString("pt-BR")} h` : "Horas previstas em contrato"} value={e.horas ?? ""} onChange={(ev) => alterarEquip(i, "horas", ev.target.value)} />
-                    <Button size="sm" variant="outline" aria-label="Remover equipamento" onClick={() => setForm({ ...form, equipamentos: form.equipamentos.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></Button>
+                  <div key={i} className="space-y-2 border-b border-border pb-3">
+                    <div className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2">
+                      <Input placeholder="Placa" aria-label="Placa" value={e.placa || ""} maxLength={20} readOnly={e.origem === "frota"} onChange={(ev) => alterarEquip(i, "placa", ev.target.value)} />
+                      <Input placeholder="Modelo do equipamento" aria-label="Modelo" value={e.modelo || ""} onChange={(ev) => alterarEquip(i, "modelo", ev.target.value)} />
+                      <Input placeholder="Tipo do equipamento" aria-label="Tipo" value={e.tipo || ""} onChange={(ev) => alterarEquip(i, "tipo", ev.target.value)} />
+                      <Button size="sm" variant="outline" aria-label="Remover equipamento" onClick={() => setForm({ ...form, equipamentos: form.equipamentos.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">Turno
+                        <select className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm font-normal text-foreground" value={e.turno ?? ""} onChange={(ev) => alterarTurno(i, Number(ev.target.value))}>
+                          <option value="" disabled>Selecione...</option>
+                          {[1, 2, 3].map((t) => <option key={t} value={t}>{t} turno{t > 1 ? "s" : ""}</option>)}
+                        </select>
+                      </label>
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">Valor da hora
+                        <InputMoeda value={e.valor_hora ?? ""} onValueChange={(v) => alterarCobranca(i, v ? { valor_hora: v } : { valor_hora: 0, cobranca: "fechado" })} />
+                      </label>
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">Horas previstas
+                        <Input type="number" min="0" step="0.01" placeholder="Horas" title={Number(e.horas) > 0 ? `Consumidas: ${e.horas_consumidas ?? 0} h · Saldo: ${(Number(e.horas) - (e.horas_consumidas ?? 0)).toLocaleString("pt-BR")} h` : "Horas previstas em contrato"} value={e.horas ?? ""} onChange={(ev) => alterarCobranca(i, { horas: ev.target.value })} />
+                      </label>
+                      <label className="space-y-1 text-xs font-semibold text-muted-foreground">Valor mensal
+                        <InputMoeda value={e.valor ?? ""} onValueChange={(v) => alterarCobranca(i, { valor: v, valor_hora: 0, cobranca: "fechado" })} />
+                      </label>
+                    </div>
                   </div>
                 ))}
-                <p className="text-xs text-muted-foreground">Cada linha precisa de placa, modelo, tipo e valor. As horas previstas formam o saldo: a medição que passar dele gera um alerta. Equipamentos da frota trazem esses dados do cadastro.</p>
+                <p className="text-xs text-muted-foreground">Com valor da hora, o valor mensal é calculado por valor da hora × horas; digitar o valor mensal passa o equipamento para valor fechado. Cada equipamento precisa de placa, modelo, tipo e valor. As horas previstas formam o saldo: a medição que passar dele gera um alerta. Equipamentos da frota trazem esses dados do cadastro.</p>
               </div>
 
               <div className="space-y-2">

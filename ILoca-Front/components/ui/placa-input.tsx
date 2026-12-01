@@ -2,17 +2,7 @@
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-
-type PlacaInputProps = {
-  id: string;
-  value: string;
-  options: string[];
-  onValueChange: (value: string) => void;
-  placeholder?: string;
-  className?: string;
-  disabled?: boolean;
-  showManualInput?: boolean;
-};
+import type { PlacaInputProps } from "@/lib/types";
 
 export function PlacaInput({
   id,

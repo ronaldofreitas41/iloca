@@ -34,7 +34,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { StatusSelect } from "@/components/ui/status-select";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { compartilharWhatsApp } from "@/lib/whatsapp";
 import {
   MessageCircle,
@@ -50,14 +49,20 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { Proposta } from "@/lib/types";
-import { deleteRegistro, formatarData, formatCurrency } from "@/lib/utils";
-import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
+import { Proposta, CatalogoFrases, EmpresaOption, EquipamentoOption, FraseSalva } from "@/lib/types";
 import {
-  PageSizeSelect,
-  PaginationControls,
+  deleteRegistro,
+  formatarData,
+  formatCurrency,
+  normalizarDataParaApi,
+  chamarApi,
+  mensagemErro,
   paginate,
-} from "@/components/ui/pagination";
+  lerImagemReduzida,
+  avisoErro,
+} from "@/lib/utils";
+import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import {
   SortableTableHead,
   useSortableData,
@@ -65,7 +70,6 @@ import {
 
 import { RESPONSABILIDADES_PADRAO, SEGURO_PADRAO } from "@/lib/common";
 import { generatePropostaPDF } from "@/lib/pdf/pdfProposta";
-import { lerImagemReduzida } from "@/lib/imagem-cliente";
 import { REGIME_TURNOS_FRASES, SEGURO_CONDICOES_FRASES, frasesDoGrupo, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 
@@ -119,32 +123,6 @@ const initialFormData: Omit<Proposta, "id"> = {
   frasesPersonalizadas: null,
 };
 
-type EmpresaOption = {
-  id: string | number;
-  nome: string;
-  razao_social?: string | null;
-  cpf?: string | null;
-  cnpj?: string | null;
-  inscricao_estadual?: string | null;
-  telefone?: string | null;
-  email?: string | null;
-  endereco?: string | null;
-  cidade?: string | null;
-  estado?: string | null;
-  cep?: string | null;
-  logo?: string | null;
-};
-type EquipamentoOption = {
-  id: string | number;
-  tipo_equipamento?: string;
-  tipo?: string | null;
-  marca?: string | null;
-  modelo?: string | null;
-  ano?: string | null;
-  km_atual?: string | number | null;
-  horimetro?: string | number | null;
-};
-
 function extrairNumeroProposta(numero?: string | null) {
   const resultado = numero?.match(/(\d+)\s*$/);
   return resultado ? Number.parseInt(resultado[1], 10) : 0;
@@ -160,19 +138,6 @@ function dataHojeFormatada() {
   const mes = String(hoje.getMonth() + 1).padStart(2, "0");
   return `${dia}/${mes}/${hoje.getFullYear()}`;
 }
-
-function normalizarDataParaApi(data: string) {
-  if (!data) return null;
-  const correspondencia = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  return correspondencia
-    ? `${correspondencia[3]}-${correspondencia[2]}-${correspondencia[1]}`
-    : data;
-}
-
-type FraseSalva = { id: string; grupo: string; texto: string };
-
-/** Catálogo de frases salvas no banco para reaproveitar (as edições feitas numa proposta nunca alteram o catálogo). */
-type CatalogoFrases = { itens: FraseSalva[]; salvar: (texto: string) => Promise<void>; excluir: (id: string) => Promise<void> };
 
 /** Lista de frases com botão de seleção: o que estiver desmarcado não sai no PDF. */
 function SelecaoFrases({
@@ -396,15 +361,15 @@ export function Propostas() {
         await chamarApi("/api/proposta-frases", "POST", { grupo, texto });
         await carregarFrasesSalvas();
       } catch (erro) {
-        alert(mensagemErro(erro, "Não foi possível salvar a frase para reaproveitar."));
+        avisoErro(mensagemErro(erro, "Não foi possível salvar a frase para reaproveitar."));
       }
     },
     excluir: async (id) => {
       try {
-        if (!(await deleteRegistro(`/api/proposta-frases?id=${id}`))) return;
+        if (!(await deleteRegistro(`/api/proposta-frases/${id}`))) return;
         await carregarFrasesSalvas();
       } catch (erro) {
-        alert(mensagemErro(erro, "Não foi possível excluir a frase."));
+        avisoErro(mensagemErro(erro, "Não foi possível excluir a frase."));
       }
     },
   });
@@ -459,7 +424,7 @@ export function Propostas() {
         proposta.obra ? `Obra: ${proposta.obra}` : "",
         `Equipamento: ${[proposta.veiculo, proposta.modelo].filter(Boolean).join(" ") || "-"}`,
         proposta.valorFechado
-          ? `Valor: R$ ${Number(proposta.valorFechado).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`
+          ? `Valor: ${formatCurrency(proposta.valorFechado)}`
           : "",
         proposta.validade ? `Validade: ${proposta.validade}` : "",
         "Segue o PDF da proposta em anexo.",
@@ -572,8 +537,8 @@ export function Propostas() {
     setFormData({
       emitente: proposta.emitente || "",
       empresaId: proposta.empresaId || "",
-      data: proposta.data || "",
-      validade: proposta.validade || "",
+      data: proposta.data ? proposta.data.split("T")[0].split("-").reverse().join("/") : "",
+      validade: proposta.validade ? proposta.validade.split("T")[0].split("-").reverse().join("/") : "",
       contratante: proposta.contratante || "",
       obra: proposta.obra || "",
       veiculo: proposta.veiculo || "",
@@ -645,7 +610,7 @@ export function Propostas() {
           fotos: [...(atual.fotos || []), ...fotos],
         }));
       })
-      .catch((erro) => alert(mensagemErro(erro, "Não foi possível carregar a foto.")));
+      .catch((erro) => avisoErro(mensagemErro(erro, "Não foi possível carregar a foto.")));
   }
   const clausulaPrazo = montarClausulaPrazo(formData);
 
@@ -684,7 +649,7 @@ export function Propostas() {
       await fetchPropostas();
       setDialogOpen(false);
     } catch (error) {
-      alert(
+      avisoErro(
         error instanceof Error
           ? error.message
           : "Não foi possível salvar a proposta.",
@@ -699,6 +664,8 @@ export function Propostas() {
       if (!(await deleteRegistro(`/api/propostas/${id}`))) return;
       setPropostas((prev) => prev.filter((p) => p.id !== id));
       await fetchPropostas();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a proposta."));
     } finally {
       setDeletingId(null);
     }
@@ -865,11 +832,7 @@ export function Propostas() {
                         </TableCell>
                         <TableCell className="text-xs font-medium text-foreground">
                           {proposta.valorFechado
-                            ? `R$ ${Number(
-                              proposta.valorFechado,
-                            ).toLocaleString("pt-BR", {
-                              minimumFractionDigits: 2,
-                            })}`
+                            ? formatCurrency(proposta.valorFechado)
                             : "-"}
                         </TableCell>
                         <TableCell>
@@ -1170,7 +1133,7 @@ export function Propostas() {
                         setFormData({ ...formData, data: formatarData(e.target.value) })
                       }
                       className="pl-9 bg-input border-border"
-                      placeholder="DD/MM/AAAA"
+                      dataBr placeholder="DD/MM/AAAA"
                     />
                   </div>
                 </div>
@@ -1189,7 +1152,7 @@ export function Propostas() {
                         setFormData({ ...formData, validade: formatarData(e.target.value) })
                       }
                       className="pl-9 bg-input border-border"
-                      placeholder="DD/MM/AAAA"
+                      dataBr placeholder="DD/MM/AAAA"
                     />
                   </div>
                 </div>
@@ -1366,10 +1329,7 @@ export function Propostas() {
                         />
                         <Input
                           type="text"
-                          value={Number(linha.vm || 0).toLocaleString("pt-BR", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          value={formatCurrency(linha.vm)}
                           readOnly
                           className="bg-muted"
                         />

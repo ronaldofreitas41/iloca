@@ -9,23 +9,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro, formatDate } from "@/lib/utils";
-
-type ItemCompra = {
-  id: number;
-  quantidade: number | string;
-  descricao: string;
-  data?: string | null;
-  fornecedor?: string | null;
-  status: "pendente" | "comprada" | string;
-  comprado_em?: string | null;
-  comprado_por?: string | null;
-};
+import {
+  deleteRegistro,
+  formatDate,
+  hojeISO,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import type { ItemCompra } from "@/lib/types";
 
 const SEM_FORNECEDOR = "Sem fornecedor";
-const hoje = () => new Date().toISOString().slice(0, 10);
-const vazio = { quantidade: "1", descricao: "", data: hoje(), fornecedor: "" };
+const vazio = { quantidade: "1", descricao: "", data: hojeISO(), fornecedor: "" };
 
 /** Lista de compras: itens a comprar agrupados por fornecedor; "Compra realizada" tira o item da lista de pendentes. */
 export function ListaCompras() {
@@ -64,8 +60,8 @@ export function ListaCompras() {
   const pendentes = itens.filter((i) => i.status !== "comprada").length;
 
   async function salvar() {
-    if (!form.descricao.trim()) return alert("Informe a descrição do item.");
-    if (!(Number(form.quantidade.replace(",", ".")) > 0)) return alert("Informe a quantidade.");
+    if (!form.descricao.trim()) return avisoAtencao("Informe a descrição do item.");
+    if (!(Number(form.quantidade.replace(",", ".")) > 0)) return avisoAtencao("Informe a quantidade.");
     setSalvando(true);
     try {
       await chamarApi("/api/lista-compras", "POST", {
@@ -77,7 +73,7 @@ export function ListaCompras() {
       setDialogOpen(false);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar o item."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o item."));
     } finally {
       setSalvando(false);
     }
@@ -88,7 +84,7 @@ export function ListaCompras() {
       await chamarApi(`/api/lista-compras/${item.id}/${desfazer ? "reabrir" : "comprada"}`, "POST", {});
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -96,7 +92,7 @@ export function ListaCompras() {
     try {
       if (await deleteRegistro(`/api/lista-compras/${item.id}`)) await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -138,7 +134,7 @@ export function ListaCompras() {
           </div>
           <Button
             onClick={() => {
-              setForm({ ...vazio, data: hoje() });
+              setForm({ ...vazio, data: hojeISO() });
               setDialogOpen(true);
             }}
           >

@@ -8,8 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-type ContaBancaria = { id: string | number; nome?: string | null; banco?: string | null; conta?: string | null };
+import type { ContaBancaria } from "@/lib/types";
 
 /** Lista as contas bancárias cadastradas; value/onChange trabalham com o id em texto. */
 export function ContaBancariaSelect({

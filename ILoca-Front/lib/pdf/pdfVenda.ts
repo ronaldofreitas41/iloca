@@ -1,41 +1,11 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { entregarPdf, type EntregaPdf } from "@/lib/pdf/entrega";
-import { incluirFotosNoPdf, type OrientacaoPdf } from "@/lib/pdf/orientacao";
-
-export type VendaPDF = {
-  id: string;
-  numero?: string | null;
-  cliente: string;
-  data?: string | null;
-  contato?: string | null;
-  pagamento?: string | null;
-  vencimento?: string | null;
-  observacoes?: string | null;
-  status?: string | null;
-  em_medicao?: boolean;
-  placa_medicao?: string | null;
-  sinal_medicao?: string | null;
-  sub_total: number;
-  desconto: number;
-  total: number;
-  items: Array<{ desc: string; qtd: number; val: number; tipo?: string }>;
-  fotos?: string[];
-};
-
-type Rgb = [number, number, number];
+import { entregarPdf } from "@/lib/pdf/entrega";
+import { incluirFotosNoPdf } from "@/lib/pdf/orientacao";
+import { dataCurta, formatarReais } from "@/lib/utils";
+import type { VendaPDF, EntregaPdf, OrientacaoPdf, Rgb } from "@/lib/types";
 
 const STATUS: Record<string, string> = { pendente: "Pendente", faturada: "Faturada", cancelado: "Cancelada" };
-
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : value;
-}
-
-function formatCurrency(value: number) {
-  return `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
 
 export async function gerarPdfVenda(
   venda: VendaPDF,
@@ -113,10 +83,10 @@ export async function gerarPdfVenda(
   const fields: [string, string][] = [
     ["Nº VENDA", venda.numero || venda.id],
     ["CLIENTE", venda.cliente || "—"],
-    ["DATA", formatDate(venda.data)],
+    ["DATA", dataCurta(venda.data)],
     ["STATUS", STATUS[venda.status ?? ""] ?? venda.status ?? "—"],
     ["PAGAMENTO", pagamento],
-    ["VENCIMENTO", venda.em_medicao ? "—" : formatDate(venda.vencimento)],
+    ["VENCIMENTO", venda.em_medicao ? "—" : dataCurta(venda.vencimento)],
     ["CONTATO", venda.contato || "—"],
   ];
 
@@ -148,16 +118,16 @@ export async function gerarPdfVenda(
         item.desc,
         item.tipo || "Produto",
         String(item.qtd),
-        formatCurrency(item.val),
-        formatCurrency(item.qtd * item.val),
+        formatarReais(item.val),
+        formatarReais(item.qtd * item.val),
       ])
-    : [["—", "—", "—", "—", formatCurrency(0)]];
+    : [["—", "—", "—", "—", formatarReais(0)]];
   const foot: string[][] = [];
   if (venda.desconto > 0) {
-    foot.push(["", "", "", "SUBTOTAL", formatCurrency(venda.sub_total)]);
-    foot.push(["", "", "", "DESCONTO", `- ${formatCurrency(venda.desconto)}`]);
+    foot.push(["", "", "", "SUBTOTAL", formatarReais(venda.sub_total)]);
+    foot.push(["", "", "", "DESCONTO", `- ${formatarReais(venda.desconto)}`]);
   }
-  foot.push(["", "", "", "TOTAL", formatCurrency(venda.total)]);
+  foot.push(["", "", "", "TOTAL", formatarReais(venda.total)]);
 
   autoTable(doc, {
     startY: 42 + alturaCampos + 7,

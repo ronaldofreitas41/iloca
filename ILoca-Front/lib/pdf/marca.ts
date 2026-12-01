@@ -1,8 +1,7 @@
 import type jsPDF from "jspdf";
 import { LOGO_PDF, LOGO_PDF_PROPORCAO } from "@/lib/pdf/marca-dados";
+import type { ComGState } from "@/lib/types";
 
-/** A tipagem do jsPDF não declara o construtor de GState (transparência), que existe em tempo de execução. */
-type ComGState = jsPDF & { GState: new (parametros: { opacity: number }) => unknown };
 const opacidade = (doc: jsPDF, valor: number) =>
   new (doc as ComGState).GState({ opacity: valor }) as Parameters<jsPDF["setGState"]>[0];
 

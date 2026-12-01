@@ -10,15 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-
-interface ActionButtonsProps {
-  onEdit?: () => void;
-  onDelete?: (id: string | number) => Promise<void>;
-  onDownloadPDF?: () => void;
-  itemId: string | number;
-  loading?: boolean;
-  deleteLabel?: string;
-}
+import type { ActionButtonsProps } from "@/lib/types";
 
 export function ActionButtons({
   onEdit,

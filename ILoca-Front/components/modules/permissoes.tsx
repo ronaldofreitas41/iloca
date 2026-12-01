@@ -7,9 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { PermissoesMatriz } from "@/components/ui/permissoes-matriz";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-
-type UsuarioItem = { id: number; nome: string; login: string; perfil: string; permissoes: string[] };
+import { chamarApi, mensagemErro, avisoErro, avisoSucesso } from "@/lib/utils";
+import type { UsuarioPermissao } from "@/lib/types";
 
 async function lista<T>(url: string): Promise<T[]> {
   const resposta = await fetch(url, { credentials: "include" });
@@ -20,7 +19,7 @@ async function lista<T>(url: string): Promise<T[]> {
 
 /** Permissões por usuário no modelo do back-end (acessar / criar-editar / excluir por módulo). */
 export function Permissoes() {
-  const [usuarios, setUsuarios] = useState<UsuarioItem[]>([]);
+  const [usuarios, setUsuarios] = useState<UsuarioPermissao[]>([]);
   const [catalogo, setCatalogo] = useState<string[]>([]);
   const [usuarioId, setUsuarioId] = useState("");
   const [permissoes, setPermissoes] = useState<string[]>([]);
@@ -28,12 +27,12 @@ export function Permissoes() {
 
   async function carregar() {
     try {
-      const [u, c] = await Promise.all([lista<UsuarioItem>("/api/usuarios"), lista<string>("/api/perfis/catalogo")]);
+      const [u, c] = await Promise.all([lista<UsuarioPermissao>("/api/usuarios"), lista<string>("/api/perfis/catalogo")]);
       setUsuarios(u);
       setCatalogo(c);
       setUsuarioId((atual) => atual || (u.find((x) => x.perfil.toUpperCase() !== "ADMIN")?.id.toString() ?? ""));
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -54,9 +53,9 @@ export function Permissoes() {
     try {
       await chamarApi(`/api/usuarios/${selecionado.id}`, "PUT", { permissoes });
       await carregar();
-      alert("Permissões salvas. Valem no próximo login do usuário.");
+      avisoSucesso("Permissões salvas. Valem no próximo login do usuário.");
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setSalvando(false);
     }

@@ -5,13 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, UserRound } from "lucide-react";
 import { Dado, Logo } from "@/components/brand/logo";
-import { telaInicial, usuarioDaApi, type UsuarioApi } from "@/lib/sessao";
-
-interface LoginResponse {
-  token?: string;
-  error?: string;
-  usuario?: UsuarioApi;
-}
+import { telaInicial, usuarioDaApi } from "@/lib/sessao";
+import type { LoginResponse, UsuarioApi } from "@/lib/types";
 
 /** Painel lateral com o dado laranja animado. */
 function PainelMarca() {
@@ -144,7 +139,7 @@ function LoginForm() {
       <section className="flex flex-1 items-center justify-center px-6 py-10">
         <div className="il-fade-up w-full max-w-sm">
           <Link href="/" aria-label="Voltar para o início" className="mb-10 block w-fit lg:hidden">
-            <Logo className="h-8" color="#0f1b2d" />
+            <Logo className="h-8" color="var(--foreground)" />
           </Link>
 
           <h2 className="text-3xl font-bold tracking-tight text-foreground">Bem-vindo de volta</h2>

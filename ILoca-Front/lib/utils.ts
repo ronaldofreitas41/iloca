@@ -1,4 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
+import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 import { ApiResponse, Cliente, Permissoes } from "./types";
 import { requestDeleteAuthorization } from "./delete-authorization-client";
@@ -7,11 +8,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(value: number) {
+/** Valor em reais; vazio ou inválido aparece como zero. */
+export function formatCurrency(value?: number | string | null) {
+  const numero = typeof value === "string" ? parseFloat(value) : value;
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
-  }).format(value);
+  }).format(numero || 0);
 }
 
 export function formatDate(value: unknown) {
@@ -77,7 +80,7 @@ export async function fetcher(url: string): Promise<ApiResponse> {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data?.error || "Não foi possível carregar as contas.");
+    throw new Error(data?.error || "Não foi possível carregar os dados.");
   }
 
   return data;
@@ -234,16 +237,24 @@ export async function deleteRegistro(url: string): Promise<boolean> {
   const autorizacao = await requestDeleteAuthorization();
   if (!autorizacao) return false;
 
-  const response = await fetch(url, {
-    method: "DELETE",
-    credentials: "include",
-    // codificada porque cabeçalhos HTTP não aceitam acentos
-    headers: { "X-Confirmacao-Senha": encodeURIComponent(autorizacao.senha) },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "DELETE",
+      credentials: "include",
+      // codificada porque cabeçalhos HTTP não aceitam acentos
+      headers: { "X-Confirmacao-Senha": encodeURIComponent(autorizacao.senha) },
+    });
+  } catch {
+    avisoErro("Não foi possível excluir: sem conexão com o servidor.");
+    return false;
+  }
 
+  // O aviso sai daqui para que nenhuma tela deixe uma recusa (ex.: senha incorreta) sem mensagem.
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(data?.error || "Não foi possível excluir o registro.");
+    avisoErro(data?.error || "Não foi possível excluir o registro.");
+    return false;
   }
 
   return true;
@@ -278,3 +289,189 @@ export async function getPlacas(): Promise<string[]> {
   }
 }
 
+// ---------- Chamadas à API ----------
+
+/** Chama a API e lança Error com a mensagem do servidor quando a resposta não for OK. */
+export async function chamarApi<T = unknown>(
+  url: string,
+  method: "POST" | "PUT" | "PATCH" | "DELETE" | "GET",
+  body?: unknown,
+  opcoes?: { semBarra?: boolean },
+): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    credentials: "include",
+    semBarra: opcoes?.semBarra,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(data?.error || "Não foi possível concluir a operação.");
+  }
+  return data as T;
+}
+
+export function mensagemErro(erro: unknown, padrao = "Não foi possível concluir a operação.") {
+  return erro instanceof Error ? erro.message : padrao;
+}
+
+// ---------- Avisos na tela (toasts) ----------
+
+/**
+ * Falta de permissão de leitura não é avisada: a tela busca dados de vários módulos e o aviso
+ * se repetia o tempo todo para quem não tem acesso a algum deles.
+ */
+export const semPermissaoDeLeitura = (mensagem: string) => /não tem permissão para acessar/i.test(mensagem);
+
+export function avisoErro(mensagem: string) {
+  if (!mensagem || semPermissaoDeLeitura(mensagem)) return;
+  toast.error(mensagem, { duration: 10_000 });
+}
+
+/** Algo que a pessoa precisa preencher ou corrigir antes de continuar. */
+export function avisoAtencao(mensagem: string) {
+  if (mensagem) toast.warning(mensagem, { duration: 8_000 });
+}
+
+export function avisoSucesso(mensagem: string) {
+  if (mensagem) toast.success(mensagem, { duration: 6_000 });
+}
+
+// ---------- Datas e valores ----------
+
+export const DATA_MINIMA = "1900-01-01";
+export const DATA_MAXIMA = "2100-12-31";
+
+/** AAAA-MM-DD de uma data que existe no calendário e está entre 1900 e 2100. */
+export function dataIsoValida(valor: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const data = new Date(`${valor}T00:00:00.000Z`);
+  if (Number.isNaN(data.getTime()) || data.toISOString().slice(0, 10) !== valor) return false;
+  return valor >= DATA_MINIMA && valor <= DATA_MAXIMA;
+}
+
+/** O mesmo, para o texto DD/MM/AAAA. */
+export function dataBrValida(valor: string) {
+  const partes = valor.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return !!partes && dataIsoValida(`${partes[3]}-${partes[2]}-${partes[1]}`);
+}
+
+/** Data AAAA-MM-DD (ou data e hora) como DD/MM/AAAA, sem converter fuso. */
+export function dataCurta(valor?: string | null, vazio = "—") {
+  if (!valor) return vazio;
+  const iso = valor.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  return /^\d{2}\/\d{2}\/\d{4}/.test(valor) ? valor.slice(0, 10) : valor;
+}
+
+/** Data e hora no fuso do navegador. */
+export function formatarDataHora(valor?: string | null, vazio = "", opcoes?: Intl.DateTimeFormatOptions) {
+  if (!valor) return vazio;
+  const data = new Date(valor);
+  return Number.isNaN(data.getTime()) ? vazio : data.toLocaleString("pt-BR", opcoes);
+}
+
+/** DD/MM/AAAA para AAAA-MM-DD; null se a data não existir. */
+export function brParaIso(valor: string) {
+  const m = valor.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const data = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+/** Converte DD/MM/AAAA para o formato da API; outros textos seguem como estão. */
+export function normalizarDataParaApi(data: string) {
+  if (!data) return null;
+  const partes = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return partes ? `${partes[3]}-${partes[2]}-${partes[1]}` : data;
+}
+
+/** Hoje em AAAA-MM-DD, no horário UTC. */
+export const hojeISO = () => new Date().toISOString().slice(0, 10);
+
+/** Valor para um <input type="date">. */
+export const dataInput = (valor?: string | null) => (valor ? valor.slice(0, 10) : "");
+
+/** Dias de hoje até a data (negativo se já passou); null sem data. */
+export function diasAte(valor?: string | null) {
+  if (!valor) return null;
+  const alvo = new Date(`${valor.slice(0, 10)}T00:00:00`);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  return Math.round((alvo.getTime() - hoje.getTime()) / 86_400_000);
+}
+
+/** "R$ 1.234,50", como usado nos PDFs. */
+export const formatarReais = (valor: unknown) =>
+  `R$ ${(Number(valor) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// ---------- Imagens ----------
+
+/** Lê a imagem e a reduz (lado maior 1280px, JPEG 0,75) para o registro caber no banco e no envio. */
+export function lerImagemComprimida(arquivo: File, ladoMaximo = 1280, qualidade = 0.75): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error(`Não foi possível ler a imagem ${arquivo.name}`));
+    leitor.onload = () => {
+      const original = String(leitor.result);
+      const imagem = new Image();
+      imagem.onerror = () => resolve(original);
+      imagem.onload = () => {
+        try {
+          const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(imagem.width * escala));
+          canvas.height = Math.max(1, Math.round(imagem.height * escala));
+          const contexto = canvas.getContext("2d");
+          if (!contexto) return resolve(original);
+          contexto.fillStyle = "#fff";
+          contexto.fillRect(0, 0, canvas.width, canvas.height);
+          contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+          const reduzida = canvas.toDataURL("image/jpeg", qualidade);
+          resolve(reduzida.length < original.length ? reduzida : original);
+        } catch {
+          resolve(original);
+        }
+      };
+      imagem.src = original;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+/** Lê uma imagem escolhida pelo usuário e a reduz (lado maior e qualidade) para caber no banco e no PDF. */
+export function lerImagemReduzida(arquivo: File, ladoMax = 1100, qualidade = 0.72): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!arquivo.type.startsWith("image/")) return reject(new Error("Escolha um arquivo de imagem."));
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+    leitor.onload = () => {
+      const original = String(leitor.result);
+      const img = new Image();
+      img.onerror = () => reject(new Error("Imagem inválida."));
+      img.onload = () => {
+        const escala = Math.min(1, ladoMax / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * escala));
+        canvas.height = Math.max(1, Math.round(img.height * escala));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(original);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", qualidade));
+      };
+      img.src = original;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+// ---------- Listas ----------
+
+export function paginate<T>(items: T[], page: number, pageSize: number): T[] {
+  const start = (page - 1) * pageSize;
+  return items.slice(start, start + pageSize);
+}

@@ -44,76 +44,42 @@ import {
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-import { Medicao } from "@/lib/types";
 import {
-  calcularValorPlaca,
-  obterPlacasMedicao,
-  totalMedicao,
-  type PlacaMedicao,
-} from "@/lib/medicoes";
+  Medicao,
+  PlacaForm,
+  PlacaParceiro,
+  ParceiroForm,
+  FormState,
+  VendaMedicao,
+  VendaApi,
+  MedicaoApi,
+  ClienteMedicao,
+  EmpresaMedicao,
+  ParceiroMedicao,
+  ContratoOpcao,
+  OrientacaoPdf,
+  PlacaMedicao,
+} from "@/lib/types";
+import { calcularValorPlaca, obterPlacasMedicao, totalMedicao } from "@/lib/medicoes";
 import { gerarPdfMedicao } from "@/lib/pdf/pdfMedicao";
 import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
-import { escolherOrientacaoPdf, type OrientacaoPdf } from "@/lib/pdf/orientacao";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
+import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { StatusSelect } from "@/components/ui/status-select";
 import { compartilharWhatsApp } from "@/lib/whatsapp";
-import { deleteRegistro, formatCurrency, getPlacas } from "@/lib/utils";
+import {
+  deleteRegistro,
+  formatCurrency,
+  getPlacas,
+  hojeISO,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+  avisoSucesso,
+} from "@/lib/utils";
 
-const TIPO_HORA = "Valor por Hora";
-const TIPO_MENSAL = "Valor Mensal";
-
-type VendaMedicao = {
-  id: string;
-  numero: string;
-  cliente: string;
-  total: number | string;
-  sinal_medicao?: string | null;
-  placa_medicao?: string | null;
-};
-
-type VendaApi = VendaMedicao & { em_medicao: boolean; status?: string | null };
-
-type MedicaoApi = Omit<Medicao, "placas"> & {
-  placas: Array<string | PlacaMedicao>;
-  cliente_id?: string | number | null;
-  cliente_nome?: string | null;
-  obra?: string | null;
-  contrato_id?: string | number | null;
-  empresa_emitente_id?: string | number | null;
-  tipo_cobranca?: string | null;
-  dias_mes?: string | number | null;
-  valor_terceiro?: string | number | null;
-  horas_extras?: string | number | null;
-  vendas?: VendaMedicao[] | null;
-};
-
-type Parceiro = { id: string | number; nome: string };
-type Cliente = { id: string | number; nome: string };
-type Empresa = {
-  id: string | number;
-  nome: string;
-  tipo?: string | null;
-  razao_social?: string | null;
-  cnpj?: string | null;
-  logo?: string | null;
-  endereco?: string | null;
-  cidade?: string | null;
-  estado?: string | null;
-  telefone?: string | null;
-  email?: string | null;
-  cor_primaria?: string | null;
-  cor_secundaria?: string | null;
-};
-
-type PlacaForm = {
-  placa: string;
-  valor: string;
-  quantidade: string;
-  /** Modalidade da placa (só na frota; na parceria vale a do contrato). */
-  tipo: string;
-  equipamento: string;
-  horas_contratadas: string;
-};
+export const TIPO_HORA = "Valor por Hora";
+export const TIPO_MENSAL = "Valor Mensal";
 
 const placaVazia = (): PlacaForm => ({
   placa: "",
@@ -124,32 +90,7 @@ const placaVazia = (): PlacaForm => ({
   horas_contratadas: "",
 });
 
-/** Valores do parceiro para uma placa — separados dos do contratante para não misturar. */
-type PlacaParceiro = {
-  incluida: boolean;
-  valor: string;
-  quantidade: string;
-  horas_contratadas: string;
-  /** Parceiro desta placa; vazio = usa o parceiro padrão do lançamento. */
-  parceiro: string;
-};
-
 const placaParceiroVazia = (): PlacaParceiro => ({ incluida: true, valor: "", quantidade: "", horas_contratadas: "", parceiro: "" });
-
-type ParceiroForm = {
-  chave: string;
-  /** Id da medição do parceiro já salva (vazio em parceiro novo). */
-  id: string;
-  parceiro: string;
-  desconto_percentual: string;
-  data_vencimento: string;
-  valor_excedente: string;
-  vendas: VendaMedicao[];
-  corretor_nome: string;
-  corretor_valor: string;
-  observacoes: string;
-  placas: Record<string, PlacaParceiro>;
-};
 
 const novoParceiro = (): ParceiroForm => ({
   chave: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
@@ -164,34 +105,6 @@ const novoParceiro = (): ParceiroForm => ({
   observacoes: "",
   placas: {},
 });
-
-type ContratoOpcao = { equipamentos?: Array<{ placa?: string | null; horas?: string | number | null }>; id: string; numero?: string | null; contratante?: string | null; obra?: string | null; status?: string | null; vencido?: boolean; data_fim?: string | null };
-
-type FormState = {
-  contrato_id: string;
-  empresa_emitente_id: string;
-  modalidade: "" | "frota" | "parceria";
-  cliente_id: string;
-  cliente_nome: string;
-  obra: string;
-  data_medicao: string;
-  periodo_inicio: string;
-  periodo_fim: string;
-  data_vencimento: string;
-  tipo_cobranca: "" | typeof TIPO_HORA | typeof TIPO_MENSAL;
-  dias_mes: string;
-  placas: PlacaForm[];
-  valor_excedente: string;
-  vendas: VendaMedicao[];
-  corretor_nome: string;
-  corretor_valor: string;
-  observacoes: string;
-  obs_internas: string;
-  /** Uma medição de parceiro para cada item (podem ser parceiros diferentes, com as mesmas placas). */
-  parceiros: ParceiroForm[];
-};
-
-const hojeISO = () => new Date().toISOString().slice(0, 10);
 
 function dataInputLocal(data: Date) {
   const ano = data.getFullYear();
@@ -287,7 +200,7 @@ function ListaVendas({
           const alvo = numeroBusca.trim().toLowerCase();
           if (!alvo) return;
           const venda = disponiveis.find((v) => String(v.numero).toLowerCase() === alvo);
-          if (!venda) return alert("Venda/avaria não encontrada ou já usada em outra medição.");
+          if (!venda) return avisoAtencao("Venda/avaria não encontrada ou já usada em outra medição.");
           onAdicionar(venda);
           setNumeroBusca("");
         }}
@@ -354,9 +267,9 @@ export function Medicoes() {
   const [medicoes, setMedicoes] = useState<MedicaoApi[]>([]);
   const { autoria } = useAutoria("medicoes", medicoes);
   const [vendas, setVendas] = useState<VendaApi[]>([]);
-  const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [empresas, setEmpresas] = useState<Empresa[]>([]);
-  const [parceiros, setParceiros] = useState<Parceiro[]>([]);
+  const [clientes, setClientes] = useState<ClienteMedicao[]>([]);
+  const [empresas, setEmpresas] = useState<EmpresaMedicao[]>([]);
+  const [parceiros, setParceiros] = useState<ParceiroMedicao[]>([]);
   const [contratos, setContratos] = useState<ContratoOpcao[]>([]);
   const [placasFrota, setPlacasFrota] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
@@ -388,6 +301,8 @@ export function Medicoes() {
     const carregarLista = (url: string, setter: (dados: any[]) => void) =>
       fetch(url, { credentials: "include" })
         .then(async (response) => {
+          // sem permissão para essa lista: o campo correspondente fica vazio
+          if (response.status === 403) return;
           if (!response.ok) throw new Error(`Falha ao carregar ${url}`);
           const payload = await response.json();
           setter(payload.data || []);
@@ -495,7 +410,7 @@ export function Medicoes() {
         continue;
       }
       if (dados.some((d) => Number(d.valor) !== Number(dados[0].valor))) {
-        return alert(`Não é possível unificar: a placa ${pl.placa} tem valores diferentes nos lançamentos. Iguale os valores ou mantenha separados.`);
+        return avisoAtencao(`Não é possível unificar: a placa ${pl.placa} tem valores diferentes nos lançamentos. Iguale os valores ou mantenha separados.`);
       }
       placas[pl.placa] = {
         incluida: true,
@@ -557,17 +472,17 @@ export function Medicoes() {
 
   function adicionarPlaca() {
     const placa = novaPlaca.placa.trim().toUpperCase().replace(/\s+/g, "");
-    if (!form.modalidade) return alert("Selecione primeiro se a medição é com frota ou com parceria.");
+    if (!form.modalidade) return avisoAtencao("Selecione primeiro se a medição é com frota ou com parceria.");
     if (!tipoNova) {
-      return alert(ehParceria ? "Selecione o tipo de lançamento (hora ou mensal)." : "Selecione o tipo de contrato da placa (hora ou mensal).");
+      return avisoAtencao(ehParceria ? "Selecione o tipo de lançamento (hora ou mensal)." : "Selecione o tipo de contrato da placa (hora ou mensal).");
     }
-    if (!placa) return alert("Informe a placa.");
+    if (!placa) return avisoAtencao("Informe a placa.");
     if (form.modalidade === "frota" && !placasFrota.some((p) => p.toUpperCase().replace(/\s+/g, "") === placa)) {
-      return alert("Para medição com frota, a placa deve estar cadastrada na frota.");
+      return avisoAtencao("Para medição com frota, a placa deve estar cadastrada na frota.");
     }
-    if (form.placas.some((p) => p.placa === placa)) return alert("Esta placa já foi adicionada.");
-    if (!(Number(novaPlaca.valor) > 0)) return alert(ehHora ? "Informe o valor da hora." : "Informe o valor mensal.");
-    if (!(Number(novaPlaca.quantidade) > 0)) return alert(ehHora ? "Informe as horas trabalhadas." : "Informe os dias trabalhados.");
+    if (form.placas.some((p) => p.placa === placa)) return avisoAtencao("Esta placa já foi adicionada.");
+    if (!(Number(novaPlaca.valor) > 0)) return avisoAtencao(ehHora ? "Informe o valor da hora." : "Informe o valor mensal.");
+    if (!(Number(novaPlaca.quantidade) > 0)) return avisoAtencao(ehHora ? "Informe as horas trabalhadas." : "Informe os dias trabalhados.");
     const equipamento = novaPlaca.equipamento.trim() || equipamentosPorPlaca[placa] || "";
     // Vendas/avarias (ex.: geradas na desmobilização) desta placa e deste contratante entram sozinhas na medição.
     const normaliza = (s: string) => s.trim().toLowerCase();
@@ -583,7 +498,7 @@ export function Medicoes() {
       vendas: [...atual.vendas, ...automaticas.map(paraVenda)],
     }));
     if (automaticas.length) {
-      alert(`${automaticas.length === 1 ? "A venda/avaria" : "As vendas/avarias"} ${automaticas.map((v) => v.numero).join(", ")} da placa ${placa} ${automaticas.length === 1 ? "foi incluída" : "foram incluídas"} na medição.`);
+      avisoSucesso(`${automaticas.length === 1 ? "A venda/avaria" : "As vendas/avarias"} ${automaticas.map((v) => v.numero).join(", ")} da placa ${placa} ${automaticas.length === 1 ? "foi incluída" : "foram incluídas"} na medição.`);
     }
     setNovaPlaca(placaVazia());
   }
@@ -675,26 +590,26 @@ export function Medicoes() {
   }
 
   async function salvar(semContrato = false, confirmadoHoras = false) {
-    if (!form.modalidade) return alert("Informe se a medição é com parceria ou com frota cadastrada.");
-    if (!form.placas.length) return alert("Adicione ao menos uma placa.");
-    if (form.placas.some((p) => !tipoDaPlaca(p))) return alert("Informe se cada placa é por hora ou mensal.");
+    if (!form.modalidade) return avisoAtencao("Informe se a medição é com parceria ou com frota cadastrada.");
+    if (!form.placas.length) return avisoAtencao("Adicione ao menos uma placa.");
+    if (form.placas.some((p) => !tipoDaPlaca(p))) return avisoAtencao("Informe se cada placa é por hora ou mensal.");
     if (form.placas.some((p) => !(Number(p.quantidade) > 0))) {
-      return alert("Informe as horas ou os dias trabalhados de cada placa.");
+      return avisoAtencao("Informe as horas ou os dias trabalhados de cada placa.");
     }
     const tiposUsados = [...new Set(form.placas.map(tipoDaPlaca))];
     const tipoMedicao = tiposUsados.length > 1 ? "Misto" : tiposUsados[0];
     if (ehParceria) {
-      if (!form.parceiros.length) return alert("Adicione ao menos um parceiro.");
+      if (!form.parceiros.length) return avisoAtencao("Adicione ao menos um parceiro.");
       for (const [indice, par] of form.parceiros.entries()) {
         const rotulo = par.parceiro.trim() || `Parceiro ${indice + 1}`;
         const incluidas = placasDoParceiro(par);
-        if (!incluidas.length) return alert(`Marque ao menos uma placa para ${rotulo}.`);
+        if (!incluidas.length) return avisoAtencao(`Marque ao menos uma placa para ${rotulo}.`);
         for (const pl of incluidas) {
           const d = par.placas[pl.placa];
-          if (!par.parceiro.trim() && !d?.parceiro?.trim()) return alert(`${rotulo}: informe o parceiro da placa ${pl.placa} (ou um parceiro padrão).`);
-          if (!d || d.valor === "" || !(Number(d.valor) >= 0)) return alert(`${rotulo}: informe o valor do parceiro para a placa ${pl.placa}.`);
+          if (!par.parceiro.trim() && !d?.parceiro?.trim()) return avisoAtencao(`${rotulo}: informe o parceiro da placa ${pl.placa} (ou um parceiro padrão).`);
+          if (!d || d.valor === "" || !(Number(d.valor) >= 0)) return avisoAtencao(`${rotulo}: informe o valor do parceiro para a placa ${pl.placa}.`);
           if (d.quantidade === "" || !(Number(d.quantidade) >= 0)) {
-            return alert(`${rotulo}: informe ${tipoDaPlaca(pl) === TIPO_HORA ? "as horas" : "os dias"} trabalhados da placa ${pl.placa}.`);
+            return avisoAtencao(`${rotulo}: informe ${tipoDaPlaca(pl) === TIPO_HORA ? "as horas" : "os dias"} trabalhados da placa ${pl.placa}.`);
           }
         }
       }
@@ -795,7 +710,7 @@ export function Medicoes() {
       await carregar();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar a medição."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar a medição."));
     } finally {
       setSalvando(false);
     }
@@ -803,7 +718,7 @@ export function Medicoes() {
 
   async function excluir(medicao: MedicaoApi) {
     if (medicao.status !== "aguardando") {
-      alert("Só é possível excluir medições com status Aguardando aprovação.");
+      avisoAtencao("Só é possível excluir medições com status Aguardando aprovação.");
       return;
     }
     const aviso = medicao.papel === "parceiro"
@@ -815,7 +730,7 @@ export function Medicoes() {
       if (!(await deleteRegistro(`/api/medicoes/${medicao.id}`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir a medição."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a medição."));
     } finally {
       setProcessandoId(null);
     }
@@ -830,8 +745,8 @@ export function Medicoes() {
   async function confirmarAprovacao() {
     if (!aprovando) return;
     const desconto = Number(descontoAprovacao.replace(",", ".")) || 0;
-    if (desconto < 0) return alert("O desconto não pode ser negativo.");
-    if (desconto > Number(aprovando.valor || 0)) return alert("O desconto não pode ser maior que o valor da medição.");
+    if (desconto < 0) return avisoAtencao("O desconto não pode ser negativo.");
+    if (desconto > Number(aprovando.valor || 0)) return avisoAtencao("O desconto não pode ser maior que o valor da medição.");
     setProcessandoId(String(aprovando.id));
     try {
       await chamarApi(`/api/medicoes/${aprovando.id}/acao`, "POST", {
@@ -841,7 +756,7 @@ export function Medicoes() {
       setAprovando(null);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível aprovar a medição."));
+      avisoErro(mensagemErro(erro, "Não foi possível aprovar a medição."));
     } finally {
       setProcessandoId(null);
     }
@@ -1760,7 +1675,6 @@ export function Medicoes() {
                 id="desconto-aprovacao"
                 value={descontoAprovacao}
                 onValueChange={(v) => setDescontoAprovacao(v)}
-                placeholder="0,00"
               />
               <p className="text-xs text-muted-foreground">
                 O desconto não altera o valor original do contrato: fica registrado à parte e vale só para o lançamento financeiro.

@@ -8,13 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, dataCurta } from "@/lib/utils";
 import { montarRelatorioPendencias } from "@/lib/relatorio-pendencias";
-
-type Coluna = { chave: string; rotulo: string; tipo: "texto" | "moeda" | "numero" | "data" };
-type Linha = Record<string, string | number | null>;
-type Relatorio = { titulo: string; colunas: Coluna[]; linhas: Linha[]; totais: Record<string, number>; somar: string[] };
-type Empresa = { id: string | number; nome: string };
+import type { ColunaRelatorio, EmpresaRelatorio, Relatorio, LinhaRelatorio } from "@/lib/types";
 
 const ROTULOS: Record<string, string> = {
   faturamento: "Faturamento por período",
@@ -51,12 +47,10 @@ const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"
 // Relatórios que mostram a posição atual, sem usar o período.
 const SEM_PERIODO = new Set(["estoque", "pneus-estoque", "pendencias", "frota"]);
 
-const formatarData = (valor: string) => (/^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor.split("-").reverse().join("/") : valor);
-
-function formatar(coluna: Coluna, valor: string | number | null) {
+function formatar(coluna: ColunaRelatorio, valor: string | number | null) {
   if (valor === null || valor === undefined || valor === "") return "-";
   if (coluna.tipo === "moeda") return formatCurrency(Number(valor));
-  if (coluna.tipo === "data") return formatarData(String(valor));
+  if (coluna.tipo === "data") return dataCurta(String(valor), "");
   return String(valor);
 }
 
@@ -67,7 +61,7 @@ function hojeIso() {
 export function Relatorios() {
   const [tipos, setTipos] = useState<string[]>([]);
   const [tipo, setTipo] = useState("");
-  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [empresas, setEmpresas] = useState<EmpresaRelatorio[]>([]);
   const [empresa, setEmpresa] = useState("");
   const [modo, setModo] = useState<"simplificado" | "detalhado">("detalhado");
   const [inicio, setInicio] = useState(() => `${hojeIso().slice(0, 8)}01`);
@@ -123,14 +117,14 @@ export function Relatorios() {
   const exibicao = useMemo(() => {
     if (!relatorio) return null;
     if (modo === "detalhado") return { colunas: relatorio.colunas, linhas: relatorio.linhas };
-    const grupos = new Map<string, Linha>();
+    const grupos = new Map<string, LinhaRelatorio>();
     for (const linha of relatorio.linhas) {
       const nome = String(linha.empresa ?? "Geral");
       const atual = grupos.get(nome) ?? { empresa: nome, ...Object.fromEntries(relatorio.somar.map((c) => [c, 0])) };
       for (const c of relatorio.somar) atual[c] = Math.round((Number(atual[c]) + Number(linha[c] || 0)) * 100) / 100;
       grupos.set(nome, atual);
     }
-    const colunas: Coluna[] = [
+    const colunas: ColunaRelatorio[] = [
       { chave: "empresa", rotulo: "Empresa", tipo: "texto" },
       ...relatorio.colunas.filter((c) => relatorio.somar.includes(c.chave)),
     ];
@@ -210,7 +204,7 @@ export function Relatorios() {
               <CardHeader>
                 <CardTitle>{relatorio.titulo}</CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  {SEM_PERIODO.has(tipo) ? "Posição atual" : `${formatarData(inicio)} a ${formatarData(fim)}`}
+                  {SEM_PERIODO.has(tipo) ? "Posição atual" : `${dataCurta(inicio, "")} a ${dataCurta(fim, "")}`}
                   {" · "}{nomeEmpresa ?? "Todas as empresas"}{" · "}{modo === "detalhado" ? "Detalhado" : "Simplificado"}
                 </p>
               </CardHeader>

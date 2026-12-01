@@ -1,10 +1,4 @@
-export type OrientacaoPdf = "landscape" | "portrait";
-
-/** Opções do modal: `fotos` exibe a escolha "gerar com ou sem fotos" (só para documentos que têm fotos). */
-export type OpcoesModalPdf = { fotos?: boolean };
-
-type ResolverOrientacao = (orientacao: OrientacaoPdf | null) => void;
-type OrientacaoHandler = (resolver: ResolverOrientacao, opcoes?: OpcoesModalPdf) => void;
+import type { OrientacaoHandler, OpcoesModalPdf, OrientacaoPdf } from "@/lib/types";
 
 let orientacaoHandler: OrientacaoHandler | null = null;
 

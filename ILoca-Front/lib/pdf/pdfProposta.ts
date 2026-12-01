@@ -1,9 +1,8 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { Proposta } from "@/lib/types";
-import { entregarPdf, type EntregaPdf } from "@/lib/pdf/entrega";
-import type { OrientacaoPdf } from "@/lib/pdf/orientacao";
-import { corEmpresaRgb, type Rgb } from "@/lib/pdf/cores";
+import { Proposta, EntregaPdf, OrientacaoPdf, Rgb } from "@/lib/types";
+import { entregarPdf } from "@/lib/pdf/entrega";
+import { corEmpresaRgb } from "@/lib/pdf/cores";
 import {
   filtrarFrases,
   frasesDoGrupo,

@@ -2,8 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
-
-export type FonteCadastro = "clientes" | "parceiros" | "funcionarios";
+import type { FonteCadastro, NomeCadastroInputProps } from "@/lib/types";
 
 const cache: Partial<Record<FonteCadastro, Promise<string[]>>> = {};
 
@@ -44,19 +43,8 @@ export function nomeNoCadastro(nomes: string[], valor?: string | null) {
   return !v || nomes.length === 0 || nomes.some((n) => n.toLowerCase() === v);
 }
 
-type Props = {
-  value: string;
-  onChange: (valor: string) => void;
-  fontes: FonteCadastro[];
-  id?: string;
-  placeholder?: string;
-  className?: string;
-  /** Texto do aviso quando o nome digitado não está no cadastro. */
-  aviso?: string;
-};
-
 /** Campo de nome com busca no cadastro (evita nome que "não bate") e aviso quando não existe. */
-export function NomeCadastroInput({ value, onChange, fontes, id, placeholder, className, aviso }: Props) {
+export function NomeCadastroInput({ value, onChange, fontes, id, placeholder, className, aviso }: NomeCadastroInputProps) {
   const nomes = useNomesCadastro(fontes);
   const lista = useId();
   const fora = !nomeNoCadastro(nomes, value);

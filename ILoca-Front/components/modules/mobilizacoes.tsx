@@ -16,34 +16,32 @@ import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { deleteRegistro, formatarData, getNomesClientes } from "@/lib/utils";
+import {
+  deleteRegistro,
+  formatarData,
+  getNomesClientes,
+  brParaIso,
+  chamarApi,
+  mensagemErro,
+  lerImagemComprimida,
+  avisoAtencao,
+  avisoErro,
+  avisoSucesso,
+} from "@/lib/utils";
 import { AnexoFotos } from "../ui/anexo-fotos";
 import { fotosDoGrupo, gruposFotos, GRUPOS_FOTOS_LEGADOS } from "@/lib/common";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { StatusSelect } from "@/components/ui/status-select";
-import { lerImagemComprimida } from "@/lib/imagem";
 import { compartilharWhatsApp } from "@/lib/whatsapp";
-import { Mobilizacao } from "@/lib/types";
+import { Mobilizacao, MobilizacaoForm } from "@/lib/types";
 import { generateMobilizacaoPDF } from "../../lib/pdf/pdfMobilizacao";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 
 
 
-type MobilizacaoForm = Omit<Mobilizacao, "id">;
-
 /** AAAA-MM-DD (ou ISO completo) → DD/MM/AAAA para exibir no campo de texto. */
 function isoParaBr(valor?: string | null) {
   const m = String(valor ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(valor ?? "");
-}
-
-/** DD/MM/AAAA → AAAA-MM-DD; devolve null se a data não existir. */
-function brParaIso(valor: string) {
-  const m = valor.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!m) return null;
-  const iso = `${m[3]}-${m[2]}-${m[1]}`;
-  const d = new Date(`${iso}T00:00:00.000Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
 const OPCOES_STATUS = [
@@ -304,7 +302,7 @@ export function Mobilizacoes() {
       }));
     } catch (error) {
       console.error("Erro ao processar fotos:", error);
-      alert("Não foi possível carregar uma ou mais imagens.");
+      avisoErro("Não foi possível carregar uma ou mais imagens.");
     }
 
     event.target.value = "";
@@ -392,23 +390,23 @@ export function Mobilizacoes() {
     const temData = ehDesmob ? !!(String(form.data || "").trim() || String(form.data_chegada || "").trim()) : !!String(form.data || "").trim();
     if (!temData) faltando.push(ehDesmob ? "a data de saída ou a de chegada" : "a data");
     if (faltando.length) {
-      return alert(`Preencha todos os dados antes de salvar. Falta informar: ${faltando.join(", ")}.`);
+      return avisoAtencao(`Preencha todos os dados antes de salvar. Falta informar: ${faltando.join(", ")}.`);
     }
     if (nomesClientes.length > 0 && !nomesClientes.includes(String(form.contratante).trim())) {
-      return alert("O contratante precisa ser um cliente do cadastro (evita erro de nome em vendas e medições). Escolha na lista ou cadastre o cliente antes.");
+      return avisoErro("O contratante precisa ser um cliente do cadastro (evita erro de nome em vendas e medições). Escolha na lista ou cadastre o cliente antes.");
     }
     for (const [campo, rotulo] of [["data", "A data de saída"], ["data_chegada", "A data de chegada"]] as const) {
       const valor = String(form[campo] ?? "").trim();
-      if (valor && !brParaIso(valor)) return alert(`${rotulo} inválida. Use o formato DD/MM/AAAA.`);
+      if (valor && !brParaIso(valor)) return avisoAtencao(`${rotulo} inválida. Use o formato DD/MM/AAAA.`);
     }
 
     let vendaAvaria: Record<string, unknown> | undefined;
     if (gerarVenda && !editando && ehDesmob) {
       const itens = itensVenda.filter((i) => i.desc.trim() || Number(i.val) > 0);
-      if (!vendaPlaca.trim()) return alert("Informe a placa da venda/avaria para ela sair na medição.");
-      if (!itens.length) return alert("Informe ao menos um item da venda/avaria ou desmarque a opção de gerar venda.");
+      if (!vendaPlaca.trim()) return avisoAtencao("Informe a placa da venda/avaria para ela sair na medição.");
+      if (!itens.length) return avisoAtencao("Informe ao menos um item da venda/avaria ou desmarque a opção de gerar venda.");
       if (itens.some((i) => !i.desc.trim() || !(Number(i.qtd) > 0) || !(Number(i.val) >= 0))) {
-        return alert("Revise os itens da venda/avaria: descrição, quantidade e valor são obrigatórios.");
+        return avisoErro("Revise os itens da venda/avaria: descrição, quantidade e valor são obrigatórios.");
       }
       vendaAvaria = {
         cliente: form.contratante,
@@ -431,12 +429,12 @@ export function Mobilizacoes() {
         editando ? "PUT" : "POST",
         vendaAvaria ? { ...dadosForm, venda_avaria: vendaAvaria } : dadosForm,
       );
-      if (vendaAvaria) alert("Desmobilização e venda/avaria salvas. A venda já aparece na lista de Vendas.");
+      if (vendaAvaria) avisoSucesso("Desmobilização e venda/avaria salvas. A venda já aparece na lista de Vendas.");
       await carregar();
       setDialogOpen(false);
     } catch (error) {
       console.error(error);
-      alert(mensagemErro(error, "Não foi possível salvar a mobilização."));
+      avisoErro(mensagemErro(error, "Não foi possível salvar a mobilização."));
     } finally {
       setSalvando(false);
     }
@@ -657,7 +655,7 @@ export function Mobilizacoes() {
                                     await carregar();
                                   } catch (error) {
                                     console.error("Erro ao excluir:", error);
-                                    alert("Não foi possível excluir a mobilização.");
+                                    avisoErro("Não foi possível excluir a mobilização.");
                                   } finally {
                                     setExcluindo(null);
                                   }
@@ -730,7 +728,7 @@ export function Mobilizacoes() {
                   <Input
                     id="data"
                     type="text"
-                    placeholder="DD/MM/AAAA"
+                    dataBr placeholder="DD/MM/AAAA"
                     maxLength={10}
                     value={form.data || ""}
                     onChange={(e) => alterar("data", formatarData(e.target.value))}
@@ -742,7 +740,7 @@ export function Mobilizacoes() {
                   <Input
                     id="data_chegada"
                     type="text"
-                    placeholder="DD/MM/AAAA"
+                    dataBr placeholder="DD/MM/AAAA"
                     maxLength={10}
                     value={form.data_chegada || ""}
                     onChange={(e) => alterar("data_chegada", formatarData(e.target.value))}

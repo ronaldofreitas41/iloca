@@ -8,44 +8,19 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Moon,
+  Sun,
   User,
   X,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { alternarTema, useTemaEscuro } from "@/lib/tema";
 import { Dado, Logo } from "@/components/brand/logo";
 import { normalizarPermissoes } from "@/lib/utils";
 import { navGroups } from "@/lib/common";
 import { ehSuperAdmin, EVENTO_USUARIO } from "@/lib/sessao";
-
-interface Usuario {
-  id: string;
-  nome: string;
-  login: string;
-  perfil: string;
-  empresaId?: number | null;
-  permissoes?: Record<string, boolean> | string[] | string | null;
-}
-
-interface SidebarProps {
-  collapsed?: boolean;
-  onCollapsedChange?: (collapsed: boolean) => void;
-  onClose?: () => void;
-}
-
-interface NavItem {
-  href: string;
-  label: string;
-  resource?: string;
-  somenteAdmin?: boolean;
-  icon: ComponentType<{ className?: string }>;
-}
-
-interface NavGroup {
-  label: string;
-  solo?: boolean;
-  items: NavItem[];
-}
+import type { NavItemSidebar, UsuarioSidebar, SidebarProps, NavGroup } from "@/lib/types";
 
 /** Telas cujo back-end ainda não foi portado (aparecem de volta quando o serviço existir). */
 const MODULOS_INDISPONIVEIS = new Set(["fluxo"]);
@@ -56,7 +31,7 @@ const MODULOS_INDISPONIVEIS = new Set(["fluxo"]);
  * - ADMIN vê tudo da própria empresa, mais Usuários e Auditoria;
  * - demais perfis veem somente os módulos que receberam.
  */
-function usuarioPodeAcessar(item: NavItem, usuario: Usuario | null) {
+function usuarioPodeAcessar(item: NavItemSidebar, usuario: UsuarioSidebar | null) {
   if (!usuario) return false;
   const perfil = String(usuario.perfil ?? "").toUpperCase();
 
@@ -89,7 +64,8 @@ export function Sidebar({
   const router = useRouter();
 
   const [collapsedState, setCollapsedState] = useState(false);
-  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [usuario, setUsuario] = useState<UsuarioSidebar | null>(null);
+  const temaEscuro = useTemaEscuro();
   const [saindo, setSaindo] = useState(false);
   const [pendenciasQtd, setPendenciasQtd] = useState(0);
   const [vencidasQtd, setVencidasQtd] = useState(0);
@@ -104,7 +80,7 @@ export function Sidebar({
   useEffect(() => {
     if (logadoComoSuperAdmin()) return;
     let ativo = true;
-    fetch("/api/pendencias", { credentials: "include" })
+    fetch("/api/pendencias", { credentials: "include", semBarra: true })
       .then((resposta) => (resposta.ok ? resposta.json() : null))
       .then((dados) => {
         if (!ativo || !dados) return;
@@ -124,7 +100,7 @@ export function Sidebar({
   useEffect(() => {
     if (logadoComoSuperAdmin()) return;
     let ativo = true;
-    fetch("/api/contas-vencidas", { credentials: "include" })
+    fetch("/api/contas-vencidas", { credentials: "include", semBarra: true })
       .then((resposta) => (resposta.ok ? resposta.json() : null))
       .then((dados) => {
         if (!ativo || !dados) return;
@@ -262,7 +238,7 @@ export function Sidebar({
     });
   }
 
-  function temAcesso(item: NavItem) {
+  function temAcesso(item: NavItemSidebar) {
     return usuarioPodeAcessar(item, usuario);
   }
 
@@ -314,7 +290,7 @@ export function Sidebar({
       >
         {!collapsed ? (
           <Link href="/dashboard" aria-label="iloca" className="flex min-w-0 items-center">
-            <Logo className="h-7" color="#0f1b2d" />
+            <Logo className="h-7" color="var(--foreground)" />
           </Link>
         ) : (
           <Dado className="h-9 w-9" />
@@ -519,6 +495,7 @@ export function Sidebar({
           </div>
         )}
 
+        <div className={cn("flex gap-1", collapsed ? "flex-col" : "items-center")}>
         <button
           type="button"
           onClick={handleLogout}
@@ -526,7 +503,7 @@ export function Sidebar({
           title={collapsed ? "Sair" : undefined}
           aria-label="Sair"
           className={cn(
-            "flex min-h-10 w-full items-center rounded-lg text-sm text-red-600 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60",
+            "flex min-h-10 min-w-0 flex-1 items-center rounded-lg text-sm text-red-600 transition-colors hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-60",
             collapsed ? "justify-center px-0" : "gap-3 px-3",
           )}
         >
@@ -534,6 +511,20 @@ export function Sidebar({
 
           {!collapsed && <span>{saindo ? "Saindo..." : "Sair"}</span>}
         </button>
+
+        <button
+          type="button"
+          onClick={alternarTema}
+          aria-label={temaEscuro ? "Mudar para o tema claro" : "Mudar para o tema escuro"}
+          title={temaEscuro ? "Tema escuro (clique para o claro)" : "Tema claro (clique para o escuro)"}
+          className={cn(
+            "flex h-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+            collapsed ? "w-full" : "w-10 border border-border",
+          )}
+        >
+          {temaEscuro ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5" />}
+        </button>
+        </div>
       </div>
     </aside>
   );

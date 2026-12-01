@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { usuarioDaApi, type UsuarioApi } from "@/lib/sessao";
+import { usuarioDaApi } from "@/lib/sessao";
+import type { UsuarioApi } from "@/lib/types";
 
 const PUBLICAS = ["/", "/login"];
 
@@ -102,7 +103,7 @@ export function SessaoGuard() {
       const agora = Date.now();
       if (agora - ultimaChecagem < 5000) return;
       ultimaChecagem = agora;
-      fetch("/api/auth/me", { credentials: "include" }).catch(() => undefined);
+      fetch("/api/auth/me", { credentials: "include", semBarra: true }).catch(() => undefined);
     };
     const fim = expiraEm();
     const temporizador = fim ? window.setTimeout(irParaLogin, Math.max(0, fim - Date.now()) + 500) : undefined;

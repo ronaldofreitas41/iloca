@@ -17,8 +17,7 @@ import {
 } from "lucide-react";
 
 import { Sidebar } from "@/components/layout/sidebar";
-import { mensagemErro } from "@/lib/api-client";
-import { deleteRegistro } from "@/lib/utils";
+import { deleteRegistro, formatarTelefone, mensagemErro, avisoAtencao, avisoErro } from "@/lib/utils";
 import { PlacaInput } from "@/components/ui/placa-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,55 +31,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SortableListControls, useSortableData } from "@/components/ui/sortable-table";
-
-type Equipamento = {
-  id: string | number;
-  placa?: string | null;
-  tipo?: string | null;
-  marca?: string | null;
-  modelo?: string | null;
-};
-
-type Manutencao = {
-  id: string;
-  osNum?: string | null;
-  eqId?: string | null;
-  placa?: string | null;
-  tipo?: string | null;
-  en?: string | null;
-  km?: string | number | null;
-  hr?: string | number | null;
-};
-
-type Revisao = {
-  id: string | number;
-  equipamento_id?: string | number | null;
-  km_atual?: string | number | null;
-  km_proxima?: string | number | null;
-  horas_atual?: string | number | null;
-  horas_proxima?: string | number | null;
-  data_realizacao?: string | null;
-  status?: string | null;
-  observacoes?: string | null;
-};
-
-type FormData = {
-  equipamentoId: string;
-  placaManual: string;
-  dataContato: string;
-  contato: string;
-  telefone: string;
-  telefone2: string;
-  responsavel: string;
-  telefoneResp: string;
-  ultimaRevisaoKm: string;
-  ultimaRevisaoHr: string;
-  intervaloKm: string;
-  intervaloHr: string;
-  kmAtual: string;
-  hrAtual: string;
-  observacoes: string;
-};
+import type { RevisaoForm, EquipamentoRevisao, ManutencaoRevisao, Revisao } from "@/lib/types";
 
 /** Data de hoje no fuso do usuário (toISOString usaria UTC e viraria "amanhã" à noite). */
 function hojeLocal() {
@@ -88,7 +39,7 @@ function hojeLocal() {
   return new Date(agora.getTime() - agora.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-const formularioInicial: FormData = {
+const formularioInicial: RevisaoForm = {
   equipamentoId: "",
   placaManual: "",
   dataContato: hojeLocal(),
@@ -119,7 +70,7 @@ function formatarNumero(valor: number) {
 
 function lerObservacoes(
   valor?: string | null,
-): Partial<FormData> & { ultimaOs?: string; origem?: string } {
+): Partial<RevisaoForm> & { ultimaOs?: string; origem?: string } {
   if (!valor) return {};
 
   try {
@@ -140,7 +91,7 @@ function realizacaoAntiga(data?: string | null) {
   return new Date(`${iso}T00:00:00`) < limite;
 }
 
-function nomeEquipamento(equipamento?: Equipamento, placaManual?: string) {
+function nomeEquipamento(equipamento?: EquipamentoRevisao, placaManual?: string) {
   if (!equipamento) return placaManual || "Equipamento não identificado";
   return [
     equipamento.placa,
@@ -152,7 +103,7 @@ function nomeEquipamento(equipamento?: Equipamento, placaManual?: string) {
     .join(" - ");
 }
 
-function calcularSituacao(form: FormData) {
+function calcularSituacao(form: RevisaoForm) {
   const kmLimite = numero(form.ultimaRevisaoKm) + numero(form.intervaloKm);
   const hrLimite = numero(form.ultimaRevisaoHr) + numero(form.intervaloHr);
   const kmInformado = numero(form.kmAtual);
@@ -173,10 +124,10 @@ function calcularSituacao(form: FormData) {
 }
 
 export default function AcompRevisaoPage() {
-  const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
-  const [manutencoes, setManutencoes] = useState<Manutencao[]>([]);
+  const [equipamentos, setEquipamentos] = useState<EquipamentoRevisao[]>([]);
+  const [manutencoes, setManutencoes] = useState<ManutencaoRevisao[]>([]);
   const [revisoes, setRevisoes] = useState<Revisao[]>([]);
-  const [form, setForm] = useState<FormData>(formularioInicial);
+  const [form, setForm] = useState<RevisaoForm>(formularioInicial);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Revisao | null>(null);
   const [busca, setBusca] = useState("");
@@ -215,7 +166,7 @@ export default function AcompRevisaoPage() {
     carregar();
   }, [carregar]);
 
-  function alterar(campo: keyof FormData, valor: string) {
+  function alterar(campo: keyof RevisaoForm, valor: string) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
   }
 
@@ -278,10 +229,10 @@ export default function AcompRevisaoPage() {
         kmAtual: String(dados.kmAtual || ""),
         hrAtual: String(dados.hrAtual || ""),
         contato: dados.contato || "",
-        telefone: dados.telefone || "",
-        telefone2: dados.telefone2 || "",
+        telefone: formatarTelefone(String(dados.telefone || "")),
+        telefone2: formatarTelefone(String(dados.telefone2 || "")),
         responsavel: dados.responsavel || "",
-        telefoneResp: dados.telefoneResp || "",
+        telefoneResp: formatarTelefone(String(dados.telefoneResp || "")),
         observacoes: dados.observacoes || "",
       }));
     }
@@ -312,10 +263,10 @@ export default function AcompRevisaoPage() {
       kmAtual: String(dados.kmAtual || ""),
       hrAtual: String(dados.hrAtual || ""),
       contato: dados.contato || "",
-      telefone: dados.telefone || "",
-      telefone2: dados.telefone2 || "",
+      telefone: formatarTelefone(String(dados.telefone || "")),
+      telefone2: formatarTelefone(String(dados.telefone2 || "")),
       responsavel: dados.responsavel || "",
-      telefoneResp: dados.telefoneResp || "",
+      telefoneResp: formatarTelefone(String(dados.telefoneResp || "")),
       observacoes: dados.observacoes || "",
     });
     setDialogOpen(true);
@@ -328,7 +279,7 @@ export default function AcompRevisaoPage() {
     if (salvando) return;
     // sem equipamento nem ID digitado o alerta de revisão não teria como ser identificado
     if (!form.equipamentoId && !form.placaManual.trim()) {
-      alert("Selecione a placa ou digite o ID/placa do equipamento.");
+      avisoAtencao("Selecione a placa ou digite o ID/placa do equipamento.");
       return;
     }
     setSalvando(true);
@@ -379,7 +330,7 @@ export default function AcompRevisaoPage() {
       setDialogOpen(false);
     } catch (error) {
       console.error(error);
-      alert("Erro ao salvar o acompanhamento de revisão.");
+      avisoErro("Erro ao salvar o acompanhamento de revisão.");
     } finally {
       setSalvando(false);
     }
@@ -393,7 +344,7 @@ export default function AcompRevisaoPage() {
       if (!(await deleteRegistro(`/api/revisoes/${revisao.id}`))) return;
       setRevisoes((atual) => atual.filter((item) => String(item.id) !== String(revisao.id)));
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir o acompanhamento."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o acompanhamento."));
     } finally {
       setExcluindoId(null);
     }
@@ -729,13 +680,13 @@ export default function AcompRevisaoPage() {
                           <Phone className="h-3.5 w-3.5" />
                           Motorista:{" "}
                           {dados.contato || "não informado"}
-                          {dados.telefone ? ` · ${dados.telefone}` : ""}
+                          {dados.telefone ? ` · ${formatarTelefone(String(dados.telefone))}` : ""}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <Phone className="h-3.5 w-3.5" />
                           Responsável:{" "}
                           {dados.responsavel || "não informado"}
-                          {dados.telefoneResp ? ` · ${dados.telefoneResp}` : ""}
+                          {dados.telefoneResp ? ` · ${formatarTelefone(String(dados.telefoneResp))}` : ""}
                         </span>
                       </div>
                     </CardContent>
@@ -808,8 +759,11 @@ export default function AcompRevisaoPage() {
             <div className="space-y-2">
               <Label>Telefone do motorista</Label>
               <Input
+                type="tel"
+                inputMode="numeric"
+                placeholder="(00) 00000-0000"
                 value={form.telefone}
-                onChange={(event) => alterar("telefone", event.target.value)}
+                onChange={(event) => alterar("telefone", formatarTelefone(event.target.value))}
               />
             </div>
             <div className="space-y-2">
@@ -822,8 +776,11 @@ export default function AcompRevisaoPage() {
             <div className="space-y-2">
               <Label>Telefone do responsável</Label>
               <Input
+                type="tel"
+                inputMode="numeric"
+                placeholder="(00) 00000-0000"
                 value={form.telefoneResp}
-                onChange={(event) => alterar("telefoneResp", event.target.value)}
+                onChange={(event) => alterar("telefoneResp", formatarTelefone(event.target.value))}
               />
             </div>
             <div className="border-t border-border pt-4 sm:col-span-2">

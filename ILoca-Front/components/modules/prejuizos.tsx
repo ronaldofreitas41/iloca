@@ -19,23 +19,16 @@ import { InputMoeda } from "@/components/ui/input-moeda";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
-
-type Prejuizo = {
-  id: string | number;
-  numero?: string | null;
-  cliente?: string | null;
-  descricao?: string | null;
-  valor?: number | string | null;
-  vencimento_original?: string | null;
-  data?: string | null;
-  status?: string | null;
-  observacoes?: string | null;
-  conta_receber_id?: string | null;
-};
-
-type Parcela = { valor: string; data_vencimento: string };
+import {
+  deleteRegistro,
+  formatCurrency,
+  formatDate,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import type { Prejuizo, ParcelaPrejuizo } from "@/lib/types";
 
 const ROTULO: Record<string, string> = { aberto: "Em aberto", negociado: "Negociado" };
 
@@ -48,7 +41,7 @@ export function Prejuizos() {
   const [carregando, setCarregando] = useState(false);
 
   const [negociando, setNegociando] = useState<Prejuizo | null>(null);
-  const [parcelas, setParcelas] = useState<Parcela[]>([{ valor: "", data_vencimento: "" }]);
+  const [parcelas, setParcelas] = useState<ParcelaPrejuizo[]>([{ valor: "", data_vencimento: "" }]);
   const [motivo, setMotivo] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [visualizando, setVisualizando] = useState<Prejuizo | null>(null);
@@ -102,16 +95,16 @@ export function Prejuizos() {
     );
   }
 
-  const atualizarParcela = (indice: number, campo: keyof Parcela, valor: string) =>
+  const atualizarParcela = (indice: number, campo: keyof ParcelaPrejuizo, valor: string) =>
     setParcelas((atual) => atual.map((p, i) => (i === indice ? { ...p, [campo]: valor } : p)));
 
   const totalParcelas = parcelas.reduce((soma, p) => soma + (Number(p.valor) || 0), 0);
 
   async function confirmarNegociacao() {
     if (!negociando) return;
-    if (motivo.trim().length < 5) return alert("Descreva a negociação (mínimo 5 caracteres).");
+    if (motivo.trim().length < 5) return avisoAtencao("Descreva a negociação (mínimo 5 caracteres).");
     if (parcelas.some((p) => !(Number(p.valor) > 0) || !p.data_vencimento)) {
-      return alert("Informe valor e vencimento de todas as parcelas.");
+      return avisoErro("Informe valor e vencimento de todas as parcelas.");
     }
     setSalvando(true);
     try {
@@ -122,7 +115,7 @@ export function Prejuizos() {
       setNegociando(null);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setSalvando(false);
     }
@@ -133,7 +126,7 @@ export function Prejuizos() {
       // Pede a senha de exclusão (master) antes de enviar o DELETE.
       if (await deleteRegistro(`/api/prejuizos/${prejuizo.id}`)) await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 

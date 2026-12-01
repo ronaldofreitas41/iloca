@@ -58,94 +58,33 @@ import { SortableTableHead, useSortableData } from "@/components/ui/sortable-tab
 
 import {
   deleteRegistro,
+  dataCurta,
+  formatCurrency,
+  chamarApi,
+  mensagemErro,
+  lerImagemComprimida,
+  avisoAtencao,
+  avisoErro,
 } from "@/lib/utils";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { printManutencaoPDF } from "@/lib/pdf/pdfManutencao";
 import { normalizarPermissoes } from "@/lib/utils";
-import { ManutencaoApi } from "@/lib/types";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
+import {
+  ManutencaoApi,
+  ManutencaoForm,
+  EquipamentoManutencao,
+  PneuEstoque,
+  AbaManutencao,
+  ModeloChecklist,
+  ItemChecklistModelo,
+  ItemEstoque,
+  ItemOS,
+} from "@/lib/types";
 import { StatusSelect } from "@/components/ui/status-select";
-import { lerImagemComprimida } from "@/lib/imagem";
 import { compartilharWhatsApp } from "@/lib/whatsapp";
 
 
-type Equipamento = {
-  id: string | number;
-  placa?: string | null;
-  tipo?: string | null;
-  marca?: string | null;
-  modelo?: string | null;
-};
-
-type FormData = {
-  osNum: string;
-  finStatus: string;
-  eqId: string;
-  eqLbl: string;
-  placa: string;
-  tipo: string;
-  en: string;
-  sa: string;
-  km: string;
-  hr: string;
-  pkm: string;
-  phr: string;
-  custo: string;
-  resp: string;
-  ob: string;
-  status: string;
-  lancs: ItemOS[];
-  checklist: ChecklistOS[];
-  fotos: string[];
-  pneus: PneuOS[];
-};
-
-type PneuOS = { pneu_id: string; numero: string };
-
-type PneuEstoque = {
-  id: string;
-  numero: string;
-  marca?: string | null;
-  medida?: string | null;
-  condicao?: string | null;
-  situacao?: string | null;
-};
-
-type ItemOS = {
-  id?: string;
-  desc: string;
-  tipo: string;
-  qtd: number;
-  val: number;
-};
-
-type ChecklistOS = {
-  nome: string;
-  checked: boolean;
-};
-
-type ModeloChecklist = {
-  id: string;
-  nome: string;
-};
-
-type ItemChecklistModelo = {
-  checklist_id: string;
-  texto: string;
-};
-
-type ItemEstoque = {
-  id: string | number;
-  descricao: string;
-  unidade?: string | null;
-  quantidade?: number | string | null;
-  custo_unitario?: number | string | null;
-};
-
-type AbaManutencao = "geral" | "produtos" | "checklist" | "fotos";
-type CampoBasico = "osNum" | "resp" | "custo" | "km" | "hr" | "pkm" | "phr";
-
-const formularioInicial: FormData = {
+const formularioInicial: ManutencaoForm = {
   osNum: "",
   finStatus: "aberta",
   eqId: "",
@@ -177,17 +116,6 @@ function parseJsonArray(value: unknown): unknown[] {
   } catch {
     return [];
   }
-}
-
-function formatarData(data?: string | null) {
-  if (!data) return "-";
-
-  const valor = data.slice(0, 10);
-  const partes = valor.split("-");
-
-  if (partes.length !== 3) return valor;
-
-  return `${partes[2]}/${partes[1]}/${partes[0]}`;
 }
 
 function normalizarStatus(status?: string | null) {
@@ -222,7 +150,7 @@ function statusDaOS(status?: string | null) {
 export function Manutencoes() {
   const [manutencoes, setManutencoes] = useState<ManutencaoApi[]>([]);
   const { autoria } = useAutoria("manutencao", manutencoes);
-  const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
+  const [equipamentos, setEquipamentos] = useState<EquipamentoManutencao[]>([]);
 
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("todos");
@@ -235,7 +163,7 @@ export function Manutencoes() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ManutencaoApi | null>(null);
   const [visualizando, setVisualizando] = useState<ManutencaoApi | null>(null);
-  const [form, setForm] = useState<FormData>(formularioInicial);
+  const [form, setForm] = useState<ManutencaoForm>(formularioInicial);
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -313,7 +241,7 @@ export function Manutencoes() {
   useEffect(() => {
     carregar().catch((error) => {
       console.error("Erro ao carregar manutenções:", error);
-      alert(mensagemErro(error, "Não foi possível carregar as manutenções."));
+      avisoErro(mensagemErro(error, "Não foi possível carregar as manutenções."));
     });
     Promise.all([
       "/api/checklists",
@@ -340,7 +268,7 @@ export function Manutencoes() {
   const somar = (leitura: string, intervalo: string) =>
     leitura !== "" && Number(intervalo) > 0 ? String(Number(leitura) + Number(intervalo)) : "";
 
-  function alterarCampo(campo: keyof FormData, valor: string) {
+  function alterarCampo(campo: keyof ManutencaoForm, valor: string) {
     setForm((atual) => {
       const novo = { ...atual, [campo]: valor };
       if (campo === "km" && intervaloKm) novo.pkm = somar(valor, intervaloKm);
@@ -417,7 +345,7 @@ export function Manutencoes() {
     try {
       setVisualizando(await buscarManutencaoCompleta(manutencao.id));
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
+      avisoErro(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
     } finally {
       setCarregandoDetalheId(null);
     }
@@ -425,7 +353,7 @@ export function Manutencoes() {
 
   async function editar(manutencao: ManutencaoApi) {
     if (statusDaOS(manutencao.status) === "finalizada") {
-      alert("OS finalizada não pode ser editada. Reabra a OS (voltar para Em aberto) para alterá-la.");
+      avisoAtencao("OS finalizada não pode ser editada. Reabra a OS (voltar para Em aberto) para alterá-la.");
       return;
     }
     setCarregandoDetalheId(manutencao.id);
@@ -433,7 +361,7 @@ export function Manutencoes() {
     try {
       dados = await buscarManutencaoCompleta(manutencao.id);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
+      avisoErro(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
       return;
     } finally {
       setCarregandoDetalheId(null);
@@ -515,7 +443,7 @@ export function Manutencoes() {
     try {
       arquivo = await printManutencaoPDF(await buscarManutencaoCompleta(manutencao.id), "arquivo");
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Não foi possível gerar o PDF da O.S.");
+      avisoErro(error instanceof Error ? error.message : "Não foi possível gerar o PDF da O.S.");
       return;
     }
     await compartilharWhatsApp(
@@ -523,7 +451,7 @@ export function Manutencoes() {
         `*${manutencao.osNum}* — MH3 Rental`,
         `Veículo: ${manutencao.placa || "-"} ${manutencao.eqLbl ? `(${manutencao.eqLbl})` : ""}`.trim(),
         `Tipo: ${(manutencao.tipo && ROTULO_TIPO_OS[manutencao.tipo]) || manutencao.tipo || "-"}`,
-        `Entrada: ${formatarData(manutencao.en)}`,
+        `Entrada: ${dataCurta(manutencao.en, "-")}`,
         `Status: ${statusDaOS(manutencao.status) === "finalizada" ? "Finalizada" : "Em aberto"}`,
         "Segue o PDF da O.S. em anexo.",
       ].join("\n"),
@@ -540,7 +468,7 @@ export function Manutencoes() {
       const dados = await buscarManutencaoCompleta(manutencao.id);
       printManutencaoPDF(dados, "baixar", orientacao);
     } catch (error) {
-      alert(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
+      avisoErro(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
     } finally {
       setCarregandoDetalheId(null);
     }
@@ -655,16 +583,16 @@ export function Manutencoes() {
     const files = Array.from(event.target.files || []);
     Promise.all(files.map((file) => lerImagemComprimida(file)))
       .then((photos) => setForm((atual) => ({ ...atual, fotos: [...atual.fotos, ...photos] })))
-      .catch(() => alert("Não foi possível carregar uma ou mais fotos."));
+      .catch(() => avisoErro("Não foi possível carregar uma ou mais fotos."));
     event.target.value = "";
   }
 
   async function salvar() {
     if (salvando) return;
-    if (!form.placa) return alert("Selecione a placa do veículo cadastrado na frota.");
-    if (!form.tipo) return alert("Selecione o tipo da OS.");
+    if (!form.placa) return avisoAtencao("Selecione a placa do veículo cadastrado na frota.");
+    if (!form.tipo) return avisoAtencao("Selecione o tipo da OS.");
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
-      return alert("Na troca de pneus, informe os pneus do estoque que serão retirados.");
+      return avisoAtencao("Na troca de pneus, informe os pneus do estoque que serão retirados.");
     }
 
     setSalvando(true);
@@ -691,7 +619,7 @@ export function Manutencoes() {
       setDialogOpen(false);
     } catch (error) {
       console.error(error);
-      alert(mensagemErro(error, "Erro ao salvar a manutenção. Verifique os dados e tente novamente."));
+      avisoErro(mensagemErro(error, "Erro ao salvar a manutenção. Verifique os dados e tente novamente."));
     } finally {
       setSalvando(false);
     }
@@ -700,7 +628,7 @@ export function Manutencoes() {
   async function excluir(id: string) {
     const alvo = manutencoes.find((m) => String(m.id) === id);
     if (alvo && statusDaOS(alvo.status) === "finalizada") {
-      alert("OS finalizada não pode ser excluída. Reabra a OS (voltar para Em aberto) para poder excluí-la.");
+      avisoAtencao("OS finalizada não pode ser excluída. Reabra a OS (voltar para Em aberto) para poder excluí-la.");
       return;
     }
     if (!confirm("Deseja realmente excluir esta manutenção?")) return;
@@ -712,7 +640,7 @@ export function Manutencoes() {
       await carregar();
       await carregarPneus();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir a OS."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a OS."));
     } finally {
       setDeletingId(null);
     }
@@ -848,7 +776,7 @@ export function Manutencoes() {
                     </TableCell>
 
                     <TableCell className="text-xs font-semibold text-emerald-700">
-                      {formatarData(manutencao.en)} / {formatarData(manutencao.sa)}
+                      {dataCurta(manutencao.en, "-")} / {dataCurta(manutencao.sa, "-")}
                     </TableCell>
 
                     <TableCell>
@@ -1374,7 +1302,7 @@ export function Manutencoes() {
                   </Table>
                 </div>
                 <div className="flex justify-end border-t border-border pt-3 text-xs text-muted-foreground">
-                  Total OS: <strong className="ml-2 text-emerald-700">R$ {form.lancs.reduce((total, item) => total + item.val, 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</strong>
+                  Total OS: <strong className="ml-2 text-emerald-700">{formatCurrency(form.lancs.reduce((total, item) => total + item.val, 0))}</strong>
                 </div>
               </div>
             )}
@@ -1501,8 +1429,8 @@ export function Manutencoes() {
                     ["Veículo", visualizando.placa || visualizando.eqLbl],
                     ["Tipo", (visualizando.tipo && ROTULO_TIPO_OS[visualizando.tipo]) || visualizando.tipo],
                     ["Status", statusDaOS(visualizando.status) === "finalizada" ? "Finalizada" : "Em aberto"],
-                    ["Entrada", formatarData(visualizando.en)],
-                    ["Saída", formatarData(visualizando.sa)],
+                    ["Entrada", dataCurta(visualizando.en, "-")],
+                    ["Saída", dataCurta(visualizando.sa, "-")],
                     ["Responsável", visualizando.resp],
                     ["Km / Horímetro", `${visualizando.km ?? "-"} / ${visualizando.hr ?? "-"}`],
                     ["Próxima revisão", `${visualizando.pkm ?? "-"} km / ${visualizando.phr ?? "-"} h`],

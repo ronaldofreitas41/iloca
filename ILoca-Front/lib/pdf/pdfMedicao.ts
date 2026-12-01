@@ -1,15 +1,13 @@
 import jsPDF from "jspdf";
-import { entregarPdf, type EntregaPdf } from "@/lib/pdf/entrega";
-import type { OrientacaoPdf } from "@/lib/pdf/orientacao";
+import { entregarPdf } from "@/lib/pdf/entrega";
 import autoTable from "jspdf-autotable";
-import { obterPlacasMedicao, type PlacaMedicao } from "@/lib/medicoes";
-import { corEmpresaRgb, type Rgb } from "@/lib/pdf/cores";
+import { obterPlacasMedicao } from "@/lib/medicoes";
+import { corEmpresaRgb } from "@/lib/pdf/cores";
+import { formatarReais } from "@/lib/utils";
+import type { EntregaPdf, OrientacaoPdf, Rgb, PlacaMedicao } from "@/lib/types";
 
 const TIPO_HORA = "Valor por Hora";
 const TIPO_MENSAL = "Valor Mensal";
-
-const moeda = (valor: unknown) =>
-  `R$ ${(Number(valor) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const dataBr = (data?: string | null) => {
   const iso = String(data ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -219,11 +217,11 @@ export async function gerarPdfMedicao(
         equipamentoDe(p),
         p.placa,
         p.horas_contratadas ? `${p.horas_contratadas}` : "-",
-        moeda(p.valor),
+        formatarReais(p.valor),
         `${p.horas_trabalhadas ?? 0}`,
-        moeda(p.valor_calculado),
+        formatarReais(p.valor_calculado),
       ]),
-      ...(mostrarSubtotais ? { foot: [["", "", "", "", "SUBTOTAL HORA", moeda(totalHora)]] } : {}),
+      ...(mostrarSubtotais ? { foot: [["", "", "", "", "SUBTOTAL HORA", formatarReais(totalHora)]] } : {}),
       columnStyles: {
         0: { cellWidth: "auto" },
         1: { halign: "center", cellWidth: retrato ? 24 : 30 },
@@ -246,12 +244,12 @@ export async function gerarPdfMedicao(
       body: mensais.map((p) => [
         equipamentoDe(p),
         p.placa,
-        moeda(p.valor),
+        formatarReais(p.valor),
         `${diasMes}`,
         `${p.dias_trabalhados ?? 0}`,
-        moeda(p.valor_calculado),
+        formatarReais(p.valor_calculado),
       ]),
-      ...(mostrarSubtotais ? { foot: [["", "", "", "", "SUBTOTAL MENSAL", moeda(totalMensal)]] } : {}),
+      ...(mostrarSubtotais ? { foot: [["", "", "", "", "SUBTOTAL MENSAL", formatarReais(totalMensal)]] } : {}),
       columnStyles: {
         0: { cellWidth: "auto" },
         1: { halign: "center", cellWidth: retrato ? 24 : 30 },
@@ -282,19 +280,19 @@ export async function gerarPdfMedicao(
   const valorDesconto = Math.round(bruto * (Math.min(Math.max(desconto, 0), 100) / 100) * 100) / 100;
 
   const ajustes: string[][] = [];
-  ajustes.push(["Subtotal das placas", moeda(subtotalPlacas)]);
-  if (excedente > 0) ajustes.push(["Excedente", `+ ${moeda(excedente)}`]);
-  if (valorDesconto > 0) ajustes.push([`Desconto (${desconto}%)`, `- ${moeda(valorDesconto)}`]);
+  ajustes.push(["Subtotal das placas", formatarReais(subtotalPlacas)]);
+  if (excedente > 0) ajustes.push(["Excedente", `+ ${formatarReais(excedente)}`]);
+  if (valorDesconto > 0) ajustes.push([`Desconto (${desconto}%)`, `- ${formatarReais(valorDesconto)}`]);
   for (const venda of vendas) {
     const sinal = venda.sinal_medicao === "-" ? "-" : "+";
     ajustes.push([
       `Venda/avaria ${venda.numero ?? ""}${venda.placa_medicao ? ` (${venda.placa_medicao})` : ""}`.trim(),
-      `${sinal} ${moeda(venda.total)}`,
+      `${sinal} ${formatarReais(venda.total)}`,
     ]);
   }
   // Desconto concedido na aprovação (o valor original do contrato é mantido acima).
   const descontoConcedido = Number(medicao.desconto_valor) || 0;
-  if (descontoConcedido > 0) ajustes.push(["Desconto concedido", `- ${moeda(descontoConcedido)}`]);
+  if (descontoConcedido > 0) ajustes.push(["Desconto concedido", `- ${formatarReais(descontoConcedido)}`]);
 
   autoTable(doc, {
     ...estiloTabela,
@@ -302,7 +300,7 @@ export async function gerarPdfMedicao(
     tableWidth: 110,
     margin: { ...estiloTabela.margin, left: pageWidth - margin - 110 },
     body: ajustes,
-    foot: [["TOTAL A RECEBER", moeda(medicao.valor)]],
+    foot: [["TOTAL A RECEBER", formatarReais(medicao.valor)]],
     showHead: false,
     columnStyles: { 0: { cellWidth: "auto" }, 1: { halign: "right", cellWidth: 42, fontStyle: "bold" } },
   });

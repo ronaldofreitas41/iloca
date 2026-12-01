@@ -12,32 +12,18 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PermissoesMatriz } from "@/components/ui/permissoes-matriz";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro } from "@/lib/utils";
+import {
+  deleteRegistro,
+  formatarDataHora,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
 import { atualizarUsuarioDaSessao } from "@/lib/sessao";
+import type { UsuarioForm, UsuarioItem, PerfilItem } from "@/lib/types";
 
-/**
- * Usuários da empresa. Só o ADMIN acessa: cria usuários da PRÓPRIA empresa (a empresa vem do login, nunca do formulário)
- * e define o que cada um pode fazer. ADMIN não cria nem altera outro ADMIN.
- */
-type UsuarioItem = {
-  id: number;
-  nome: string;
-  login: string;
-  perfil: string;
-  permissoes: string[];
-  ativo: boolean;
-  senha_provisoria?: boolean;
-  ultimo_acesso?: string | null;
-};
-
-type PerfilItem = { id: number; nome: string; permissoes: string[] };
-
-type Form = { nome: string; login: string; senha: string; perfil: string; ativo: boolean; permissoes: string[] };
-
-const formVazio: Form = { nome: "", login: "", senha: "", perfil: "OPERACIONAL", ativo: true, permissoes: [] };
-
-const dataHora = (valor?: string | null) => (valor ? new Date(valor).toLocaleString("pt-BR") : "Nunca");
+const formVazio: UsuarioForm = { nome: "", login: "", senha: "", perfil: "OPERACIONAL", ativo: true, permissoes: [] };
 
 export function Usuarios() {
   const [usuarios, setUsuarios] = useState<UsuarioItem[]>([]);
@@ -47,7 +33,7 @@ export function Usuarios() {
   const [carregando, setCarregando] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editando, setEditando] = useState<UsuarioItem | null>(null);
-  const [form, setForm] = useState<Form>(formVazio);
+  const [form, setForm] = useState<UsuarioForm>(formVazio);
   const [salvando, setSalvando] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -73,7 +59,7 @@ export function Usuarios() {
       setPerfis(p);
       setCatalogo(c);
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setCarregando(false);
     }
@@ -113,7 +99,7 @@ export function Usuarios() {
 
   function novo() {
     if (limiteAtingido) {
-      return alert(`Limite de usuários da empresa atingido (${usuarios.length} de ${limiteUsuarios}). Solicite ampliação do plano.`);
+      return avisoAtencao(`Limite de usuários da empresa atingido (${usuarios.length} de ${limiteUsuarios}). Solicite ampliação do plano.`);
     }
     setEditando(null);
     setForm({ ...formVazio, permissoes: [...catalogo.filter((k) => !k.includes(":"))] });
@@ -134,9 +120,9 @@ export function Usuarios() {
 
   async function salvar() {
     if (salvando) return;
-    if (!form.nome.trim() || !form.login.trim()) return alert("Informe o nome e o login.");
-    if (!editando && form.senha.length < 8) return alert("A senha deve ter ao menos 8 caracteres, com letras e números.");
-    if (editando && form.senha && form.senha.length < 8) return alert("A nova senha deve ter ao menos 8 caracteres, com letras e números.");
+    if (!form.nome.trim() || !form.login.trim()) return avisoErro("Informe o nome e o login.");
+    if (!editando && form.senha.length < 8) return avisoErro("A senha deve ter ao menos 8 caracteres, com letras e números.");
+    if (editando && form.senha && form.senha.length < 8) return avisoErro("A nova senha deve ter ao menos 8 caracteres, com letras e números.");
     setSalvando(true);
     try {
       const corpo: Record<string, unknown> = { nome: form.nome.trim(), login: form.login.trim(), perfil: form.perfil.trim() || "OPERACIONAL", ativo: form.ativo, permissoes: form.permissoes };
@@ -154,7 +140,7 @@ export function Usuarios() {
       if (editando && String(editando.id) === eu) await atualizarUsuarioDaSessao();
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setSalvando(false);
     }
@@ -165,7 +151,7 @@ export function Usuarios() {
       if (!(await deleteRegistro(`/api/usuarios/${usuario.id}`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -220,7 +206,7 @@ export function Usuarios() {
                         <TableCell>{u.login}</TableCell>
                         <TableCell><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${ehAdmin(u) ? "bg-blue-100 text-blue-800" : "bg-muted text-foreground"}`}>{u.perfil}</span></TableCell>
                         <TableCell className="text-xs text-muted-foreground">{ehAdmin(u) ? "Todas da empresa" : `${u.permissoes.length} chaves`}</TableCell>
-                        <TableCell className="text-xs">{dataHora(u.ultimo_acesso)}</TableCell>
+                        <TableCell className="text-xs">{formatarDataHora(u.ultimo_acesso, "Nunca")}</TableCell>
                         <TableCell>{u.ativo ? <span className="text-emerald-700">Ativo</span> : <span className="text-muted-foreground">Inativo</span>}{u.senha_provisoria ? <span className="ml-2 text-xs text-amber-700">(senha provisória)</span> : null}</TableCell>
                         <TableCell className="text-right">
                           {/* outro ADMIN não pode ser alterado nem excluído; o próprio só edita nome/login/senha */}

@@ -1,31 +1,8 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { entregarPdf } from "@/lib/pdf/entrega";
-import type { OrientacaoPdf } from "@/lib/pdf/orientacao";
-
-export type RomaneioPDF = {
-  numero?: string | null;
-  reformadora?: string | null;
-  data_saida?: string | null;
-  previsao_retorno?: string | null;
-  observacoes?: string | null;
-  itens: Array<{
-    pneu?: {
-      codigo?: string | null;
-      numero?: string | null;
-      marca?: string | null;
-      modelo?: string | null;
-      medida?: string | null;
-      dot?: string | null;
-      condicao?: string | null;
-    } | null;
-  }>;
-};
-
-function formatDate(value?: string | null) {
-  const iso = value?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : value || "—";
-}
+import { dataCurta } from "@/lib/utils";
+import type { RomaneioPDF, OrientacaoPdf } from "@/lib/types";
 
 /** Romaneio de saída para reforma em PDF (baixa sozinho, sem depender de pop-up). */
 export function gerarPdfRomaneio(romaneio: RomaneioPDF, orientacao: OrientacaoPdf = "landscape") {
@@ -43,7 +20,7 @@ export function gerarPdfRomaneio(romaneio: RomaneioPDF, orientacao: OrientacaoPd
   doc.setTextColor(45, 45, 45);
   doc.text(`Reformadora: ${romaneio.reformadora ?? "—"}`, margin, 27);
   doc.text(
-    `Data de saída: ${formatDate(romaneio.data_saida)}    Previsão de retorno: ${formatDate(romaneio.previsao_retorno)}`,
+    `Data de saída: ${dataCurta(romaneio.data_saida)}    Previsão de retorno: ${dataCurta(romaneio.previsao_retorno)}`,
     margin,
     33,
   );

@@ -1,49 +1,18 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { entregarPdf, type EntregaPdf } from "@/lib/pdf/entrega";
+import { entregarPdf } from "@/lib/pdf/entrega";
 import { lerNumero } from "@/lib/numeros";
-import { incluirFotosNoPdf, type OrientacaoPdf } from "@/lib/pdf/orientacao";
-
-type ManutencaoPDF = {
-  id: string;
-  osNum?: string | null;
-  placa?: string | null;
-  tipo?: string | null;
-  en?: string | null;
-  sa?: string | null;
-  km?: string | number | null;
-  hr?: string | number | null;
-  pkm?: string | number | null;
-  phr?: string | number | null;
-  custo?: string | null;
-  status?: string | null;
-  finStatus?: string | null;
-  resp?: string | null;
-  ob?: string | null;
-  eqLbl?: string | null;
-  lancs?: unknown;
-  checklist?: unknown;
-  fotos?: unknown;
-};
-
-type ChecklistEntry = {
-  label: string;
-  completed: boolean;
-};
-
-type ProductEntry = {
-  description: string;
-  type: string;
-  quantity: string;
-  amount: number;
-};
-
-type PhotoEntry = {
-  label: string;
-  source: string;
-};
-
-type Rgb = [number, number, number];
+import { incluirFotosNoPdf } from "@/lib/pdf/orientacao";
+import { dataCurta, formatarReais } from "@/lib/utils";
+import type {
+  ChecklistEntry,
+  ProductEntry,
+  PhotoEntry,
+  ManutencaoPDF,
+  EntregaPdf,
+  OrientacaoPdf,
+  Rgb,
+} from "@/lib/types";
 
 function parseJson(value: unknown): unknown {
   if (typeof value !== "string") return value;
@@ -54,25 +23,10 @@ function parseJson(value: unknown): unknown {
   }
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-  const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
-  const br = value.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  return br ? value.slice(0, 10) : value;
-}
-
-function formatCurrency(value: number) {
-  return `R$ ${value.toLocaleString("pt-BR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
 function formatCost(value?: string | null) {
   if (!value) return "—";
   if (!/\d/.test(value)) return value;
-  return formatCurrency(lerNumero(value));
+  return formatarReais(lerNumero(value));
 }
 
 function getChecklist(value: unknown): ChecklistEntry[] {
@@ -251,7 +205,7 @@ export async function printManutencaoPDF(
     ["TIPO", os.tipo || "—"],
     ["VEÍCULO / EQUIPAMENTO", os.placa || os.eqLbl || "—"],
     ["STATUS", os.status || "—"],
-    ["ENTRADA | SAÍDA", `${formatDate(os.en)} | ${formatDate(os.sa)}`],
+    ["ENTRADA | SAÍDA", `${dataCurta(os.en)} | ${dataCurta(os.sa)}`],
     ["KM / HORÍMETRO", `${os.km ?? "—"} / ${os.hr ? `${os.hr}h` : "—"}`],
     ["PRÓXIMA REVISÃO", `${os.pkm ? `${os.pkm}km` : "—"} / ${os.phr ? `${os.phr}h` : "—"}`],
     ["RESPONSÁVEL", os.resp || "—"],
@@ -313,15 +267,15 @@ export async function printManutencaoPDF(
         item.description,
         item.type,
         `${item.quantity}x`,
-        formatCurrency(item.amount),
+        formatarReais(item.amount),
       ])
-    : [["—", "—", "—", formatCurrency(0)]];
+    : [["—", "—", "—", formatarReais(0)]];
   const total = products.reduce((sum, item) => sum + item.amount, 0);
   autoTable(doc, {
     startY: currentY - 1,
     head: [["DESCRIÇÃO", "TIPO", "QTD", "VALOR"]],
     body: productRows,
-    foot: [["", "", "TOTAL", formatCurrency(total)]],
+    foot: [["", "", "TOTAL", formatarReais(total)]],
     theme: "grid",
     margin: { left: margin, right: margin, bottom: 30 },
     styles: {

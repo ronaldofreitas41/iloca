@@ -1,17 +1,4 @@
-export type PlacaMedicao = {
-  placa: string;
-  valor: number;
-  valor_calculado?: number;
-  dias_trabalhados?: number;
-  horas_trabalhadas?: number;
-  valor_parceiro?: number;
-  /** Modalidade da placa; permite misturar hora e mensal numa mesma medição. */
-  tipo_cobranca?: string;
-  equipamento?: string;
-  horas_contratadas?: number;
-  /** Parceiro responsável por esta placa (medição de parceiro com vários parceiros em um só lançamento). */
-  parceiro?: string;
-};
+import type { PlacaMedicao, VendaAjuste } from "@/lib/types";
 
 export function obterPlacasMedicao(placas: unknown): PlacaMedicao[] {
   if (!Array.isArray(placas)) return [];
@@ -185,8 +172,6 @@ export function calcularPlacasMedicao(
   ) / 100;
   return { placas: detalhadas, total, detalhadas: true };
 }
-
-export type VendaAjuste = { total?: unknown; sinal_medicao?: unknown };
 
 export function ajusteVendas(vendas: unknown): number {
   if (!Array.isArray(vendas)) return 0;

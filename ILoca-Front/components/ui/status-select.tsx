@@ -1,23 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
-
-export type OpcaoStatus = {
-  value: string;
-  label: string;
-  /** Classes de cor do selo (fundo + texto). */
-  cor: string;
-};
-
-type StatusSelectProps = {
-  value: string;
-  opcoes: OpcaoStatus[];
-  /** Deve lançar erro se a troca falhar; o seletor volta ao valor anterior. */
-  onChange: (novo: string) => Promise<void>;
-  disabled?: boolean;
-  className?: string;
-};
+import { cn, avisoErro } from "@/lib/utils";
+import type { StatusSelectProps } from "@/lib/types";
 
 /** Selo de status que muda o status direto na lista, sem abrir a edição do registro. */
 export function StatusSelect({ value, opcoes, onChange, disabled, className }: StatusSelectProps) {
@@ -30,7 +15,7 @@ export function StatusSelect({ value, opcoes, onChange, disabled, className }: S
     try {
       await onChange(novo);
     } catch (erro) {
-      alert(erro instanceof Error ? erro.message : "Não foi possível alterar o status.");
+      avisoErro(erro instanceof Error ? erro.message : "Não foi possível alterar o status.");
     } finally {
       setSalvando(false);
     }

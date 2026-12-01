@@ -12,10 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  DeleteAuthorization,
-  registerDeleteAuthorizationHandler,
-} from "@/lib/delete-authorization-client";
+import { registerDeleteAuthorizationHandler } from "@/lib/delete-authorization-client";
+import type { DeleteAuthorization } from "@/lib/types";
 
 export function DeleteAuthorizationProvider({
   children,

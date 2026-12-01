@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
+import { semPermissaoDeLeitura } from "@/lib/utils";
 
 /** Nome amigável do que está sendo carregado, a partir do endereço da API. */
 const NOMES: Record<string, string> = {
@@ -32,7 +33,7 @@ const NOMES: Record<string, string> = {
   revisoes: "as revisões",
   checklists: "os checklists",
   "checklist-itens": "os itens do checklist",
-  "ajudas-motorista": "as ajudas de motorista",
+  "ajudas-motorista": "os registros de motorista/corretores",
   romaneios: "os romaneios de reforma",
   "pneu-pendencias": "as pendências de pneus",
   "pneus-historico": "o histórico dos pneus",
@@ -103,14 +104,17 @@ function instalarInterceptador() {
 
     const metodo = String(opcoes?.method ?? (typeof entrada === "object" && "method" in entrada ? entrada.method : "GET")).toUpperCase();
     const ehCarga = metodo === "GET" && !url.pathname.startsWith("/api/auth/");
-    pendentesGlobais += 1;
-    notificar();
+    const comBarra = !opcoes?.semBarra;
+    if (comBarra) {
+      pendentesGlobais += 1;
+      notificar();
+    }
     try {
       const resposta = await original(entrada, opcoes);
       if (ehCarga && !resposta.ok && resposta.status !== 404) {
         const causa = await extrairCausa(resposta);
         const mensagem = `Não foi possível carregar ${descreverCarga(url.pathname)}: ${causa}`;
-        toast.error(mensagem, { id: mensagem, duration: DURACAO_AVISO_MS });
+        if (!semPermissaoDeLeitura(causa)) toast.error(mensagem, { id: mensagem, duration: DURACAO_AVISO_MS });
       }
       return resposta;
     } catch (erro) {
@@ -120,11 +124,13 @@ function instalarInterceptador() {
       }
       throw erro;
     } finally {
-      pendentesGlobais = Math.max(0, pendentesGlobais - 1);
-      notificar();
+      if (comBarra) {
+        pendentesGlobais = Math.max(0, pendentesGlobais - 1);
+        notificar();
+      }
       // Última carga da tela: segura a entrega da resposta até a barra terminar de fechar,
       // para que a lista só atualize depois que a barra sumir.
-      if (ehCarga && pendentesGlobais === 0) await new Promise((r) => setTimeout(r, ATRASO_ENTREGA_MS));
+      if (comBarra && ehCarga && pendentesGlobais === 0) await new Promise((r) => setTimeout(r, ATRASO_ENTREGA_MS));
     }
   };
 }

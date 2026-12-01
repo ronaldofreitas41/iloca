@@ -3,14 +3,8 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { avisoChavePix, detectarTipoPix, formatarChavePix, TIPOS_CHAVE_PIX, type TipoChavePix } from "@/lib/pix";
-
-type ChavePixInputProps = {
-  id: string;
-  value: string;
-  onValueChange: (value: string) => void;
-  className?: string;
-};
+import { avisoChavePix, detectarTipoPix, formatarChavePix, TIPOS_CHAVE_PIX } from "@/lib/pix";
+import type { ChavePixInputProps, TipoChavePix } from "@/lib/types";
 
 /** Chave PIX com a escolha do tipo (telefone, CPF/CNPJ, e-mail ou aleatória) e a máscara correspondente. */
 export function ChavePixInput({ id, value, onValueChange, className }: ChavePixInputProps) {

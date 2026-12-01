@@ -45,34 +45,18 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { deleteRegistro, formatCurrency } from "@/lib/utils";
-import { ContasBancarias } from "@/lib/types";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import {
+  deleteRegistro,
+  formatCurrency,
+  chamarApi,
+  mensagemErro,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import { ContasBancarias, FluxoMes } from "@/lib/types";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-
-type LinhaFluxo = {
-  id: string | number;
-  numero?: string | null;
-  num_desp?: string | null;
-  cliente?: string | null;
-  descricao?: string | null;
-  fornecedor?: string | null;
-  valor_total?: number | string | null;
-  valor?: number | string | null;
-  valor_pago?: number | string | null;
-  data_recebimento?: string | null;
-  data_pagamento?: string | null;
-};
-
-type FluxoMes = {
-  mes: string;
-  entradas: LinhaFluxo[];
-  saidas: LinhaFluxo[];
-  totais: { entradas: number; saidas: number; saldo: number; aPagar: number; aReceber: number };
-  anterior: { mes: string; recebido: number; pago: number };
-  pagosSemData: { quantidade: number; total: number };
-};
 
 export function Fluxo() {
   const [contas, setContas] = useState<ContasBancarias[]>([]);
@@ -124,9 +108,9 @@ export function Fluxo() {
 
   const confirmarAcerto = async () => {
     if (!acerto) return;
-    if (!Number.isFinite(Number(acertoSaldo)) || acertoSaldo === "") return alert("Informe o novo saldo.");
-    if (acertoMotivo.trim().length < 5) return alert("Informe o motivo do acerto (mínimo 5 caracteres).");
-    if (!acertoSenha) return alert("Digite sua senha para confirmar.");
+    if (!Number.isFinite(Number(acertoSaldo)) || acertoSaldo === "") return avisoAtencao("Informe o novo saldo.");
+    if (acertoMotivo.trim().length < 5) return avisoAtencao("Informe o motivo do acerto (mínimo 5 caracteres).");
+    if (!acertoSenha) return avisoAtencao("Digite sua senha para confirmar.");
     setAcertando(true);
     try {
       await chamarApi(`/api/contas-bancarias/${acerto.id}/acerto`, "POST", {
@@ -137,7 +121,7 @@ export function Fluxo() {
       setAcerto(null);
       await fetchContas();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setAcertando(false);
     }
@@ -228,7 +212,7 @@ export function Fluxo() {
       await fetchContas();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar a conta bancária."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar a conta bancária."));
     }
   };
 
@@ -239,6 +223,8 @@ export function Fluxo() {
       if (!(await deleteRegistro(`/api/contas-bancarias/${id}`))) return;
       setContas((prev) => prev.filter((c) => c.id !== id));
       await fetchContas();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a conta bancária."));
     } finally {
       setDeletingId(null);
     }

@@ -36,8 +36,8 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { NotaFiscalEntrada, ItemNotaFiscal, Despesa } from "@/lib/types";
-import { formatCurrency, formatarCNPJ } from "@/lib/utils";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import { formatCurrency, formatDate, formatarCNPJ, paginate } from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 export function NFEntradaComponent() {
@@ -372,7 +372,7 @@ export function NFEntradaComponent() {
                           <TableCell className="font-mono font-bold text-gray-900 dark:text-foreground py-3">
                             {nota.numero_nf}
                           </TableCell>
-                          <TableCell className="text-gray-500">{nota.data_emissao}</TableCell>
+                          <TableCell className="text-gray-500">{formatDate(nota.data_emissao)}</TableCell>
                           <TableCell className="font-semibold text-gray-800 dark:text-foreground">
                             {nota.fornecedor}
                           </TableCell>
@@ -447,11 +447,11 @@ export function NFEntradaComponent() {
                 </div>
                 <div>
                   <span className="text-muted-foreground block">Data Emissão:</span>
-                  <strong>{selectedNota.data_emissao}</strong>
+                  <strong>{formatDate(selectedNota.data_emissao)}</strong>
                 </div>
                 <div>
                   <span className="text-muted-foreground block">Vencimento:</span>
-                  <strong>{selectedNota.vencimento || "-"}</strong>
+                  <strong>{formatDate(selectedNota.vencimento)}</strong>
                 </div>
                 <div>
                   <span className="text-muted-foreground block">Gerou Contas a Pagar:</span>
@@ -569,7 +569,7 @@ export function NFEntradaComponent() {
                   Lançar automaticamente em Contas a Pagar (Despesas)
                 </label>
                 <p className="text-[10px] text-muted-foreground">
-                  Cria um registro em despesas pendentes com vencimento em {formData.vencimento || "data especificada"}.
+                  Cria um registro em despesas pendentes com vencimento em {formData.vencimento ? formatDate(formData.vencimento) : "data especificada"}.
                 </p>
               </div>
             </div>

@@ -1,9 +1,4 @@
-export type DeleteAuthorization = {
-  senha: string;
-};
-
-type ResolveAuthorization = (authorization: DeleteAuthorization | null) => void;
-type AuthorizationHandler = (resolve: ResolveAuthorization) => void;
+import type { AuthorizationHandler, DeleteAuthorization } from "@/lib/types";
 
 let authorizationHandler: AuthorizationHandler | null = null;
 

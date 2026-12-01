@@ -49,36 +49,27 @@ import {
   Calendar,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { PlacaInput } from "@/components/ui/placa-input";
-import { Ajuda_Motorista, Despesa, Usuario } from "@/lib/types";
-import { deleteRegistro, formatCurrency, formatDate, formatPhone, formatarData, getPlacas } from "@/lib/utils";
+import { Ajuda_Motorista, Despesa, Usuario, OcorrenciaPendente } from "@/lib/types";
 import {
-  PageSizeSelect,
-  PaginationControls,
+  deleteRegistro,
+  formatCurrency,
+  formatDate,
+  formatPhone,
+  formatarData,
+  getPlacas,
+  normalizarDataParaApi,
+  chamarApi,
+  mensagemErro,
   paginate,
-} from "@/components/ui/pagination";
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-
-type OcorrenciaPendente = {
-  ajudaId: string;
-  mes: string;
-  vencimento: string;
-  diasParaVencer: number;
-  motorista?: string | null;
-  empresa?: string | null;
-  placa?: string | null;
-  valor: number;
-};
 
 const prazoTexto = (dias: number) =>
   dias < 0 ? `vencida há ${-dias} dia(s)` : dias === 0 ? "vence hoje" : `vence em ${dias} dia(s)`;
-
-function normalizarDataParaApi(data: string) {
-  if (!data) return null;
-  const correspondencia = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  return correspondencia ? `${correspondencia[3]}-${correspondencia[2]}-${correspondencia[1]}` : data;
-}
 
 export function ComponenteAjudaMotorista() {
   const [ajudas, setAjudas] = useState<Ajuda_Motorista[]>([]);
@@ -117,7 +108,7 @@ export function ComponenteAjudaMotorista() {
       await chamarApi("/api/pendencias", "POST", { acao: "confirmar_ajuda", ajudaId: item.ajudaId, mes: item.mes });
       await Promise.all([carregarPendentes(), fetchAjudas()]);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível confirmar a ajuda."));
+      avisoErro(mensagemErro(erro, "Não foi possível confirmar a ajuda."));
     } finally {
       setConfirmando(null);
     }
@@ -235,9 +226,9 @@ export function ComponenteAjudaMotorista() {
   };
 
   const handleSave = async () => {
-    if (!formData.motorista?.trim()) return alert("Informe o motorista.");
-    if (!(Number(formData.valor) > 0)) return alert("Informe o valor da ajuda.");
-    if (!formData.data) return alert("Informe a data de vencimento da ajuda.");
+    if (!formData.motorista?.trim()) return avisoAtencao("Informe o motorista.");
+    if (!(Number(formData.valor) > 0)) return avisoAtencao("Informe o valor da ajuda.");
+    if (!formData.data) return avisoAtencao("Informe a data de vencimento da ajuda.");
     const payload = {
       ...formData,
       valor: Number(formData.valor) || 0,
@@ -256,7 +247,7 @@ export function ComponenteAjudaMotorista() {
       await fetchAjudas();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar a ajuda."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar a ajuda."));
     }
   };
 
@@ -267,7 +258,7 @@ export function ComponenteAjudaMotorista() {
       setVisualizando(null);
       await fetchAjudas();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível desfazer a confirmação."));
+      avisoErro(mensagemErro(erro, "Não foi possível desfazer a confirmação."));
     }
   };
 
@@ -278,6 +269,8 @@ export function ComponenteAjudaMotorista() {
       if (!(await deleteRegistro(`/api/ajudas-motorista/${id}`))) return;
       setAjudas((prev) => prev.filter((a) => a.id !== id));
       await fetchAjudas();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a ajuda de custo."));
     } finally {
       setDeletingId(null);
     }
@@ -331,7 +324,7 @@ export function ComponenteAjudaMotorista() {
             </button>
 
             <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Ajuda de Custo - Motoristas
+              Motorista/Corretores
             </h1>
           </div>
 
@@ -531,7 +524,7 @@ export function ComponenteAjudaMotorista() {
 
       {/* Visualização (lupa) */}
       <Dialog open={!!visualizando} onOpenChange={(aberto) => !aberto && setVisualizando(null)}>
-        <DialogContent className="bg-card border-border max-w-lg">
+        <DialogContent className="bg-card border-border sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-foreground">
               Ajuda de custo {visualizando?.numero ?? ""}
@@ -586,7 +579,7 @@ export function ComponenteAjudaMotorista() {
 
       {/* Modal / Dialog de Cadastro/Edição */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-card border-border max-w-lg">
+        <DialogContent className="bg-card border-border sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-foreground">
               {editingAjuda ? "Editar Ajuda de Custo" : "Nova Ajuda de Custo"}
@@ -689,7 +682,7 @@ export function ComponenteAjudaMotorista() {
                     id="data"
                     type="text"
                     maxLength={10}
-                    placeholder="DD/MM/AAAA"
+                    dataBr placeholder="DD/MM/AAAA"
                     value={formData.data}
                     onChange={(e) =>
                       setFormData({ ...formData, data: formatarData(e.target.value) })
@@ -711,7 +704,7 @@ export function ComponenteAjudaMotorista() {
                     setFormData({ ...formData, forma_pagamento: val ?? "" })
                   }
                 >
-                  <SelectTrigger className="bg-input border-border">
+                  <SelectTrigger className="w-full bg-input border-border">
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent>

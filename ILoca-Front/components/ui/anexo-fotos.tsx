@@ -1,19 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-
-type AnexoFotosProps = {
-  id: string;
-  titulo: string;
-  grupo: string;
-  previews: string[];
-  onAdicionar: (
-    grupo: string,
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => void;
-  onRemover: (grupo: string, index: number) => void;
-  opcional?: boolean;
-};
+import type { AnexoFotosProps } from "@/lib/types";
 
 export function AnexoFotos({
   id,

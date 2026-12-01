@@ -1,3 +1,5 @@
+import type { DadosClausulaPrazo, FrasesPersonalizadas } from "@/lib/types";
+
 /**
  * Textos da proposta compartilhados entre a tela e o PDF, para os dois sempre dizerem a mesma coisa
  * e acompanharem fidelidade, multa e prazo informados.
@@ -38,13 +40,6 @@ const numeroOuPadrao = (valor: unknown, padrao: number) => {
 };
 
 const mesesTexto = (n: number) => `${n} (${porExtenso(n)}) ${n === 1 ? "MÊS" : "MESES"}`;
-
-export type DadosClausulaPrazo = {
-  multaTipo?: string | null;
-  duracao?: string | number | null;
-  fidelidade?: number | string | null;
-  multaPct?: number | string | null;
-};
 
 /** Cláusula de prazo, fidelidade e rescisão, já com os valores informados na proposta. */
 export function montarClausulaPrazo(dados: DadosClausulaPrazo): string {
@@ -93,9 +88,6 @@ export const SEGURO_CONDICOES_FRASES = [
   "EM CASO DE SINISTRO COBERTO, A FRANQUIA DA APÓLICE É DE RESPONSABILIDADE DA CONTRATANTE.",
   "EM CASO DE PERDA TOTAL OU SINISTRO NÃO COBERTO, A CONTRATANTE INDENIZARÁ A CONTRATADA PELO VALOR DE REPOSIÇÃO DO EQUIPAMENTO, ACRESCIDO DOS VALORES DO PERÍODO REMANESCENTE DO CONTRATO. A PARALISAÇÃO POR SINISTRO NÃO SUSPENDE NEM REDUZ O VALOR MENSAL.",
 ];
-
-/** Listas de frases fixas que a proposta pode personalizar (editar, incluir ou remover itens). */
-export type FrasesPersonalizadas = { regime?: string[]; seguro?: string[] };
 
 /** Frases do grupo: a lista personalizada da proposta, se existir, ou a padrão do sistema. */
 export function frasesDoGrupo(

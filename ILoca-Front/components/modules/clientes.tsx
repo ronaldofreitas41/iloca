@@ -25,8 +25,15 @@ import { Label } from "@/components/ui/label";
 import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, Building } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Cliente } from "@/lib/types";
-import { deleteRegistro, formatarCpfCnpj, formatarTelefone } from "@/lib/utils";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import {
+  deleteRegistro,
+  formatarCpfCnpj,
+  formatarTelefone,
+  mensagemErro,
+  paginate,
+  avisoErro,
+} from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 export function Clientes() {
@@ -153,6 +160,8 @@ export function Clientes() {
       if (!(await deleteRegistro(`/api/clientes/${id}`))) return;
       setClientes((prev) => prev.filter((c) => c.id !== id));
       await fetchClientes();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o cliente."));
     } finally {
       setDeletingId(null);
     }

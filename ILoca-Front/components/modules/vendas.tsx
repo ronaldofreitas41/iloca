@@ -41,46 +41,21 @@ import {
   getNomesClientes,
   getPlacas,
   formatarTelefone,
+  chamarApi,
+  mensagemErro,
+  lerImagemComprimida,
+  avisoAtencao,
+  avisoErro,
 } from "@/lib/utils";
 import { SortableListControls, useSortableData } from "@/components/ui/sortable-table";
-import { StatusSelect, type OpcaoStatus } from "@/components/ui/status-select";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
+import { StatusSelect } from "@/components/ui/status-select";
 import { compartilharWhatsApp } from "@/lib/whatsapp";
 import { gerarPdfVenda } from "@/lib/pdf/pdfVenda";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
-import { lerImagemComprimida } from "@/lib/imagem";
 import { useAutoria } from "@/lib/use-autoria";
+import type { ItemEstoqueVenda, OpcaoStatus, VendaTela, PneuVenda, VendaItemTela } from "@/lib/types";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
-
-interface VendaItem {
-  id: string;
-  desc: string;
-  qtd: number;
-  val: number;
-  tipo: string;
-  fonte: string;
-  pneu_id?: string;
-}
-
-interface Pneu {
-  id: string;
-  codigo: string;
-  marca: string;
-  medida: string;
-  status?: string;
-}
-
-interface ItemEstoqueVenda {
-  id: string | number;
-  codigo?: string | null;
-  descricao?: string | null;
-  quantidade?: number | string | null;
-  unidade?: string | null;
-  custo_unitario?: number | string | null;
-  margem?: number | string | null;
-  tabela_venda?: number | string | null;
-}
 
 /** Preço de venda sugerido: tabela de venda do item, ou custo + margem. */
 function precoSugerido(i: ItemEstoqueVenda): number {
@@ -89,30 +64,6 @@ function precoSugerido(i: ItemEstoqueVenda): number {
   const custo = Number(i.custo_unitario) || 0;
   const margem = Number(String(i.margem ?? "0").replace(",", ".")) || 0;
   return Math.round(custo * (1 + margem / 100) * 100) / 100;
-}
-
-interface Venda {
-  id: string;
-  numero: string;
-  cliente: string;
-  data: string;
-  documento?: string;
-  tipo_documento?: string;
-  contato?: string;
-  pagamento?: string;
-  observacoes?: string;
-  items: VendaItem[];
-  sub_total: number;
-  desconto: number;
-  total: number;
-  status: string;
-  faturada: boolean;
-  vencimento?: string;
-  avaria: boolean;
-  em_medicao: boolean;
-  sinal_medicao?: string;
-  placa_medicao?: string;
-  fotos?: string[];
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -127,12 +78,12 @@ const OPCOES_STATUS: OpcaoStatus[] = [
   { value: "cancelado", label: "Cancelada", cor: "bg-red-100 text-red-700" },
 ];
 
-function statusLabel(venda: Venda) {
+function statusLabel(venda: VendaTela) {
   const opcao = OPCOES_STATUS.find((o) => o.value === venda.status) ?? OPCOES_STATUS[0];
   return { label: opcao.label, color: opcao.cor };
 }
 
-const mensagemWhatsApp = (v: Venda) =>
+const mensagemWhatsApp = (v: VendaTela) =>
   [
     `*Venda ${v.numero}* — MH3 Rental`,
     `Cliente: ${v.cliente}`,
@@ -148,20 +99,20 @@ const mensagemWhatsApp = (v: Venda) =>
 // ─── Componente Principal ─────────────────────────────────────────────────────
 
 export function Vendas() {
-  const [vendas, setVendas] = useState<Venda[]>([]);
+  const [vendas, setVendas] = useState<VendaTela[]>([]);
   const { autoria } = useAutoria("venda_avaria", vendas);
   const [search, setSearch] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("todos");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [editingVenda, setEditingVenda] = useState<Venda | null>(null);
-  const [selectedVenda, setSelectedVenda] = useState<Venda | null>(null);
+  const [editingVenda, setEditingVenda] = useState<VendaTela | null>(null);
+  const [selectedVenda, setSelectedVenda] = useState<VendaTela | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [placas, setPlacas] = useState<string[]>([]);
   const [nomesClientes, setNomesClientes] = useState<string[]>([]);
-  const [pneus, setPneus] = useState<Pneu[]>([]);
+  const [pneus, setPneus] = useState<PneuVenda[]>([]);
   const [clienteManual, setClienteManual] = useState(false);
   const [estoqueItens, setEstoqueItens] = useState<ItemEstoqueVenda[]>([]);
   const [estoqueAberto, setEstoqueAberto] = useState(false);
@@ -169,7 +120,7 @@ export function Vendas() {
   const [pneuSelecionadoModal, setPneuSelecionadoModal] = useState(false);
   const [pneuBusca, setPneuBusca] = useState("");
 
-  const emptyForm = (): Omit<Venda, "id" | "numero"> => ({
+  const emptyForm = (): Omit<VendaTela, "id" | "numero"> => ({
     cliente: "",
     data: new Date().toISOString().slice(0, 10),
     documento: "",
@@ -192,7 +143,7 @@ export function Vendas() {
   });
 
   const [formData, setFormData] =
-    useState<Omit<Venda, "id" | "numero">>(emptyForm());
+    useState<Omit<VendaTela, "id" | "numero">>(emptyForm());
   const [novoItem, setNovoItem] = useState({
     desc: "",
     qtd: 1,
@@ -266,7 +217,7 @@ export function Vendas() {
   } = useSortableData(filtered);
 
   // ── Recalcular totais do form ──
-  function recalcularForm(items: VendaItem[], desconto: number) {
+  function recalcularForm(items: VendaItemTela[], desconto: number) {
     const sub = items.reduce((a, i) => a + i.qtd * i.val, 0);
     const total = Math.max(0, sub - desconto);
     setFormData((f) => ({ ...f, items, sub_total: sub, total, desconto }));
@@ -274,7 +225,7 @@ export function Vendas() {
 
   function adicionarItem() {
     if (!novoItem.desc.trim()) return;
-    const item: VendaItem = { ...novoItem, id: gerarId(), fonte: "manual" };
+    const item: VendaItemTela = { ...novoItem, id: gerarId(), fonte: "manual" };
     const novosItems = [...formData.items, item];
     recalcularForm(novosItems, formData.desconto);
     setNovoItem({ desc: "", qtd: 1, val: 0, tipo: "Produto" });
@@ -287,7 +238,7 @@ export function Vendas() {
 
   function adicionarDoEstoque(item: ItemEstoqueVenda) {
     const desc = `${item.codigo ? `[${item.codigo}] ` : ""}${item.descricao ?? ""}`.trim();
-    const novo: VendaItem = { id: gerarId(), desc, qtd: 1, val: precoSugerido(item), tipo: "Produto", fonte: "estoque" };
+    const novo: VendaItemTela = { id: gerarId(), desc, qtd: 1, val: precoSugerido(item), tipo: "Produto", fonte: "estoque" };
     recalcularForm([...formData.items, novo], formData.desconto);
     setEstoqueAberto(false);
     setEstoqueBusca("");
@@ -299,7 +250,7 @@ export function Vendas() {
     if (!pneuSelecionado) return;
 
     const desc = `${pneuSelecionado.marca} ${pneuSelecionado.medida} (${pneuSelecionado.codigo})`;
-    const item: VendaItem = {
+    const item: VendaItemTela = {
       id: gerarId(),
       desc,
       qtd: novoItemPneu.qtd,
@@ -321,13 +272,13 @@ export function Vendas() {
     setDialogOpen(true);
   };
 
-  const openEdit = (v: Venda) => {
+  const openEdit = (v: VendaTela) => {
     setEditingVenda(v);
     setFormData({ ...v });
     setDialogOpen(true);
   };
 
-  const openView = (v: Venda) => {
+  const openView = (v: VendaTela) => {
     setSelectedVenda(v);
     setViewDialogOpen(true);
   };
@@ -336,11 +287,11 @@ export function Vendas() {
 
   const handleSave = async () => {
     if (salvando) return;
-    if (!formData.cliente.trim()) return alert("Informe o cliente da venda.");
-    if (!formData.data) return alert("Informe a data da venda.");
-    if (formData.items.length === 0) return alert("Adicione ao menos um item à venda.");
+    if (!formData.cliente.trim()) return avisoAtencao("Informe o cliente da venda.");
+    if (!formData.data) return avisoAtencao("Informe a data da venda.");
+    if (formData.items.length === 0) return avisoAtencao("Adicione ao menos um item à venda.");
     if (formData.em_medicao && !formData.placa_medicao?.trim()) {
-      return alert("Informe a placa da medição.");
+      return avisoAtencao("Informe a placa da medição.");
     }
     setSalvando(true);
     try {
@@ -352,7 +303,7 @@ export function Vendas() {
       await fetchVendas();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar a venda."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar a venda."));
     } finally {
       setSalvando(false);
     }
@@ -366,13 +317,13 @@ export function Vendas() {
       if (!(await deleteRegistro(`/api/vendas/${id}`))) return;
       setVendas((prev) => prev.filter((v) => v.id !== id));
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir a venda."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a venda."));
     } finally {
       setDeletingId(null);
     }
   };
 
-  const alterarStatus = async (v: Venda, status: string) => {
+  const alterarStatus = async (v: VendaTela, status: string) => {
     await chamarApi(`/api/vendas/${v.id}/status`, "POST", { status });
     await fetchVendas();
   };
@@ -1379,7 +1330,7 @@ export function Vendas() {
                     const novas = await Promise.all(arquivos.map((arquivo) => lerImagemComprimida(arquivo)));
                     setFormData((atual) => ({ ...atual, fotos: [...(atual.fotos || []), ...novas] }));
                   } catch {
-                    alert("Não foi possível carregar uma ou mais fotos.");
+                    avisoErro("Não foi possível carregar uma ou mais fotos.");
                   }
                 }}
               />

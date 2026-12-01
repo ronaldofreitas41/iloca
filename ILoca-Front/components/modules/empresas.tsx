@@ -10,29 +10,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { deleteRegistro, formatarCNPJ, formatarTelefone } from "@/lib/utils";
+import {
+  deleteRegistro,
+  formatarCNPJ,
+  formatarTelefone,
+  chamarApi,
+  mensagemErro,
+  avisoAtencao,
+  avisoErro,
+  avisoSucesso,
+} from "@/lib/utils";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-
-/**
- * Empresas = clientes do sistema (tenants). Tela exclusiva do SUPER_ADMIN:
- * cadastra a empresa e cria o primeiro ADMIN dela; o ADMIN cuida do resto (usuários, permissões).
- */
-type Empresa = {
-  id: number;
-  nome: string;
-  razao_social?: string | null;
-  cnpj?: string | null;
-  telefone?: string | null;
-  email?: string | null;
-  cidade?: string | null;
-  estado?: string | null;
-  ativo?: boolean | null;
-  max_usuarios?: number | null;
-  total_usuarios?: number | null;
-  data_vencimento?: string | null;
-  tipo_vencimento?: string | null;
-};
+import type { EmpresaForm, AdminForm, EmpresaCadastro, UsuarioEmpresa } from "@/lib/types";
 
 const ROTULO_VENCIMENTO: Record<string, string> = { pagamento: "Pagamento", teste_gratis: "Teste grátis" };
 
@@ -49,35 +38,19 @@ function situacaoVencimento(data?: string | null) {
   return { dias, texto: `Em dia (${dias}d)`, cor: "bg-emerald-100 text-emerald-800" };
 }
 
-type EmpresaForm = {
-  nome: string;
-  razao_social: string;
-  cnpj: string;
-  telefone: string;
-  email: string;
-  cidade: string;
-  estado: string;
-  ativo: boolean;
-  max_usuarios: string;
-  data_vencimento: string;
-  tipo_vencimento: string;
-};
-
-type AdminForm = { nome: string; login: string; senha: string };
-
 const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true, max_usuarios: "", data_vencimento: "", tipo_vencimento: "pagamento" };
 const adminVazio: AdminForm = { nome: "", login: "", senha: "" };
 
 export function Empresas() {
-  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [empresas, setEmpresas] = useState<EmpresaCadastro[]>([]);
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editando, setEditando] = useState<Empresa | null>(null);
+  const [editando, setEditando] = useState<EmpresaCadastro | null>(null);
   const [form, setForm] = useState<EmpresaForm>(empresaVazia);
   const [admin, setAdmin] = useState<AdminForm>(adminVazio);
   const [criarAdmin, setCriarAdmin] = useState(true);
-  const [adminDe, setAdminDe] = useState<Empresa | null>(null);
+  const [adminDe, setAdminDe] = useState<EmpresaCadastro | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -89,7 +62,7 @@ export function Empresas() {
       if (!resposta.ok) throw new Error(dados?.error || "Não foi possível carregar as empresas.");
       setEmpresas(Array.isArray(dados) ? dados : dados.data ?? []);
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setCarregando(false);
     }
@@ -115,7 +88,7 @@ export function Empresas() {
     setDialogOpen(true);
   }
 
-  function editar(empresa: Empresa) {
+  function editar(empresa: EmpresaCadastro) {
     setEditando(empresa);
     setForm({
       nome: empresa.nome ?? "",
@@ -135,10 +108,10 @@ export function Empresas() {
 
   async function salvar() {
     if (salvando) return;
-    if (!form.nome.trim()) return alert("Informe o nome da empresa.");
+    if (!form.nome.trim()) return avisoAtencao("Informe o nome da empresa.");
     const maxUsuarios = Math.floor(Number(form.max_usuarios));
-    if (!editando && !(maxUsuarios >= 1)) return alert("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
-    if (editando && form.max_usuarios !== "" && !(maxUsuarios >= 1)) return alert("A quantidade de usuários deve ser ao menos 1.");
+    if (!editando && !(maxUsuarios >= 1)) return avisoAtencao("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
+    if (editando && form.max_usuarios !== "" && !(maxUsuarios >= 1)) return avisoAtencao("A quantidade de usuários deve ser ao menos 1.");
     const corpo = {
       ...form,
       max_usuarios: form.max_usuarios === "" ? undefined : maxUsuarios,
@@ -146,27 +119,27 @@ export function Empresas() {
       tipo_vencimento: form.data_vencimento ? form.tipo_vencimento : "",
     };
     if (!editando && criarAdmin) {
-      if (!admin.nome.trim() || !admin.login.trim()) return alert("Informe o nome e o login do administrador.");
-      if (admin.senha.length < 8) return alert("A senha do administrador deve ter ao menos 8 caracteres, com letras e números.");
+      if (!admin.nome.trim() || !admin.login.trim()) return avisoErro("Informe o nome e o login do administrador.");
+      if (admin.senha.length < 8) return avisoErro("A senha do administrador deve ter ao menos 8 caracteres, com letras e números.");
     }
     setSalvando(true);
     try {
       if (editando) {
         await chamarApi(`/api/empresas/${editando.id}`, "PUT", corpo);
       } else {
-        const criada = await chamarApi<Empresa>("/api/empresas", "POST", { ...corpo, cnpj: form.cnpj.trim() || null });
+        const criada = await chamarApi<EmpresaCadastro>("/api/empresas", "POST", { ...corpo, cnpj: form.cnpj.trim() || null });
         if (criarAdmin) {
           try {
             await chamarApi(`/api/empresas/${criada.id}/admin`, "POST", admin);
           } catch (erro) {
-            alert(`Empresa criada, mas o administrador não foi criado: ${mensagemErro(erro)}`);
+            avisoErro(`Empresa criada, mas o administrador não foi criado: ${mensagemErro(erro)}`);
           }
         }
       }
       setDialogOpen(false);
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setSalvando(false);
     }
@@ -174,35 +147,34 @@ export function Empresas() {
 
   async function criarPrimeiroAdmin() {
     if (!adminDe || salvando) return;
-    if (!admin.nome.trim() || !admin.login.trim()) return alert("Informe o nome e o login do administrador.");
-    if (admin.senha.length < 8) return alert("A senha deve ter ao menos 8 caracteres, com letras e números.");
+    if (!admin.nome.trim() || !admin.login.trim()) return avisoErro("Informe o nome e o login do administrador.");
+    if (admin.senha.length < 8) return avisoErro("A senha deve ter ao menos 8 caracteres, com letras e números.");
     setSalvando(true);
     try {
       await chamarApi(`/api/empresas/${adminDe.id}/admin`, "POST", admin);
-      alert(`Administrador "${admin.login}" criado para ${adminDe.nome}.`);
+      avisoSucesso(`Administrador "${admin.login}" criado para ${adminDe.nome}.`);
       setAdminDe(null);
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setSalvando(false);
     }
   }
 
-  async function alternarAtivo(empresa: Empresa) {
+  async function alternarAtivo(empresa: EmpresaCadastro) {
     try {
       await chamarApi(`/api/empresas/${empresa.id}`, "PUT", { ativo: empresa.ativo === false });
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
-  type UsuarioEmpresa = { id: number; nome: string; login: string; perfil?: string | null; ativo?: boolean | null; ultimo_acesso?: string | null; criado_em?: string | null };
-  const [usuariosDe, setUsuariosDe] = useState<Empresa | null>(null);
+  const [usuariosDe, setUsuariosDe] = useState<EmpresaCadastro | null>(null);
   const [usuariosLista, setUsuariosLista] = useState<UsuarioEmpresa[]>([]);
   const [carregandoUsuarios, setCarregandoUsuarios] = useState(false);
 
-  async function verUsuarios(empresa: Empresa) {
+  async function verUsuarios(empresa: EmpresaCadastro) {
     setUsuariosDe(empresa);
     setUsuariosLista([]);
     setCarregandoUsuarios(true);
@@ -210,7 +182,7 @@ export function Empresas() {
       const dados = await chamarApi<UsuarioEmpresa[] | { data?: UsuarioEmpresa[] }>(`/api/empresas/${empresa.id}/usuarios`, "GET");
       setUsuariosLista(Array.isArray(dados) ? dados : dados.data ?? []);
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
       setUsuariosDe(null);
     } finally {
       setCarregandoUsuarios(false);
@@ -223,17 +195,17 @@ export function Empresas() {
     return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
   };
 
-  async function excluirUsuarios(empresa: Empresa) {
+  async function excluirUsuarios(empresa: EmpresaCadastro) {
     if (!confirm(`Deseja mesmo apagar TODOS os usuários da empresa ${empresa.nome}? Eles não poderão mais entrar no sistema.`)) return;
     try {
       if (!(await deleteRegistro(`/api/empresas/${empresa.id}/usuarios`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
-  async function excluir(empresa: Empresa) {
+  async function excluir(empresa: EmpresaCadastro) {
     if (!confirm(`Deseja mesmo apagar a empresa ${empresa.nome} e todos os seus dados?
 
 Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vinculado a ela. Não há como desfazer.`)) return;
@@ -241,7 +213,7 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
       if (!(await deleteRegistro(`/api/empresas/${empresa.id}?cascata=true`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     }
   }
 
@@ -281,10 +253,10 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <SortableTableHead<Empresa> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.nome} />
-                      <SortableTableHead<Empresa> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cnpj} />
-                      <SortableTableHead<Empresa> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => `${e.cidade || ""} ${e.estado || ""}`} />
-                      <SortableTableHead<Empresa> label="E-mail" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.email} />
+                      <SortableTableHead<EmpresaCadastro> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.nome} />
+                      <SortableTableHead<EmpresaCadastro> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cnpj} />
+                      <SortableTableHead<EmpresaCadastro> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => `${e.cidade || ""} ${e.estado || ""}`} />
+                      <SortableTableHead<EmpresaCadastro> label="E-mail" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.email} />
                       <TableHead>Usuários</TableHead>
                       <TableHead>Vencimento</TableHead>
                       <TableHead>Ativa</TableHead>

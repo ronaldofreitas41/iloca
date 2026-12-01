@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { navGroups, permissoesExtras } from "@/lib/common";
 import { Input } from "@/components/ui/input";
+import type { PermissoesMatrizProps } from "@/lib/types";
 
 /**
  * Editor de permissões no modelo do back-end: cada módulo tem três chaves
@@ -24,16 +25,7 @@ const ORDEM_GRUPOS = [...new Set(navGroups.map((g) => g.label || "Menu principal
 
 const rotuloDe = (modulo: string) => rotulos[modulo] ?? modulo.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
-interface Props {
-  /** Todas as chaves que podem ser concedidas (GET /api/perfis/catalogo). */
-  catalogo: string[];
-  /** Chaves concedidas. */
-  valor: string[];
-  onChange: (valor: string[]) => void;
-  desabilitado?: boolean;
-}
-
-export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Props) {
+export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: PermissoesMatrizProps) {
   const [busca, setBusca] = useState("");
   const modulos = useMemo(() => catalogo.filter((k) => !k.includes(":")).sort((a, b) => rotuloDe(a).localeCompare(rotuloDe(b))), [catalogo]);
   const concedidas = useMemo(() => new Set(valor), [valor]);

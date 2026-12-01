@@ -1,15 +1,7 @@
 import * as React from "react"
 
 import { Input } from "@/components/ui/input"
-
-type InputMoedaProps = Omit<React.ComponentProps<"input">, "value" | "onChange" | "type"> & {
-  /** Valor em reais: número ou texto decimal com ponto (ex.: "1234.5"). Vazio ou 0 mostra o campo vazio. */
-  value: string | number | null | undefined
-  /** Recebe o valor como texto decimal com ponto e 2 casas (ex.: "1234.50"), ou "" quando zerado. */
-  onValueChange: (valor: string) => void
-  /** Aceita valor negativo (digite "-" no campo), como saldo de conta. */
-  permitirNegativo?: boolean
-}
+import type { InputMoedaProps } from "@/lib/types";
 
 /**
  * Campo de valor em reais com máscara "R$ 1.234,50": os dígitos digitados entram pela direita (centavos),

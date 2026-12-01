@@ -32,39 +32,28 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, Edit, Menu, Plus, Search, ShieldCheck, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { deleteRegistro, formatDate, getPlacas } from "@/lib/utils";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
+import {
+  deleteRegistro,
+  formatDate,
+  getPlacas,
+  diasAte,
+  dataInput,
+  chamarApi,
+  mensagemErro,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
 import { StatusSelect } from "@/components/ui/status-select";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import type { FormSeguro, SeguroApi } from "@/lib/types";
 
 const OPCOES_STATUS = [
   { value: "Ativo", label: "Ativo", cor: "bg-emerald-100 text-emerald-800" },
   { value: "Vencido", label: "Vencido", cor: "bg-amber-100 text-amber-800" },
   { value: "Cancelado", label: "Cancelado", cor: "bg-slate-200 text-slate-700" },
 ];
-
-type SeguroApi = {
-  id: string | number;
-  numero?: string | null;
-  seguradora?: string | null;
-  numero_apolice?: string | null;
-  data_inicio?: string | null;
-  data_fim?: string | null;
-  status?: string | null;
-  observacoes?: string | null;
-  placas?: string[] | null;
-};
-
-type FormSeguro = {
-  seguradora: string;
-  numero_apolice: string;
-  data_inicio: string;
-  data_fim: string;
-  status: string;
-  observacoes: string;
-  placas: string[];
-};
 
 const formVazio = (): FormSeguro => ({
   seguradora: "",
@@ -75,16 +64,6 @@ const formVazio = (): FormSeguro => ({
   observacoes: "",
   placas: [],
 });
-
-const dataInput = (v?: string | null) => (v ? v.slice(0, 10) : "");
-
-function diasParaVencer(valor?: string | null) {
-  if (!valor) return null;
-  const alvo = new Date(`${valor.slice(0, 10)}T00:00:00`);
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  return Math.round((alvo.getTime() - hoje.getTime()) / 86_400_000);
-}
 
 export function ComponenteSeguros() {
   const [seguros, setSeguros] = useState<SeguroApi[]>([]);
@@ -157,17 +136,17 @@ export function ComponenteSeguros() {
   }
 
   async function salvar() {
-    if (!form.seguradora.trim()) return alert("Informe a seguradora.");
-    if (!form.numero_apolice.trim()) return alert("Informe o número da apólice.");
-    if (!form.data_fim) return alert("Informe o vencimento da apólice.");
-    if (!form.placas.length) return alert("Inclua ao menos uma placa nesta apólice.");
+    if (!form.seguradora.trim()) return avisoAtencao("Informe a seguradora.");
+    if (!form.numero_apolice.trim()) return avisoAtencao("Informe o número da apólice.");
+    if (!form.data_fim) return avisoAtencao("Informe o vencimento da apólice.");
+    if (!form.placas.length) return avisoAtencao("Inclua ao menos uma placa nesta apólice.");
     setSalvando(true);
     try {
       await chamarApi(editing ? `/api/seguros/${editing.id}` : "/api/seguros", editing ? "PUT" : "POST", form);
       await carregar();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar a apólice."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar a apólice."));
     } finally {
       setSalvando(false);
     }
@@ -193,7 +172,7 @@ export function ComponenteSeguros() {
       if (!(await deleteRegistro(`/api/seguros/${id}`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir a apólice."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a apólice."));
     } finally {
       setDeletingId(null);
     }
@@ -271,7 +250,7 @@ export function ComponenteSeguros() {
                   </TableHeader>
                   <TableBody>
                     {paginados.map((s) => {
-                      const dias = diasParaVencer(s.data_fim);
+                      const dias = diasAte(s.data_fim);
                       const alerta = dias !== null && dias <= 15 && (s.status ?? "").toLowerCase() === "ativo";
                       return (
                         <TableRow key={s.id} className="border-border">

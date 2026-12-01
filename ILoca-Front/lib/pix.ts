@@ -1,10 +1,5 @@
 import { formatarCpfCnpj, formatarTelefone } from "./utils";
-
-/**
- * Tipos de chave PIX. O tipo não é gravado no banco: a chave é salva já com a máscara do tipo escolhido,
- * e é por ela que o tipo é reconhecido ao reabrir o cadastro.
- */
-export type TipoChavePix = "telefone" | "cpf_cnpj" | "email" | "aleatoria";
+import type { TipoChavePix } from "@/lib/types";
 
 export const TIPOS_CHAVE_PIX: { valor: TipoChavePix; rotulo: string; exemplo: string }[] = [
   { valor: "telefone", rotulo: "Telefone", exemplo: "(00) 00000-0000" },

@@ -27,12 +27,17 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { deleteRegistro, formatCurrency, formatarTelefone, formatarCPF} from "@/lib/utils";
-import type { Funcionario } from "@/lib/types";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import {
+  deleteRegistro,
+  formatCurrency,
+  formatarTelefone,
+  formatarCPF,
+  paginate,
+  avisoErro,
+} from "@/lib/utils";
+import type { Funcionario, FuncionarioForm } from "@/lib/types";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableListControls, useSortableData } from "@/components/ui/sortable-table";
-
-type FuncionarioForm = Omit<Funcionario, "id">;
 
 const criarFormularioVazio = (): FuncionarioForm => ({
   nome: "",
@@ -120,7 +125,7 @@ export function Funcionarios() {
     } catch (error) {
       console.error("Erro ao carregar funcionários:", error);
 
-      alert(
+      avisoErro(
         error instanceof Error
           ? error.message
           : "Erro ao carregar funcionários.",
@@ -260,7 +265,7 @@ export function Funcionarios() {
       setFormData(criarFormularioVazio());
     } catch (error) {
       console.error("Erro ao salvar funcionário:", error);
-      alert(
+      avisoErro(
         error instanceof Error ? error.message : "Erro ao salvar funcionário.",
       );
     } finally {
@@ -283,7 +288,7 @@ export function Funcionarios() {
       );
     } catch (error) {
       console.error("Erro ao excluir funcionário:", error);
-      alert(
+      avisoErro(
         error instanceof Error ? error.message : "Erro ao excluir funcionário.",
       );
     } finally {
@@ -769,7 +774,6 @@ export function Funcionarios() {
                         salario: Number(v),
                       })
                     }
-                    placeholder="0,00"
                     className="bg-input"
                   />
                 </div>
@@ -784,7 +788,6 @@ export function Funcionarios() {
                         beneficio: Number(v),
                       })
                     }
-                    placeholder="0,00"
                     className="bg-input"
                   />
                 </div>
@@ -849,7 +852,6 @@ export function Funcionarios() {
                         seguro_valor: Number(v),
                       })
                     }
-                    placeholder="0,00"
                     className="bg-input"
                   />
                 </div>

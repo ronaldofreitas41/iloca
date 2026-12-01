@@ -1,5 +1,5 @@
 import { formatDate } from "@/lib/utils";
-import type { Autoria } from "@/lib/use-autoria";
+import type { Autoria } from "@/lib/types";
 
 /** Mostra "criado por" e, se houver, "alterado por" de um registro. */
 export function AutoriaCelula({ autoria }: { autoria?: Autoria }) {

@@ -1,11 +1,9 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { fotosDoGrupo, gruposFotos } from "@/lib/common";
-import { Mobilizacao } from "@/lib/types";
-import { entregarPdf, type EntregaPdf } from "@/lib/pdf/entrega";
-import { incluirFotosNoPdf, type OrientacaoPdf } from "@/lib/pdf/orientacao";
-
-type Rgb = [number, number, number];
+import { Mobilizacao, EntregaPdf, OrientacaoPdf, Rgb } from "@/lib/types";
+import { entregarPdf } from "@/lib/pdf/entrega";
+import { incluirFotosNoPdf } from "@/lib/pdf/orientacao";
 
 export async function generateMobilizacaoPDF(
   mobilizacao: Mobilizacao,

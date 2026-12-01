@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Sidebar } from "@/components/layout/sidebar";
-import { deleteRegistro } from "@/lib/utils";
+import { deleteRegistro, mensagemErro, avisoErro } from "@/lib/utils";
 import { SortableListControls, useSortableData } from "@/components/ui/sortable-table";
 import {
   ArrowDown,
@@ -26,25 +26,14 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-
-type ChecklistModel = {
-  id: string;
-  nome: string;
-  categoria: string;
-};
-
-type ChecklistItem = {
-  id: string;
-  checklist_id: string;
-  texto: string;
-};
+import type { ChecklistModel, ChecklistItemTela } from "@/lib/types";
 
 const emptyModel = { nome: "", categoria: "" };
 
 export function ComponenteChecklist() {
   const [modelos, setModelos] = useState<ChecklistModel[]>([]);
   const { autoria } = useAutoria("checklist", modelos);
-  const [itens, setItens] = useState<ChecklistItem[]>([]);
+  const [itens, setItens] = useState<ChecklistItemTela[]>([]);
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingModel, setEditingModel] = useState<ChecklistModel | null>(null);
@@ -126,6 +115,8 @@ export function ComponenteChecklist() {
       if (!(await deleteRegistro(`/api/checklists/${id}`))) return;
       setModelos((current) => current.filter((modelo) => modelo.id !== id));
       setItens((current) => current.filter((item) => item.checklist_id !== id));
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o modelo de checklist."));
     } finally {
       setDeletingId(null);
     }
@@ -146,8 +137,12 @@ export function ComponenteChecklist() {
   }
 
   async function handleDeleteItem(id: string) {
-    if (!(await deleteRegistro(`/api/checklist-itens/${id}`))) return;
-    setItens((current) => current.filter((item) => item.id !== id));
+    try {
+      if (!(await deleteRegistro(`/api/checklist-itens/${id}`))) return;
+      setItens((current) => current.filter((item) => item.id !== id));
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o item."));
+    }
   }
 
   function moveItem(checklistId: string, itemId: string, direction: -1 | 1) {

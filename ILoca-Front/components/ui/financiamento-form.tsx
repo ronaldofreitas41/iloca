@@ -11,21 +11,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-export type ParcelaForm = { valor: string; data_vencimento: string };
-
-export type FinanciamentoState = {
-  situacao_financeira: "Quitado" | "Financiamento";
-  modalidade_financiamento: string;
-  banco_financiamento: string;
-  tipo_parcela: "fixa" | "variavel";
-  quantidade_parcelas: string;
-  valor_fixo: string;
-  primeira_data: string;
-  parcelas: ParcelaForm[];
-  /** Parcelas já lançadas no Contas a Pagar (não podem ser regeneradas). */
-  gerado: boolean;
-};
+import { avisoErro } from "@/lib/utils";
+import type { FinanciamentoState, ParcelaForm } from "@/lib/types";
 
 export const financiamentoInicial = (): FinanciamentoState => ({
   situacao_financeira: "Quitado",
@@ -82,7 +69,7 @@ export function FinanciamentoForm({
   function gerarFixas() {
     const quantidade = Number(value.quantidade_parcelas) || 0;
     if (!quantidade || !(Number(value.valor_fixo) > 0) || !value.primeira_data) {
-      return alert("Informe a quantidade, o valor da parcela e a data da primeira parcela.");
+      return avisoErro("Informe a quantidade, o valor da parcela e a data da primeira parcela.");
     }
     set({
       parcelas: Array.from({ length: quantidade }, (_, i) => ({

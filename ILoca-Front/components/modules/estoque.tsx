@@ -48,9 +48,17 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { Estoque } from "@/lib/types";
-import { deleteRegistro, formatCurrency } from "@/lib/utils";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import { Estoque, MovimentoEstoque, CampoPreco } from "@/lib/types";
+import {
+  deleteRegistro,
+  formatCurrency,
+  chamarApi,
+  mensagemErro,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 export function ComponenteEstoque() {
@@ -103,7 +111,6 @@ export function ComponenteEstoque() {
   });
 
   // Movimentação de estoque (entrada, saída e ajuste de saldo) feita aqui mesmo, sem sair da aba.
-  type Movimento = { id: string; tipo: string; quantidade: string | number; saldo_anterior: string | number; saldo_novo: string | number; motivo?: string | null; usuario?: string | null; origem?: string | null; criado_em: string; custo_unitario?: string | number | null; fornecedor?: string | null };
   const [movOpen, setMovOpen] = useState(false);
   const [movCodigo, setMovCodigo] = useState("");
   const [movTipo, setMovTipo] = useState<"entrada" | "saida" | "ajuste">("entrada");
@@ -111,8 +118,8 @@ export function ComponenteEstoque() {
   const [movMotivo, setMovMotivo] = useState("");
   const [movObs, setMovObs] = useState("");
   const [movSalvando, setMovSalvando] = useState(false);
-  const [movHistorico, setMovHistorico] = useState<Movimento[]>([]);
-  const [movCompras, setMovCompras] = useState<Movimento[]>([]);
+  const [movHistorico, setMovHistorico] = useState<MovimentoEstoque[]>([]);
+  const [movCompras, setMovCompras] = useState<MovimentoEstoque[]>([]);
   const [movCusto, setMovCusto] = useState("");
   const [movFornecedor, setMovFornecedor] = useState("");
   const movItem = itens.find((i) => i.codigo === movCodigo);
@@ -156,16 +163,16 @@ export function ComponenteEstoque() {
 
   async function salvarMovimentacao() {
     if (movSalvando) return;
-    if (!movItem) return alert("Selecione o item do estoque.");
-    if (movSaldoNovo === null) return alert(movTipo === "ajuste" ? "Informe o novo saldo." : "Informe a quantidade.");
-    if (movTipo !== "ajuste" && !(movNumero > 0)) return alert("A quantidade deve ser maior que zero.");
-    if (movSaldoNovo < 0) return alert(`Saldo insuficiente: o item tem ${movSaldoAtual} em estoque.`);
+    if (!movItem) return avisoAtencao("Selecione o item do estoque.");
+    if (movSaldoNovo === null) return avisoAtencao(movTipo === "ajuste" ? "Informe o novo saldo." : "Informe a quantidade.");
+    if (movTipo !== "ajuste" && !(movNumero > 0)) return avisoAtencao("A quantidade deve ser maior que zero.");
+    if (movSaldoNovo < 0) return avisoAtencao(`Saldo insuficiente: o item tem ${movSaldoAtual} em estoque.`);
     setMovSalvando(true);
     try {
       const res = await fetch("/api/estoque/movimentacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo: movItem.codigo, tipo: movTipo, quantidade: movNumero, motivo: movMotivo, observacoes: movObs, ...(movTipo === "entrada" ? { custo_unitario: Number(movCusto.replace(",", ".")) || null, fornecedor: movFornecedor.trim() } : {}) }),
+        body: JSON.stringify({ codigo: movItem.codigo, tipo: movTipo, quantidade: movNumero, motivo: movMotivo, observacoes: movObs, ...(movTipo === "entrada" ? { custo_unitario: Number(movCusto) || null, fornecedor: movFornecedor.trim() } : {}) }),
       });
       if (!res.ok) {
         const erro = await res.json().catch(() => null);
@@ -179,14 +186,13 @@ export function ComponenteEstoque() {
       setMovCusto("");
       setMovFornecedor("");
     } catch (erro) {
-      alert(erro instanceof Error ? erro.message : "Não foi possível registrar a movimentação.");
+      avisoErro(erro instanceof Error ? erro.message : "Não foi possível registrar a movimentação.");
     } finally {
       setMovSalvando(false);
     }
   }
 
   // Custo, margem e valor final: com dois preenchidos, o terceiro é calculado (margem sobre o custo).
-  type CampoPreco = "custo" | "margem" | "final";
   const [preco, setPreco] = useState({ custo: "", margem: "", final: "" });
   const [ultimosPreco, setUltimosPreco] = useState<CampoPreco[]>([]);
   const ehUso = formData.finalidade === "uso";
@@ -302,14 +308,14 @@ export function ComponenteEstoque() {
       finalidade: formData.finalidade === "uso" ? "uso" : "venda",
     };
 
-    const res = await fetch(editingItem ? `/api/estoque/${editingItem.codigo}` : "/api/estoque", {
+    const res = await fetch(editingItem ? `/api/estoque/${editingItem.id}` : "/api/estoque", {
       method: editingItem ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
       const erro = await res.json().catch(() => null);
-      alert(
+      avisoErro(
         res.status === 401
           ? "Sua sessão expirou. Saia e entre novamente no sistema para salvar."
           : erro?.error || "Não foi possível salvar o item.",
@@ -321,27 +327,32 @@ export function ComponenteEstoque() {
     setDialogOpen(false);
   };
 
-  const handleDelete = async (codigo: string) => {
+  const handleDelete = async ({ id, codigo }: Estoque) => {
     if (deletingId) return;
     setDeletingId(codigo);
     try {
-      if (!(await deleteRegistro(`/api/estoque/${codigo}`))) return;
+      if (!(await deleteRegistro(`/api/estoque/${id}`))) return;
       setItens((prev) => prev.filter((i) => i.codigo !== codigo));
       await fetchEstoque();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o item do estoque."));
     } finally {
       setDeletingId(null);
     }
   };
 
   const handleAdjustQuantity = async (item: Estoque, delta: number) => {
-    const novaQtd = Math.max(0, item.quantidade + delta);
-    const payload = { ...item, quantidade: novaQtd };
-
-    await fetch(`/api/estoque/${item.codigo}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    if (delta < 0 && Number(item.quantidade) <= 0) return avisoAtencao("O item não tem saldo em estoque.");
+    try {
+      await chamarApi("/api/estoque/movimentacoes", "POST", {
+        codigo: item.codigo,
+        tipo: delta > 0 ? "entrada" : "saida",
+        quantidade: Math.abs(delta),
+        motivo: "Ajuste rápido pela lista do estoque",
+      });
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível alterar a quantidade."));
+    }
 
     await fetchEstoque();
   };
@@ -621,7 +632,7 @@ export function ComponenteEstoque() {
                                   disabled={deletingId !== null}
                                   className="h-7 w-7 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950 dark:text-rose-400"
                                   title="Excluir"
-                                  onClick={() => handleDelete(item.codigo)}
+                                  onClick={() => handleDelete(item)}
                                 >
                                   {deletingId === item.codigo && <span className="absolute bottom-0 left-1 h-0.5 w-5 animate-pulse bg-current" />}
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -806,7 +817,7 @@ export function ComponenteEstoque() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label>Valor de custo unitário desta compra (R$)</Label>
-                    <Input inputMode="decimal" placeholder="0,00" value={movCusto} onChange={(e) => setMovCusto(e.target.value)} className="h-10 bg-input border-border" />
+                    <InputMoeda value={movCusto} onValueChange={setMovCusto} className="h-10 bg-input border-border" />
                   </div>
                   <div className="space-y-2">
                     <Label>Fornecedor</Label>
@@ -957,8 +968,10 @@ export function ComponenteEstoque() {
                   value={formData.quantidade ?? ""}
                   placeholder="0"
                   onChange={(e) => setFormData({ ...formData, quantidade: e.target.value as unknown as number })}
+                  disabled={!!editingItem}
                   className="h-10 bg-input border-border"
                 />
+                {editingItem && <p className="text-xs text-muted-foreground">Para mudar o saldo, use a movimentação ou os botões + e − da lista.</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="estoque_minimo">Estoque Mínimo</Label>

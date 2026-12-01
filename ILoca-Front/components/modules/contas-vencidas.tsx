@@ -7,17 +7,13 @@ import { Button } from "@/components/ui/button";
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { InputMoeda } from "@/components/ui/input-moeda";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCurrency, formatDate } from "@/lib/utils";
-
-type Pagar = { id: string; numero?: string | null; descricao?: string | null; categoria?: string | null; fornecedor?: string | null; placa?: string | null; vencimento?: string | null; valor?: string | number | null; diasAtraso: number };
-type Receber = { id: string; numero?: string | null; cliente?: string | null; descricao?: string | null; status?: string | null; vencimento?: string | null; valor?: string | number | null; diasAtraso: number };
-type Dados = { pagar: Pagar[]; receber: Receber[]; acesso: { pagar: boolean; receber: boolean } };
+import { formatCurrency, formatDate, chamarApi, mensagemErro, avisoAtencao, avisoErro } from "@/lib/utils";
+import type { DadosContasVencidas, ContaPagarVencida } from "@/lib/types";
 
 const textoAtraso = (dias: number) => {
   if (dias === 0) return "Vence hoje";
@@ -28,20 +24,20 @@ const corPrazo = (dias: number) => (dias > 0 ? "text-red-600" : "text-amber-600"
 const somar = (lista: { valor?: string | number | null }[]) => lista.reduce((t, i) => t + (Number(i.valor) || 0), 0);
 
 export function ContasVencidas() {
-  const [dados, setDados] = useState<Dados | null>(null);
+  const [dados, setDados] = useState<DadosContasVencidas | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const [pagando, setPagando] = useState<Pagar | null>(null);
+  const [pagando, setPagando] = useState<ContaPagarVencida | null>(null);
   const [conta, setConta] = useState("");
   const [valorPago, setValorPago] = useState("");
   const [processando, setProcessando] = useState(false);
 
   function carregar() {
     return fetch("/api/contas-vencidas", { credentials: "include" })
-      .then(async (res) => (res.ok ? ((await res.json()) as Dados) : null))
+      .then(async (res) => (res.ok ? ((await res.json()) as DadosContasVencidas) : null))
       .then(setDados)
       .catch(() => setDados(null))
       .finally(() => setCarregando(false));
@@ -53,14 +49,14 @@ export function ContasVencidas() {
 
   async function confirmarPagamento() {
     if (!pagando) return;
-    if (!conta) return alert("Selecione de qual conta sai o recurso.");
+    if (!conta) return avisoAtencao("Selecione de qual conta sai o recurso.");
     setProcessando(true);
     try {
       await chamarApi(`/api/despesas/${pagando.id}/acao`, "POST", { acao: "pagar", conta_banco_id: conta, valor_pago: Number(valorPago) });
       setPagando(null);
       await carregar();
     } catch (e) {
-      alert(mensagemErro(e));
+      avisoErro(mensagemErro(e));
     } finally {
       setProcessando(false);
     }

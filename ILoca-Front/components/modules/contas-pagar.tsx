@@ -31,30 +31,25 @@ import {
 } from "@/components/ui/select";
 import { Receipt, Plus, Search, Edit, Trash2, Menu, X, CheckCircle2, RotateCcw } from "lucide-react";
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Despesa } from "@/lib/types";
-import { deleteRegistro, getPlacas } from "@/lib/utils";
+import {
+  deleteRegistro,
+  getPlacas,
+  formatCurrency,
+  dataCurta,
+  chamarApi,
+  mensagemErro,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 // Funções auxiliares de formatação
-const formatCurrency = (value?: string | number | null) => {
-  if (!value) return "R$ 0,00";
-  const numValue = typeof value === "string" ? parseFloat(value) : value;
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(numValue);
-};
-
-const formatDate = (dateString?: string | null) => {
-  if (!dateString) return "-";
-  return new Date(dateString).toLocaleDateString("pt-BR", { timeZone: "UTC" });
-};
-
 export function ContasPagar() {
   const [despesas, setDespesas] = useState<Despesa[]>([]);
   const { autoria } = useAutoria("contas_pagar", despesas);
@@ -219,7 +214,7 @@ export function ContasPagar() {
   };
 
   const handleSave = async () => {
-    if (!formData.descricao.trim()) return alert("Informe a descrição.");
+    if (!formData.descricao.trim()) return avisoAtencao("Informe a descrição.");
     if (formData.placa.trim() && !editingDespesa && !confirm("Atenção: esta despesa com placa entra no histórico do veículo. Se o mesmo gasto já foi lançado em Manutenção, ele será DUPLICADO. Deseja continuar?")) return;
     try {
       if (editingDespesa) {
@@ -233,7 +228,7 @@ export function ContasPagar() {
           ? parcelas
           : [{ valor: formData.valor, data_vencimento: formData.data_vencimento }];
         if (lista.some((p) => !(Number(p.valor) > 0) || !p.data_vencimento)) {
-          return alert("Informe valor e vencimento de todos os pagamentos.");
+          return avisoErro("Informe valor e vencimento de todos os pagamentos.");
         }
         await chamarApi("/api/despesas/lancamento", "POST", {
           ...formData,
@@ -243,7 +238,7 @@ export function ContasPagar() {
       await fetchDespesas();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar a despesa."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar a despesa."));
     }
   };
 
@@ -257,9 +252,9 @@ export function ContasPagar() {
 
   const confirmarBaixa = async () => {
     if (!baixa) return;
-    if (baixa.tipo === "pagar" && !baixaConta) return alert("Selecione de qual conta sai o recurso.");
-    if (baixa.tipo === "pagar" && !(Number(baixaValor) > 0)) return alert("Informe o valor pago.");
-    if (baixa.tipo === "estornar" && baixaMotivo.trim().length < 5) return alert("Informe o motivo (mínimo 5 caracteres).");
+    if (baixa.tipo === "pagar" && !baixaConta) return avisoAtencao("Selecione de qual conta sai o recurso.");
+    if (baixa.tipo === "pagar" && !(Number(baixaValor) > 0)) return avisoAtencao("Informe o valor pago.");
+    if (baixa.tipo === "estornar" && baixaMotivo.trim().length < 5) return avisoAtencao("Informe o motivo (mínimo 5 caracteres).");
     setProcessando(true);
     try {
       await chamarApi(`/api/despesas/${baixa.despesa.id}/acao`, "POST", {
@@ -272,7 +267,7 @@ export function ContasPagar() {
       setBaixa(null);
       await fetchDespesas();
     } catch (erro) {
-      alert(mensagemErro(erro));
+      avisoErro(mensagemErro(erro));
     } finally {
       setProcessando(false);
     }
@@ -286,7 +281,7 @@ export function ContasPagar() {
       setDespesas((prev) => prev.filter((d) => d.id !== id));
       await fetchDespesas();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir a despesa."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir a despesa."));
     } finally {
       setDeletingId(null);
     }
@@ -458,10 +453,10 @@ export function ContasPagar() {
                       {despesa.placa || "-"}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {formatDate(despesa.data_vencimento)}
+                      {dataCurta(despesa.data_vencimento, "-")}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {formatDate(despesa.data_pagamento)}
+                      {dataCurta(despesa.data_pagamento, "-")}
                     </TableCell>
                     <TableCell className="font-medium text-primary">
                       {formatCurrency(despesa.valor)}

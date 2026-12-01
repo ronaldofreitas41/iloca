@@ -32,71 +32,31 @@ import {
 } from "@/components/ui/select";
 import { Truck, Plus, Search, Edit, Trash2, Menu, X, AlertTriangle, Wrench } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { Equipamento } from "@/lib/types";
-import { deleteRegistro, formatCurrency, formatDate } from "@/lib/utils";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
-import { lerImagemReduzida } from "@/lib/imagem-cliente";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
-import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 import {
-  FinanciamentoForm,
-  financiamentoInicial,
-  payloadFinanciamento,
-  type FinanciamentoState,
-} from "@/components/ui/financiamento-form";
-
-type Empresa = { id: string | number; nome: string; razao_social?: string | null; tipo?: string | null };
-
-type Implemento = {
-  id: string | number;
-  numero?: string | null;
-  equipamento_id?: string | number | null;
-  placa?: string | null;
-  marca?: string | null;
-  modelo?: string | null;
-  ano?: string | null;
-  niev?: string | null;
-  descricao?: string | null;
-  situacao_financeira?: string | null;
-  modalidade_financiamento?: string | null;
-  banco_financiamento?: string | null;
-  tipo_parcela?: string | null;
-  quantidade_parcelas?: number | null;
-  financiamento_gerado?: boolean;
-};
-
-type EquipamentoApi = Equipamento & {
-  empresa_emitente_id?: string | number | null;
-  valor_aquisi__o?: number | string | null;
-  modalidade_financiamento?: string | null;
-  inmetro_venc?: string | null;
-  outros_nome?: string | null;
-  outros_venc?: string | null;
-  financiamento_gerado?: boolean;
-};
-
-type FormVeiculo = {
-  empresa_emitente_id: string;
-  placa: string;
-  serie: string;
-  frota: string;
-  tipo: string;
-  marca: string;
-  modelo: string;
-  ano: string;
-  renavam: string;
-  chassi: string;
-  km_atual: string;
-  horimetro: string;
-  status: string;
-  valor_aquisi__o: string;
-  data_aquisicao: string;
-  cronotacografo_venc: string;
-  inmetro_venc: string;
-  outros_nome: string;
-  outros_venc: string;
-  observacoes: string;
-};
+  Equipamento,
+  FormVeiculo,
+  FormImplemento,
+  EquipamentoApi,
+  EmpresaEquipamento,
+  Implemento,
+  FinanciamentoState,
+} from "@/lib/types";
+import {
+  deleteRegistro,
+  formatCurrency,
+  formatDate,
+  diasAte,
+  dataInput,
+  chamarApi,
+  mensagemErro,
+  lerImagemReduzida,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
+import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { FinanciamentoForm, financiamentoInicial, payloadFinanciamento } from "@/components/ui/financiamento-form";
 
 const POSICOES_FOTO: Array<[string, string]> = [
   ["frente", "Frente"],
@@ -106,14 +66,6 @@ const POSICOES_FOTO: Array<[string, string]> = [
   ["painel", "Painel"],
   ["interior_cabine", "Interior da cabine"],
 ];
-
-type FormImplemento = {
-  marca: string;
-  modelo: string;
-  ano: string;
-  niev: string;
-  descricao: string;
-};
 
 const veiculoVazio: FormVeiculo = {
   empresa_emitente_id: "",
@@ -140,17 +92,6 @@ const veiculoVazio: FormVeiculo = {
 
 const implementoVazio: FormImplemento = { marca: "", modelo: "", ano: "", niev: "", descricao: "" };
 
-const dataInput = (valor?: string | null) => (valor ? valor.slice(0, 10) : "");
-
-/** Dias até a data (negativo = vencido). */
-function diasPara(valor?: string | null) {
-  if (!valor) return null;
-  const alvo = new Date(`${valor.slice(0, 10)}T00:00:00`);
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  return Math.round((alvo.getTime() - hoje.getTime()) / 86_400_000);
-}
-
 function alertasDocumentos(eq: EquipamentoApi) {
   const itens: [string, string | null | undefined][] = [
     ["Cronotacógrafo", eq.cronotacografo_venc],
@@ -158,14 +99,14 @@ function alertasDocumentos(eq: EquipamentoApi) {
     [eq.outros_nome || "Outros", eq.outros_venc],
   ];
   return itens
-    .map(([nome, data]) => ({ nome, dias: diasPara(data) }))
+    .map(([nome, data]) => ({ nome, dias: diasAte(data) }))
     .filter((i): i is { nome: string; dias: number } => i.dias !== null && i.dias <= 10);
 }
 
 export function Equipamentos() {
   const [equipamentos, setEquipamentos] = useState<EquipamentoApi[]>([]);
   const { autoria } = useAutoria("frota", equipamentos);
-  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [empresas, setEmpresas] = useState<EmpresaEquipamento[]>([]);
   const [implementos, setImplementos] = useState<Implemento[]>([]);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -234,7 +175,7 @@ export function Equipamentos() {
       setFotos((atual) => ({ ...atual, [chave]: imagem }));
       setFotosAlteradas((atual) => ({ ...atual, [chave]: imagem }));
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível carregar a foto."));
+      avisoErro(mensagemErro(erro, "Não foi possível carregar a foto."));
     }
   }
 
@@ -292,7 +233,7 @@ export function Equipamentos() {
   }
 
   async function salvar() {
-    if (!form.placa.trim() && !form.serie.trim() && !form.frota.trim()) return alert("Informe a identificação do veículo (placa, série ou nº da frota).");
+    if (!form.placa.trim() && !form.serie.trim() && !form.frota.trim()) return avisoAtencao("Informe a identificação do veículo (placa, série ou nº da frota).");
     setSalvando(true);
     try {
       const payload = {
@@ -311,7 +252,7 @@ export function Equipamentos() {
       await carregar();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar o veículo."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o veículo."));
     } finally {
       setSalvando(false);
     }
@@ -325,7 +266,7 @@ export function Equipamentos() {
       if (!(await deleteRegistro(`/api/equipamentos/${id}`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir o veículo."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o veículo."));
     } finally {
       setDeletingId(null);
     }
@@ -386,7 +327,7 @@ export function Equipamentos() {
       await carregar();
       setImplDialog(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar o implemento."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o implemento."));
     }
   }
 
@@ -396,7 +337,7 @@ export function Equipamentos() {
       if (!(await deleteRegistro(`/api/implementos/${id}`))) return;
       await carregar();
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível excluir o implemento."));
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o implemento."));
     }
   }
 

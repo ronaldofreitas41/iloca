@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-export type Autoria = {
-  registroId: string;
-  criadoPor?: string | null;
-  criadoEm?: string | null;
-  alteradoPor?: string | null;
-  alteradoEm?: string | null;
-};
+import type { Autoria } from "@/lib/types";
 
 /**
  * Quem criou/alterou cada registro de um módulo (vem da trilha de auditoria, definida pelo servidor).

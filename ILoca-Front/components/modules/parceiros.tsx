@@ -25,10 +25,18 @@ import { Label } from "@/components/ui/label";
 import { ChavePixInput } from "@/components/ui/chave-pix-input";
 import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, Building, CreditCard } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { chamarApi, mensagemErro } from "@/lib/api-client";
 import { Parceiro } from "@/lib/types";
-import { deleteRegistro, formatarCpfCnpj, formatarTelefone } from "@/lib/utils";
-import { PageSizeSelect, PaginationControls, paginate } from "@/components/ui/pagination";
+import {
+  deleteRegistro,
+  formatarCpfCnpj,
+  formatarTelefone,
+  chamarApi,
+  mensagemErro,
+  paginate,
+  avisoAtencao,
+  avisoErro,
+} from "@/lib/utils";
+import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
 export function Parceiros() {
@@ -146,8 +154,8 @@ export function Parceiros() {
   };
 
   const handleSave = async () => {
-    if (!formData.nome.trim()) return alert("Informe o nome do parceiro.");
-    if (!formData.cnpj.trim()) return alert("Informe o CNPJ/CPF do parceiro.");
+    if (!formData.nome.trim()) return avisoAtencao("Informe o nome do parceiro.");
+    if (!formData.cnpj.trim()) return avisoAtencao("Informe o CNPJ/CPF do parceiro.");
     const payload = { ...formData, tipo_cadastro: "parceiro" };
     try {
       await chamarApi(
@@ -158,7 +166,7 @@ export function Parceiros() {
       await fetchParceiros();
       setDialogOpen(false);
     } catch (erro) {
-      alert(mensagemErro(erro, "Não foi possível salvar o parceiro."));
+      avisoErro(mensagemErro(erro, "Não foi possível salvar o parceiro."));
     }
   };
 
@@ -169,6 +177,8 @@ export function Parceiros() {
       if (!(await deleteRegistro(`/api/parceiros/${id}`))) return;
       setParceiros((prev) => prev.filter((p) => p.id !== id));
       await fetchParceiros();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível excluir o parceiro."));
     } finally {
       setDeletingId(null);
     }

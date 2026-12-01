@@ -4,9 +4,7 @@ import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-export type CampoConsulta = { rotulo: string; valor: ReactNode };
-export type SecaoConsulta = { titulo?: string; campos: CampoConsulta[]; tabela?: { colunas: string[]; linhas: ReactNode[][] } };
+import type { SecaoConsulta } from "@/lib/types";
 
 const vazio = (v: ReactNode) => v === null || v === undefined || v === "" || v === false;
 

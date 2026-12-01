@@ -1,27 +1,4 @@
-import type { Permissoes } from "./types";
-
-/** Usuário como o back-end devolve no login e em /auth/me. */
-export interface UsuarioApi {
-  id: number | string;
-  empresa_id?: number | null;
-  nome: string;
-  login: string;
-  perfil: string;
-  /** Lista de chaves concedidas, ex.: ["clientes", "clientes:editar"]. */
-  permissoes?: string[] | Permissoes | string | null;
-  senha_provisoria?: boolean;
-}
-
-/** Usuário guardado no sessionStorage (formato que as telas já usam). */
-export interface UsuarioSessao {
-  id: string;
-  nome: string;
-  login: string;
-  perfil: string;
-  empresaId: number | null;
-  permissoes: Permissoes;
-  senhaProvisoria: boolean;
-}
+import type { Permissoes, UsuarioApi, UsuarioSessao } from "@/lib/types";
 
 export const PERFIL_SUPER_ADMIN = "SUPER_ADMIN";
 export const PERFIL_ADMIN = "ADMIN";
