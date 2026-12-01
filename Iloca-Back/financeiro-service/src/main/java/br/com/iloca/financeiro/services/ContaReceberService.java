@@ -4,6 +4,7 @@ import br.com.iloca.financeiro.common.contareceber.ContaReceber;
 import br.com.iloca.financeiro.common.contareceber.ContaReceberRequestDTO;
 import br.com.iloca.financeiro.common.contareceber.ContaReceberResponseDTO;
 import br.com.iloca.financeiro.repositories.ContaReceberRepository;
+import br.com.iloca.financeiro.repositories.PrejuizoRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
@@ -18,9 +19,22 @@ public class ContaReceberService extends CrudService<ContaReceber, String, Conta
 
     private final SequenciaService sequencias;
 
-    public ContaReceberService(ContaReceberRepository repository, Auditor auditor, SequenciaService sequencias) {
+    private final PrejuizoRepository prejuizos;
+
+    public ContaReceberService(ContaReceberRepository repository, Auditor auditor, SequenciaService sequencias,
+                               PrejuizoRepository prejuizos) {
         super(repository, auditor, "contas_receber");
         this.sequencias = sequencias;
+        this.prejuizos = prejuizos;
+    }
+
+    /** Excluir a conta atrasada exclui junto a inadimplência que ela gerou. */
+    @Override
+    protected void antesDeExcluir(ContaReceber conta, Sessao sessao) {
+        if (!"atrasado".equals(conta.getStatus()) || conta.getPrejuizoId() == null) return;
+        prejuizos.findByIdAndEmpresaId(conta.getPrejuizoId(), conta.getEmpresaId())
+                .filter(p -> conta.getId().equals(p.getContaReceberId()))
+                .ifPresent(p -> prejuizos.deleteByIdAndEmpresaId(p.getId(), p.getEmpresaId()));
     }
 
     @Override
