@@ -65,7 +65,7 @@ public class AjudaMotorista extends TenantEntity {
     @Column(name = "despesa_id")
     private Long despesaId;
 
-    @Column(name = "meses_tratados", length = 45)
+    @Column(name = "meses_tratados")
     private String mesesTratados;
 
     @Column(name = "recorrente")

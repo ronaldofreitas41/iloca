@@ -246,7 +246,7 @@ public class PendenciaService {
         try {
             Object corpo = e.getResponse().getBody(Map.class).orElse(null);
             if (corpo instanceof Map<?, ?> m) {
-                Object msg = m.get("message") != null ? m.get("message") : m.get("erro");
+                Object msg = m.get("error") != null ? m.get("error") : m.get("message");
                 if (msg != null) return String.valueOf(msg);
             }
         } catch (RuntimeException ignorado) {
