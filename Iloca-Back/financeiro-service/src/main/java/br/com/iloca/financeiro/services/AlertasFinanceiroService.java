@@ -29,7 +29,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Ajudas de custo recorrentes no painel Gestão à vista. Cada mês da ajuda aparece 7 dias antes do vencimento;
+ * Ajudas de custo recorrentes no painel Gestão à vista. Cada mês da ajuda entra 7 dias antes do vencimento e o painel
+ * mostra uma linha por ajuda, com o mês pendente mais antigo (tratado esse, aparece o seguinte);
  * confirmar gera a conta a pagar do mês, recusar apenas tira o mês da lista, desfazer volta o mês para pendente.
  * Os meses já tratados ficam em ajudas_motorista.meses_tratados ("2026-01,2026-02").
  */
@@ -86,6 +87,7 @@ public class AlertasFinanceiroService {
                 if (tratados.contains(ym.toString())) continue;
                 saida.add(new Ajuda(String.valueOf(a.getId()), ym.toString(), venc, ChronoUnit.DAYS.between(hoje, venc),
                         a.getMotorista(), a.getEmpresa(), a.getPlaca(), a.getValor()));
+                break; // um alerta por ajuda: os meses seguintes aparecem depois que este for tratado
             }
         }
         saida.sort((x, y) -> x.vencimento().compareTo(y.vencimento()));

@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 
-import { cn, DATA_MAXIMA, DATA_MINIMA, dataBrValida, dataIsoValida, avisoErro } from "@/lib/utils";
+import { cn, DATA_MAXIMA, DATA_MINIMA, dataBrValida, dataIsoValida, avisoDataInvalida } from "@/lib/utils";
 
 /** Ao sair de um campo de data com valor inválido ou incompleto, limpa o campo e avisa. */
 function recusarDataInvalida(campo: HTMLInputElement, formato: "iso" | "br") {
@@ -11,7 +11,7 @@ function recusarDataInvalida(campo: HTMLInputElement, formato: "iso" | "br") {
   // Passa pelo setter nativo e dispara "input" para o React atualizar o formulário.
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(campo, "")
   campo.dispatchEvent(new Event("input", { bubbles: true }))
-  avisoErro("Data inválida. Informe uma data que exista, entre 1900 e 2100.")
+  avisoDataInvalida()
 }
 
 function Input({

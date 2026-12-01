@@ -329,8 +329,18 @@ export function avisoErro(mensagem: string) {
   toast.error(mensagem, { duration: 10_000 });
 }
 
+let dataRecusadaEm = 0;
+
+/** Campo de data limpo por ser inválido. */
+export function avisoDataInvalida() {
+  dataRecusadaEm = Date.now();
+  toast.error("Data inválida. Informe uma data que exista, entre 1900 e 2100.", { id: "data-invalida", duration: 10_000 });
+}
+
 /** Algo que a pessoa precisa preencher ou corrigir antes de continuar. */
 export function avisoAtencao(mensagem: string) {
+  // o clique em "salvar" logo após uma data recusada só repetiria que o campo (já avisado) está vazio
+  if (Date.now() - dataRecusadaEm < 600) return;
   if (mensagem) toast.warning(mensagem, { duration: 8_000 });
 }
 

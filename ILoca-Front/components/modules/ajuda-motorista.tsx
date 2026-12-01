@@ -4,7 +4,7 @@ import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/component
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,6 +86,9 @@ export function ComponenteAjudaMotorista() {
   const [usuarioLogado, setUsuarioLogado] = useState<Usuario | null>(null);
   const [placas, setPlacas] = useState<string[]>([]);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  // trava imediata: o estado só muda na próxima renderização e deixaria passar um clique duplo
+  const salvandoRef = useRef(false);
   const [visualizando, setVisualizando] = useState<Ajuda_Motorista | null>(null);
   const [pendentes, setPendentes] = useState<OcorrenciaPendente[]>([]);
   const [confirmando, setConfirmando] = useState<string | null>(null);
@@ -226,6 +229,7 @@ export function ComponenteAjudaMotorista() {
   };
 
   const handleSave = async () => {
+    if (salvandoRef.current) return;
     if (!formData.motorista?.trim()) return avisoAtencao("Informe o motorista.");
     if (!(Number(formData.valor) > 0)) return avisoAtencao("Informe o valor da ajuda.");
     if (!formData.data) return avisoAtencao("Informe a data de vencimento da ajuda.");
@@ -236,6 +240,8 @@ export function ComponenteAjudaMotorista() {
       data: normalizarDataParaApi(formData.data),
     };
 
+    salvandoRef.current = true;
+    setSalvando(true);
     try {
       // Ajuda recorrente: aparece em Pendências 7 dias antes do vencimento e, após confirmada,
       // entra no Contas a Pagar. Ajuda avulsa já gera a conta a pagar pendente ao salvar.
@@ -248,6 +254,9 @@ export function ComponenteAjudaMotorista() {
       setDialogOpen(false);
     } catch (erro) {
       avisoErro(mensagemErro(erro, "Não foi possível salvar a ajuda."));
+    } finally {
+      salvandoRef.current = false;
+      setSalvando(false);
     }
   };
 
@@ -783,9 +792,10 @@ export function ComponenteAjudaMotorista() {
             </Button>
             <Button
               onClick={handleSave}
+              disabled={salvando}
               className="bg-primary text-primary-foreground"
             >
-              {editingAjuda ? "Salvar" : "Cadastrar"}
+              {salvando ? "Salvando..." : editingAjuda ? "Salvar" : "Cadastrar"}
             </Button>
           </div>
         </DialogContent>
