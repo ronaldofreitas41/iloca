@@ -293,7 +293,8 @@ export function Mobilizacoes() {
 
     try {
       const novasFotos = await Promise.all(
-        arquivosSelecionados.map((arquivo) => lerImagemComprimida(arquivo))
+        // menores que o padrão: todas as fotos vão no mesmo salvamento
+        arquivosSelecionados.map((arquivo) => lerImagemComprimida(arquivo, 1024, 0.6))
       );
 
       setForm((atual) => ({
@@ -425,6 +426,12 @@ export function Mobilizacoes() {
         observacoes: `Gerada pela desmobilização — ${form.marca_modelo || ""}`.trim(),
         items: itens.map((i) => ({ desc: i.desc.trim(), qtd: Number(i.qtd), val: Number(i.val), tipo: "Serviço", fonte: "manual" })),
       };
+    }
+
+    // o servidor recusa corpos acima de 10 MB
+    const tamanhoFotos = Object.values(form.fotos || {}).flat().reduce((soma, foto) => soma + foto.length, 0);
+    if (tamanhoFotos > 8_000_000) {
+      return avisoAtencao("As fotos passam do limite de um salvamento. Remova algumas e tente novamente.");
     }
 
     setSalvando(true);
