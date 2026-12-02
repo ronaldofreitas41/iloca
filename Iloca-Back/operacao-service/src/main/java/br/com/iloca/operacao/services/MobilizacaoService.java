@@ -18,16 +18,28 @@ public class MobilizacaoService extends CrudService<Mobilizacao, Long, Mobilizac
 
     private final Json json;
     private final SequenciaService sequencias;
+    private final VendaAvariaDesmobilizacao vendaAvaria;
 
-    public MobilizacaoService(MobilizacaoRepository repository, Auditor auditor, Json json, SequenciaService sequencias) {
+    public MobilizacaoService(MobilizacaoRepository repository, Auditor auditor, Json json, SequenciaService sequencias,
+                              VendaAvariaDesmobilizacao vendaAvaria) {
         super(repository, auditor, "mobilizacao");
         this.json = json;
         this.sequencias = sequencias;
+        this.vendaAvaria = vendaAvaria;
     }
 
     @Override
     protected Mobilizacao nova() {
         return new Mobilizacao();
+    }
+
+    /** A venda/avaria da desmobilização é gravada junto: se ela falhar, nada é salvo. */
+    @Override
+    @io.micronaut.transaction.annotation.Transactional
+    public MobilizacaoResponseDTO criar(Sessao sessao, MobilizacaoRequestDTO r) {
+        MobilizacaoResponseDTO salva = super.criar(sessao, r);
+        if (r.vendaAvaria() != null) vendaAvaria.criar(sessao, r.tipo(), r.vendaAvaria());
+        return salva;
     }
 
     @Override

@@ -90,7 +90,7 @@ const veiculoVazio: FormVeiculo = {
   observacoes: "",
 };
 
-const implementoVazio: FormImplemento = { marca: "", modelo: "", ano: "", niev: "", descricao: "" };
+const implementoVazio: FormImplemento = { marca: "", modelo: "", ano: "", niev: "", descricao: "", valor_aquisicao: "", data_aquisicao: "" };
 
 function alertasDocumentos(eq: EquipamentoApi) {
   const itens: [string, string | null | undefined][] = [
@@ -124,6 +124,8 @@ export function Equipamentos() {
 
   // Implemento em edição dentro do veículo
   const [implDialog, setImplDialog] = useState(false);
+  const [implVeiculo, setImplVeiculo] = useState("");
+  const [salvandoImpl, setSalvandoImpl] = useState(false);
   const [implEditing, setImplEditing] = useState<Implemento | null>(null);
   const [implForm, setImplForm] = useState<FormImplemento>(implementoVazio);
   const [implFinanceiro, setImplFinanceiro] = useState<FinanciamentoState>(financiamentoInicial());
@@ -225,6 +227,7 @@ export function Equipamentos() {
       situacao_financeira: financiado ? "Financiamento" : "Quitado",
       modalidade_financiamento: eq.modalidade_financiamento || "",
       banco_financiamento: eq.banco_financiamento || "",
+      entrada: eq.valor_entrada == null ? "" : String(eq.valor_entrada),
       tipo_parcela: String(eq.tipo_parcela ?? "").toLowerCase().startsWith("var") ? "variavel" : "fixa",
       quantidade_parcelas: eq.quantidade_parcelas == null ? "" : String(eq.quantidade_parcelas),
       gerado: financiado && !!eq.financiamento_gerado,
@@ -277,30 +280,31 @@ export function Equipamentos() {
     ? implementos.filter((i) => String(i.equipamento_id) === String(editing.id))
     : [];
 
-  function novoImplemento() {
+  /** Sem veículo informado, o implemento pode ser vinculado (ou não) dentro do próprio formulário. */
+  function novoImplemento(veiculoId?: string | number) {
     setImplEditing(null);
     setImplForm(implementoVazio);
     setImplFinanceiro(financiamentoInicial());
+    setImplVeiculo(veiculoId == null ? "" : String(veiculoId));
     setImplDialog(true);
   }
 
-  /** Atalho da lista: abre direto o cadastro de implemento para o veículo da linha. */
-  function implementoDoVeiculo(eq: EquipamentoApi) {
-    setEditing(eq);
-    setImplEditing(null);
-    setImplForm(implementoVazio);
-    setImplFinanceiro(financiamentoInicial());
-    setImplDialog(true);
-  }
+  const nomeVeiculo = (id?: string | number | null) => {
+    const v = equipamentos.find((e) => String(e.id) === String(id));
+    return v ? v.placa || v.frota || v.modelo || String(v.id) : "";
+  };
 
   function editarImplemento(item: Implemento) {
     setImplEditing(item);
+    setImplVeiculo(item.equipamento_id == null ? "" : String(item.equipamento_id));
     setImplForm({
       marca: item.marca || "",
       modelo: item.modelo || "",
       ano: item.ano || "",
       niev: item.niev || "",
       descricao: item.descricao || "",
+      valor_aquisicao: item.valor_aquisicao == null ? "" : String(item.valor_aquisicao),
+      data_aquisicao: dataInput(item.data_aquisicao),
     });
     const financiado = String(item.situacao_financeira ?? "").toLowerCase().startsWith("financ");
     setImplFinanceiro({
@@ -308,6 +312,7 @@ export function Equipamentos() {
       situacao_financeira: financiado ? "Financiamento" : "Quitado",
       modalidade_financiamento: item.modalidade_financiamento || "",
       banco_financiamento: item.banco_financiamento || "",
+      entrada: item.valor_entrada == null ? "" : String(item.valor_entrada),
       tipo_parcela: String(item.tipo_parcela ?? "").toLowerCase().startsWith("var") ? "variavel" : "fixa",
       quantidade_parcelas: item.quantidade_parcelas == null ? "" : String(item.quantidade_parcelas),
       gerado: financiado && !!item.financiamento_gerado,
@@ -316,18 +321,22 @@ export function Equipamentos() {
   }
 
   async function salvarImplemento() {
-    if (!editing) return;
+    if (salvandoImpl) return;
+    if (!implForm.marca.trim() && !implForm.modelo.trim()) return avisoAtencao("Informe ao menos a marca ou o modelo do implemento.");
+    setSalvandoImpl(true);
     try {
       await chamarApi(implEditing ? `/api/implementos/${implEditing.id}` : "/api/implementos", implEditing ? "PUT" : "POST", {
         ...implForm,
-        equipamento_id: editing.id,
-        placa: editing.placa,
+        equipamento_id: implVeiculo,
+        placa: equipamentos.find((e) => String(e.id) === implVeiculo)?.placa ?? "",
         ...payloadFinanciamento(implFinanceiro),
       });
       await carregar();
       setImplDialog(false);
     } catch (erro) {
       avisoErro(mensagemErro(erro, "Não foi possível salvar o implemento."));
+    } finally {
+      setSalvandoImpl(false);
     }
   }
 
@@ -378,10 +387,16 @@ export function Equipamentos() {
             </button>
             <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-2xl">Frota</h1>
           </div>
-          <Button onClick={novo} className="bg-primary text-primary-foreground hover:bg-primary/90">
-            <Plus className="mr-2 h-4 w-4" />
-            Novo veículo
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => novoImplemento()}>
+              <Wrench className="mr-2 h-4 w-4" />
+              Novo implemento
+            </Button>
+            <Button onClick={novo} className="bg-primary text-primary-foreground hover:bg-primary/90">
+              <Plus className="mr-2 h-4 w-4" />
+              Novo veículo
+            </Button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
@@ -449,7 +464,7 @@ export function Equipamentos() {
                           </TableCell>
                           <TableCell className="text-xs">
                             {alertas.length === 0 ? (
-                              <span className="text-muted-foreground">Em dia</span>
+                              <span className="text-muted-foreground">{eq.cronotacografo_venc || eq.inmetro_venc || eq.outros_venc ? "Em dia" : ""}</span>
                             ) : (
                               alertas.map((a) => (
                                 <div key={a.nome} className="flex items-center gap-1 text-amber-700">
@@ -462,7 +477,7 @@ export function Equipamentos() {
                           <TableCell><AutoriaCelula autoria={autoria[String(eq.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Cadastrar implemento neste veículo" onClick={() => implementoDoVeiculo(eq)}>
+                              <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Cadastrar implemento neste veículo" onClick={() => novoImplemento(eq.id)}>
                                 <Wrench className="mr-1 h-4 w-4" /> Implemento
                               </Button>
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => editar(eq)}>
@@ -480,6 +495,40 @@ export function Equipamentos() {
                 </Table>
               </div>
               <PaginationControls page={page} pageSize={pageSize} total={filtrados.length} onPageChange={setPage} />
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-foreground">
+                <Wrench className="h-5 w-5 text-primary" />
+                Implementos cadastrados ({implementos.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {implementos.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum implemento cadastrado.</p>
+              ) : (
+                <ul className="divide-y divide-border text-sm">
+                  {implementos.map((item) => (
+                    <li key={item.id} className="flex items-center justify-between gap-2 py-2">
+                      <span>
+                        <span className="font-mono text-xs text-muted-foreground">{item.numero}</span>{" "}
+                        {[item.marca, item.modelo, item.ano].filter(Boolean).join(" ")}
+                        <span className="text-xs text-muted-foreground"> — {nomeVeiculo(item.equipamento_id) || "Sem veículo"}</span>
+                      </span>
+                      <span className="flex gap-1">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" aria-label="Editar implemento" onClick={() => editarImplemento(item)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label="Excluir implemento" onClick={() => excluirImplemento(item.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         </main>
@@ -510,7 +559,7 @@ export function Equipamentos() {
               </div>
               <div className="space-y-2">
                 <Label>Identificação / Placa</Label>
-                <Input value={form.placa} onChange={(e) => campo("placa", e.target.value.toUpperCase())} placeholder="Opcional" />
+                <Input value={form.placa} maxLength={20} onChange={(e) => campo("placa", e.target.value.toUpperCase())} placeholder="Ex.: ABC1D23 ou TRATOR ESTEIRA" />
               </div>
               <div className="space-y-2">
                 <Label>Série</Label>
@@ -638,7 +687,7 @@ export function Equipamentos() {
                   <p className="flex items-center gap-2 text-sm font-semibold">
                     <Wrench className="h-4 w-4" /> Implementos deste veículo
                   </p>
-                  <Button type="button" size="sm" variant="outline" onClick={novoImplemento}>
+                  <Button type="button" size="sm" variant="outline" onClick={() => novoImplemento(editing.id)}>
                     <Plus className="mr-1 h-4 w-4" /> Implemento
                   </Button>
                 </div>
@@ -689,10 +738,23 @@ export function Equipamentos() {
         <DialogContent className="max-h-[92vh] overflow-y-auto bg-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{implEditing ? "Editar implemento" : "Novo implemento"}</DialogTitle>
-            <DialogDescription>Placa do veículo: {editing?.placa}</DialogDescription>
+            <DialogDescription>O vínculo com um veículo é opcional.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label>Veículo</Label>
+                <Select value={implVeiculo} onValueChange={(v) => setImplVeiculo(v ?? "")} disabled={!!implEditing}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Sem veículo">{nomeVeiculo(implVeiculo) || "Sem veículo"}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {equipamentos.map((e) => (
+                      <SelectItem key={e.id} value={String(e.id)}>{nomeVeiculo(e.id)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2">
                 <Label>Marca</Label>
                 <Input value={implForm.marca} onChange={(e) => setImplForm({ ...implForm, marca: e.target.value })} />
@@ -714,10 +776,23 @@ export function Equipamentos() {
                 <Input value={implForm.descricao} onChange={(e) => setImplForm({ ...implForm, descricao: e.target.value })} />
               </div>
             </div>
-            <FinanciamentoForm value={implFinanceiro} onChange={setImplFinanceiro} />
+            <section className="space-y-3 rounded-lg border border-border p-3">
+              <p className="text-sm font-semibold">Informações financeiras do implemento</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Valor de aquisição (R$)</Label>
+                  <InputMoeda value={implForm.valor_aquisicao} onValueChange={(v) => setImplForm({ ...implForm, valor_aquisicao: v })} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Data de aquisição</Label>
+                  <Input type="date" value={implForm.data_aquisicao} onChange={(e) => setImplForm({ ...implForm, data_aquisicao: e.target.value })} />
+                </div>
+              </div>
+              <FinanciamentoForm value={implFinanceiro} onChange={setImplFinanceiro} />
+            </section>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setImplDialog(false)}>Cancelar</Button>
-              <Button onClick={salvarImplemento}>Salvar implemento</Button>
+              <Button onClick={salvarImplemento} disabled={salvandoImpl}>{salvandoImpl ? "Salvando..." : "Salvar implemento"}</Button>
             </div>
           </div>
         </DialogContent>

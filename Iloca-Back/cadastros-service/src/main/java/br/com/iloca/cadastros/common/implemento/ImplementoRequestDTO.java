@@ -22,4 +22,6 @@ public record ImplementoRequestDTO(
         @JsonProperty("tipo_parcela") String tipoParcela,
         @JsonProperty("quantidade_parcelas") Object quantidadeParcelas,
         @JsonProperty("financiamento_gerado") Object financiamentoGerado,
-        @JsonProperty("criado_em") Object criadoEm) {}
+        @JsonProperty("criado_em") Object criadoEm,
+        @JsonProperty("valor_entrada") Object valorEntrada,
+        @JsonProperty("parcelas") Object parcelas) {}

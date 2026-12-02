@@ -36,6 +36,9 @@ public class Equipamento extends TenantEntity {
     @Column(name = "outros_venc")
     private LocalDate outrosVenc;
 
+    @Column(name = "valor_entrada", precision = 14, scale = 2)
+    private BigDecimal valorEntrada;
+
     @Column(name = "financiamento_gerado")
     private Boolean financiamentoGerado = false;
 

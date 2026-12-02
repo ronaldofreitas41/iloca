@@ -57,4 +57,5 @@ public record EquipamentoResponseDTO(
         @JsonProperty("obs_implemento") String obsImplemento,
         @JsonProperty("vencimento_licenca_antt") LocalDateTime vencimentoLicencaAntt,
         @JsonProperty("cronotacografo_venc") LocalDateTime cronotacografoVenc,
-        @JsonProperty("seguro_id") String seguroId) {}
+        @JsonProperty("seguro_id") String seguroId,
+        @JsonProperty("valor_entrada") java.math.BigDecimal valorEntrada) {}

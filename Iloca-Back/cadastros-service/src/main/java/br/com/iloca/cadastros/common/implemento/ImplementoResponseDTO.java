@@ -25,4 +25,5 @@ public record ImplementoResponseDTO(
         @JsonProperty("tipo_parcela") String tipoParcela,
         @JsonProperty("quantidade_parcelas") Integer quantidadeParcelas,
         @JsonProperty("financiamento_gerado") Boolean financiamentoGerado,
-        @JsonProperty("criado_em") LocalDateTime criadoEm) {}
+        @JsonProperty("criado_em") LocalDateTime criadoEm,
+        @JsonProperty("valor_entrada") java.math.BigDecimal valorEntrada) {}

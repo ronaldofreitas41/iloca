@@ -66,6 +66,9 @@ public class Implemento extends TenantEntity {
     @Column(name = "quantidade_parcelas")
     private Integer quantidadeParcelas;
 
+    @Column(name = "valor_entrada", precision = 14, scale = 2)
+    private BigDecimal valorEntrada;
+
     @Column(name = "financiamento_gerado")
     private Boolean financiamentoGerado = false;
 

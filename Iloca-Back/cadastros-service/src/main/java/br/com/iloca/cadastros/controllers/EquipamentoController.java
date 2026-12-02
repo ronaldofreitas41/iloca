@@ -1,5 +1,8 @@
 package br.com.iloca.cadastros.controllers;
 
+import br.com.iloca.cadastros.common.equipamentofoto.EquipamentoFotoResponseDTO;
+import br.com.iloca.cadastros.common.equipamentofoto.FotosRequestDTO;
+import br.com.iloca.cadastros.services.EquipamentoFotoService;
 import br.com.iloca.cadastros.common.equipamento.EquipamentoRequestDTO;
 import br.com.iloca.cadastros.common.equipamento.EquipamentoResponseDTO;
 import br.com.iloca.cadastros.services.EquipamentoService;
@@ -17,8 +20,22 @@ public class EquipamentoController {
 
     private final EquipamentoService service;
 
-    public EquipamentoController(EquipamentoService service) {
+    private final EquipamentoFotoService fotos;
+
+    public EquipamentoController(EquipamentoService service, EquipamentoFotoService fotos) {
         this.service = service;
+        this.fotos = fotos;
+    }
+
+    @Get("/{id}/fotos")
+    public Pagina<EquipamentoFotoResponseDTO> fotos(Authentication auth, @PathVariable Long id) {
+        return new Pagina<>(fotos.doVeiculo(Sessao.de(auth), id), 1);
+    }
+
+    @Put("/{id}/fotos")
+    public Mensagem salvarFotos(Authentication auth, @PathVariable Long id, @Body FotosRequestDTO body) {
+        fotos.salvarDoVeiculo(Sessao.de(auth), id, body.fotos());
+        return new Mensagem("Fotos salvas.");
     }
 
     @Get

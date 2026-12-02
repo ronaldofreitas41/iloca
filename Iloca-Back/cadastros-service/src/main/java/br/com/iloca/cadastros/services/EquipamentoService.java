@@ -1,5 +1,10 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.Acao;
+import io.micronaut.transaction.annotation.Transactional;
+import java.util.List;
+import br.com.iloca.cadastros.kafka.FinanciamentoGeradoEventDTO;
+import br.com.iloca.cadastros.kafka.FinanciamentoProducer;
 import br.com.iloca.cadastros.common.equipamento.Equipamento;
 import br.com.iloca.cadastros.common.equipamento.EquipamentoRequestDTO;
 import br.com.iloca.cadastros.common.equipamento.EquipamentoResponseDTO;
@@ -15,14 +20,56 @@ import jakarta.inject.Singleton;
 public class EquipamentoService extends CrudService<Equipamento, Long, EquipamentoRequestDTO, EquipamentoResponseDTO> {
 
 
-    public EquipamentoService(EquipamentoRepository repository, Auditor auditor) {
-        super(repository, auditor, "frota");
+    private final EquipamentoRepository repository;
+    private final FinanciamentoProducer producer;
 
+    public EquipamentoService(EquipamentoRepository repository, Auditor auditor, FinanciamentoProducer producer) {
+        super(repository, auditor, "frota");
+        this.repository = repository;
+        this.producer = producer;
+    }
+
+    private static String identificacao(Equipamento e) {
+        for (String v : new String[] {e.getPlaca(), e.getSerie(), e.getFrota()}) {
+            if (v != null && !v.isBlank()) return v;
+        }
+        return "veículo " + e.getId();
     }
 
     @Override
     protected Equipamento nova() {
         return new Equipamento();
+    }
+
+    /** Salva e, no financiamento, pede ao financeiro o lançamento das parcelas no Contas a Pagar. */
+    @Override
+    @Transactional
+    public EquipamentoResponseDTO criar(Sessao s, EquipamentoRequestDTO r) {
+        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true);
+        EquipamentoResponseDTO salvo = super.criar(s, r);
+        if (parcelas.isEmpty()) return salvo;
+        gerarParcelas(s, salvo.id(), parcelas);
+        return buscar(s, salvo.id());
+    }
+
+    @Override
+    @Transactional
+    public EquipamentoResponseDTO atualizar(Sessao s, Long id, EquipamentoRequestDTO r) {
+        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false);
+        EquipamentoResponseDTO salvo = super.atualizar(s, id, r);
+        if (parcelas.isEmpty()) return salvo;
+        gerarParcelas(s, id, parcelas);
+        return buscar(s, id);
+    }
+
+    /** Uma única vez por item: depois de lançadas, as parcelas são ajustadas no Contas a Pagar. */
+    private void gerarParcelas(Sessao s, Long id, List<FinanciamentoGeradoEventDTO.Parcela> parcelas) {
+        Equipamento e = carregar(s.exigir("frota", Acao.EDITAR), id);
+        if (Boolean.TRUE.equals(e.getFinanciamentoGerado())) return;
+        e.setFinanciamentoGerado(true);
+        repository.update(e);
+        producer.gerado(String.valueOf(e.getEmpresaId()), new FinanciamentoGeradoEventDTO(e.getEmpresaId(), "frota:" + id,
+                "Financiamento " + e.getModalidadeFinanciamento() + " — " + identificacao(e), e.getBancoFinanciamento(), e.getPlaca(), parcelas));
     }
 
     @Override
@@ -32,7 +79,6 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
         if (r.inmetroVenc() != null) entidade.setInmetroVenc(Conv.data(r.inmetroVenc(), "inmetro_venc"));
         if (r.outrosNome() != null) entidade.setOutrosNome(r.outrosNome());
         if (r.outrosVenc() != null) entidade.setOutrosVenc(Conv.data(r.outrosVenc(), "outros_venc"));
-        if (r.financiamentoGerado() != null) entidade.setFinanciamentoGerado(Conv.bool(r.financiamentoGerado()));
         if (r.placa() != null) entidade.setPlaca(r.placa());
         if (r.serie() != null) entidade.setSerie(r.serie());
         if (r.frota() != null) entidade.setFrota(r.frota());
@@ -55,6 +101,7 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
         if (r.crlv() != null) entidade.setCrlv(r.crlv());
         if (r.valorAquisi_O() != null) entidade.setValorAquisi_O(Conv.decimal(r.valorAquisi_O(), "valor_aquisi__o"));
         if (r.dataAquisicao() != null) entidade.setDataAquisicao(Conv.dataHora(r.dataAquisicao(), "data_aquisicao"));
+        if (r.valorEntrada() != null) entidade.setValorEntrada(Conv.decimal(r.valorEntrada(), "valor_entrada"));
         if (r.situacaoFinanceira() != null) entidade.setSituacaoFinanceira(r.situacaoFinanceira());
         if (r.quantidadeParcelas() != null) entidade.setQuantidadeParcelas(r.quantidadeParcelas());
         if (r.tipoParcela() != null) entidade.setTipoParcela(r.tipoParcela());
@@ -129,7 +176,8 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
                 entidade.getObsImplemento(),
                 entidade.getVencimentoLicencaAntt(),
                 entidade.getCronotacografoVenc(),
-                entidade.getSeguroId());
+                entidade.getSeguroId(),
+                entidade.getValorEntrada());
     }
 
     @Override
@@ -144,7 +192,17 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
 
     @Override
     protected void antesDeCriar(Equipamento entidade, EquipamentoRequestDTO r, Sessao sessao) {
+        validarPlaca(entidade);
+    }
 
+    @Override
+    protected void antesDeAtualizar(Equipamento entidade, EquipamentoRequestDTO r, Sessao sessao) {
+        validarPlaca(entidade);
+    }
 
+    private static void validarPlaca(Equipamento e) {
+        if (e.getPlaca() != null && e.getPlaca().length() > 20) {
+            throw ApiException.invalido("A identificação/placa aceita no máximo 20 caracteres.");
+        }
     }
 }

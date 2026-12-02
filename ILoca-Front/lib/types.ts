@@ -811,11 +811,15 @@ export type Implemento = {
   tipo_parcela?: string | null;
   quantidade_parcelas?: number | null;
   financiamento_gerado?: boolean;
+  valor_aquisicao?: number | string | null;
+  data_aquisicao?: string | null;
+  valor_entrada?: number | string | null;
 };
 
 export type EquipamentoApi = Equipamento & {
   empresa_emitente_id?: string | number | null;
   valor_aquisi__o?: number | string | null;
+  valor_entrada?: number | string | null;
   modalidade_financiamento?: string | null;
   inmetro_venc?: string | null;
   outros_nome?: string | null;
@@ -852,6 +856,8 @@ export type FormImplemento = {
   ano: string;
   niev: string;
   descricao: string;
+  valor_aquisicao: string;
+  data_aquisicao: string;
 };
 
 // ---------- components/modules/estoque.tsx ----------
@@ -1418,6 +1424,7 @@ export type FinanciamentoState = {
   situacao_financeira: "Quitado" | "Financiamento";
   modalidade_financiamento: string;
   banco_financiamento: string;
+  entrada: string;
   tipo_parcela: "fixa" | "variavel";
   quantidade_parcelas: string;
   valor_fixo: string;

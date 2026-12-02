@@ -1,5 +1,10 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.Acao;
+import io.micronaut.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import br.com.iloca.cadastros.common.equipamentofoto.EquipamentoFoto;
 import br.com.iloca.cadastros.common.equipamentofoto.EquipamentoFotoRequestDTO;
 import br.com.iloca.cadastros.common.equipamentofoto.EquipamentoFotoResponseDTO;
@@ -15,11 +20,47 @@ import br.com.iloca.cadastros.repositories.EquipamentoRepository;
 @Singleton
 public class EquipamentoFotoService extends CrudService<EquipamentoFoto, Long, EquipamentoFotoRequestDTO, EquipamentoFotoResponseDTO> {
 
+    private static final Set<String> POSICOES = Set.of("frente", "traseira", "lateral_esquerda", "lateral_direita", "painel", "interior_cabine");
+
     private final EquipamentoRepository repoEquipamento;
+    private final EquipamentoFotoRepository repository;
 
     public EquipamentoFotoService(EquipamentoFotoRepository repository, Auditor auditor, EquipamentoRepository repoEquipamento) {
         super(repository, auditor, "frota");
         this.repoEquipamento = repoEquipamento;
+        this.repository = repository;
+    }
+
+    @Transactional
+    public List<EquipamentoFotoResponseDTO> doVeiculo(Sessao s, Long equipamentoId) {
+        Long tenant = s.exigir("frota", Acao.VER);
+        return repository.findByEmpresaIdAndEquipamentoId(tenant, equipamentoId).stream().map(this::responder).toList();
+    }
+
+    /** Grava só as posições enviadas; imagem nula remove a foto daquela posição. */
+    @Transactional
+    public void salvarDoVeiculo(Sessao s, Long equipamentoId, Object fotos) {
+        Long tenant = s.exigir("frota", Acao.EDITAR);
+        repoEquipamento.findByIdAndEmpresaId(equipamentoId, tenant).orElseThrow(() -> ApiException.invalido("Veículo não encontrado."));
+        if (!(fotos instanceof Map<?, ?> mapa)) throw ApiException.invalido("Informe as fotos.");
+        List<EquipamentoFoto> atuais = repository.findByEmpresaIdAndEquipamentoId(tenant, equipamentoId);
+        for (var item : mapa.entrySet()) {
+            String posicao = String.valueOf(item.getKey());
+            if (!POSICOES.contains(posicao)) throw ApiException.invalido("Posição de foto inválida: " + posicao + ".");
+            String imagem = item.getValue() == null ? null : String.valueOf(item.getValue());
+            if (imagem != null && (!imagem.startsWith("data:image/") || imagem.length() > 3_000_000)) {
+                throw ApiException.invalido("Foto inválida ou grande demais.");
+            }
+            atuais.stream().filter(f -> f.getPosicao().equals(posicao))
+                    .forEach(f -> repository.deleteByIdAndEmpresaId(f.getId(), tenant));
+            if (imagem == null) continue;
+            EquipamentoFoto foto = new EquipamentoFoto();
+            foto.setEmpresaId(tenant);
+            foto.setEquipamentoId(equipamentoId);
+            foto.setPosicao(posicao);
+            foto.setImagem(imagem);
+            repository.save(foto);
+        }
     }
 
     @Override

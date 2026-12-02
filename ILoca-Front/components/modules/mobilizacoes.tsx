@@ -256,8 +256,13 @@ export function Mobilizacoes() {
   function adicionarEixo() {
     setForm((atual) => {
       const eixos = atual.pneus_por_eixo || {};
-      const proximo = Object.keys(eixos).length + 1;
-      return { ...atual, pneus_por_eixo: { ...eixos, [`${proximo}º Eixo`]: { pneu: "", rebaba: "", retornado: "Não" } } };
+      const { Estepe, ...numerados } = eixos;
+      const proximo = Object.keys(numerados).length + 1;
+      return {
+        ...atual,
+        // o estepe continua sempre por último
+        pneus_por_eixo: { ...numerados, [`${proximo}º Eixo`]: { pneu: "", rebaba: "", retornado: "Não" }, ...(Estepe ? { Estepe } : {}) },
+      };
     });
   }
 
@@ -266,9 +271,10 @@ export function Mobilizacoes() {
     setForm((atual) => {
       const restantes = Object.entries(atual.pneus_por_eixo || {}).filter(([nome]) => nome !== eixo);
       if (restantes.length === 0) return atual;
+      let numero = 0;
       return {
         ...atual,
-        pneus_por_eixo: Object.fromEntries(restantes.map(([, dados], i) => [`${i + 1}º Eixo`, dados])),
+        pneus_por_eixo: Object.fromEntries(restantes.map(([nome, dados]) => [nome === "Estepe" ? nome : `${++numero}º Eixo`, dados])),
       };
     });
   }
@@ -799,7 +805,7 @@ export function Mobilizacoes() {
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="modelo" className="text-foreground">
-                      Marca / Modelo
+                      Marca / Modelo *
                     </Label>
                     <Input
                       id="modelo"
@@ -836,7 +842,7 @@ export function Mobilizacoes() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="local_origem">Local de Origem</Label>
+                  <Label htmlFor="local_origem">Local de Origem *</Label>
                   <Input
                     id="local_origem"
                     value={form.local_origem || ""}
@@ -846,7 +852,7 @@ export function Mobilizacoes() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="local_destino">Local de Destino</Label>
+                  <Label htmlFor="local_destino">Local de Destino *</Label>
                   <Input
                     id="local_destino"
                     value={form.local_destino || ""}
@@ -880,7 +886,7 @@ export function Mobilizacoes() {
                 </div>
 
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="responsavel">Responsável</Label>
+                  <Label htmlFor="responsavel">Responsável *</Label>
                   <Input
                     id="responsavel"
                     value={form.responsavel || ""}
@@ -970,6 +976,18 @@ export function Mobilizacoes() {
               <h3 className="font-semibold text-foreground">Complementos</h3>
 
               <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="estepe">Estepe (step)</Label>
+                  <select
+                    id="estepe"
+                    value={form.estepe || "Não"}
+                    onChange={(e) => alterar("estepe", e.target.value)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="Não">Não</option>
+                    <option value="Sim">Sim</option>
+                  </select>
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="checklist_id">Checklists (adicione um ou mais)</Label>
                   <select

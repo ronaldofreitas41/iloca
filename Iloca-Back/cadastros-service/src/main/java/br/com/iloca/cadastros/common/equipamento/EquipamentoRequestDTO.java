@@ -54,4 +54,6 @@ public record EquipamentoRequestDTO(
         @JsonProperty("obs_implemento") String obsImplemento,
         @JsonProperty("vencimento_licenca_antt") Object vencimentoLicencaAntt,
         @JsonProperty("cronotacografo_venc") Object cronotacografoVenc,
-        @JsonProperty("seguro_id") String seguroId) {}
+        @JsonProperty("seguro_id") String seguroId,
+        @JsonProperty("valor_entrada") Object valorEntrada,
+        @JsonProperty("parcelas") Object parcelas) {}

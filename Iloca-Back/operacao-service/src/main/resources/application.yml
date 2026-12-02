@@ -3,6 +3,9 @@ micronaut:
     name: operacao-service
   server:
     port: ${PORT:8084}
+    # mobilização e frota enviam fotos no corpo (o padrão de 10 MB recusava o salvamento)
+    max-request-size: 50MB
+    max-request-buffer-size: 50MB
     thread-selection: AUTO   # controllers bloqueantes (JPA, BCrypt, HTTP) rodam fora do event loop
   http:
     services:

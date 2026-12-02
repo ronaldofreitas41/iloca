@@ -5,5 +5,8 @@ public final class Topics {
     public static final String MEDICAO_APROVADA = "iloca.medicao.aprovada";
     public static final String MEDICAO_RETORNADA = "iloca.medicao.retornada";
 
+    /** Publicado pelo cadastros-service quando um veículo/implemento financiado recebe as parcelas. */
+    public static final String FINANCIAMENTO_GERADO = "iloca.financiamento.gerado";
+
     private Topics() {}
 }

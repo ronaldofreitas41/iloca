@@ -18,6 +18,7 @@ export const financiamentoInicial = (): FinanciamentoState => ({
   situacao_financeira: "Quitado",
   modalidade_financiamento: "",
   banco_financiamento: "",
+  entrada: "",
   tipo_parcela: "fixa",
   quantidade_parcelas: "",
   valor_fixo: "",
@@ -34,10 +35,23 @@ function somarMeses(dataISO: string, meses: number) {
   return alvo.toISOString().slice(0, 10);
 }
 
+function parcelasFixas(f: FinanciamentoState): ParcelaForm[] {
+  const quantidade = Number(f.quantidade_parcelas) || 0;
+  if (!quantidade || !(Number(f.valor_fixo) > 0) || !f.primeira_data) return f.parcelas;
+  return Array.from({ length: quantidade }, (_, i) => ({
+    valor: Number(f.valor_fixo).toFixed(2),
+    data_vencimento: somarMeses(f.primeira_data, i),
+  }));
+}
+
 /** Trecho do payload comum a veículo e implemento: campos financeiros + parcelas. */
 export function payloadFinanciamento(f: FinanciamentoState) {
   const financiado = f.situacao_financeira === "Financiamento";
+  // parcela fixa preenchida sem clicar em "Gerar parcelas": gera na hora de salvar
+  const semValores = f.parcelas.every((p) => !p.valor && !p.data_vencimento);
+  const parcelas = f.tipo_parcela === "fixa" && semValores ? parcelasFixas(f) : f.parcelas;
   return {
+    valor_entrada: financiado ? f.entrada : "",
     situacao_financeira: f.situacao_financeira,
     modalidade_financiamento: financiado ? f.modalidade_financiamento : null,
     banco_financiamento: financiado ? f.banco_financiamento : null,
@@ -45,7 +59,7 @@ export function payloadFinanciamento(f: FinanciamentoState) {
     quantidade_parcelas: financiado ? Number(f.quantidade_parcelas) || null : null,
     parcelas:
       financiado && !f.gerado
-        ? f.parcelas.map((p) => ({ valor: Number(p.valor), data_vencimento: p.data_vencimento }))
+        ? parcelas.map((p) => ({ valor: Number(p.valor), data_vencimento: p.data_vencimento }))
         : undefined,
   };
 }
@@ -71,12 +85,7 @@ export function FinanciamentoForm({
     if (!quantidade || !(Number(value.valor_fixo) > 0) || !value.primeira_data) {
       return avisoErro("Informe a quantidade, o valor da parcela e a data da primeira parcela.");
     }
-    set({
-      parcelas: Array.from({ length: quantidade }, (_, i) => ({
-        valor: Number(value.valor_fixo).toFixed(2),
-        data_vencimento: somarMeses(value.primeira_data, i),
-      })),
-    });
+    set({ parcelas: parcelasFixas(value) });
   }
 
   function atualizarParcela(indice: number, campo: keyof ParcelaForm, texto: string) {
@@ -131,7 +140,11 @@ export function FinanciamentoForm({
               edite as parcelas por lá.
             </p>
           )}
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Entrada (R$)</Label>
+              <InputMoeda value={value.entrada} onValueChange={(v) => set({ entrada: v })} />
+            </div>
             <div className="space-y-2">
               <Label>Banco / instituição</Label>
               <Input value={value.banco_financiamento} disabled={value.gerado} onChange={(e) => set({ banco_financiamento: e.target.value })} />

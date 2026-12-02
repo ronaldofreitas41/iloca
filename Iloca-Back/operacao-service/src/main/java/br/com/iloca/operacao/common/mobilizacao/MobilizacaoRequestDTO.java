@@ -31,4 +31,5 @@ public record MobilizacaoRequestDTO(
         @JsonProperty("marca_modelo") String marcaModelo,
         @JsonProperty("ano") String ano,
         @JsonProperty("tipo_equipamento") String tipoEquipamento,
-        @JsonProperty("contratante") String contratante) {}
+        @JsonProperty("contratante") String contratante,
+        @JsonProperty("venda_avaria") Object vendaAvaria) {}
