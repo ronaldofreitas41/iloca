@@ -40,11 +40,13 @@ public class ListaCompraService extends CrudService<ListaCompra, Long, ListaComp
         if (r.descricao() != null) e.setDescricao(r.descricao().trim());
         if (r.data() != null) e.setData(Conv.data(r.data(), "data"));
         if (r.fornecedor() != null) e.setFornecedor(r.fornecedor().trim());
+        if (r.vendedor() != null) e.setVendedor(r.vendedor().trim());
+        if (r.telefone() != null) e.setTelefone(r.telefone().trim());
     }
 
     @Override
     protected ListaCompraResponseDTO responder(ListaCompra e) {
-        return new ListaCompraResponseDTO(e.getId(), e.getQuantidade(), e.getDescricao(), e.getData(), e.getFornecedor(), e.getStatus(),
+        return new ListaCompraResponseDTO(e.getId(), e.getQuantidade(), e.getDescricao(), e.getData(), e.getFornecedor(), e.getVendedor(), e.getTelefone(), e.getStatus(),
                 e.getCompradoEm(), e.getCompradoPor(), e.getCriadoPor(), e.getCriadoEm());
     }
 

@@ -897,6 +897,8 @@ export type ItemCompra = {
   descricao: string;
   data?: string | null;
   fornecedor?: string | null;
+  vendedor?: string | null;
+  telefone?: string | null;
   status: "pendente" | "comprada" | string;
   comprado_em?: string | null;
   comprado_por?: string | null;

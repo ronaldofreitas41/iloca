@@ -14,6 +14,8 @@ public record ListaCompraResponseDTO(
         @JsonProperty("descricao") String descricao,
         @JsonProperty("data") LocalDate data,
         @JsonProperty("fornecedor") String fornecedor,
+        @JsonProperty("vendedor") String vendedor,
+        @JsonProperty("telefone") String telefone,
         @JsonProperty("status") String status,
         @JsonProperty("comprado_em") LocalDateTime compradoEm,
         @JsonProperty("comprado_por") String compradoPor,

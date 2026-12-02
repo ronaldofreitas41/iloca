@@ -8,4 +8,6 @@ public record ListaCompraRequestDTO(
         @JsonProperty("quantidade") Object quantidade,
         @JsonProperty("descricao") String descricao,
         @JsonProperty("data") Object data,
-        @JsonProperty("fornecedor") String fornecedor) {}
+        @JsonProperty("fornecedor") String fornecedor,
+        @JsonProperty("vendedor") String vendedor,
+        @JsonProperty("telefone") String telefone) {}

@@ -17,11 +17,12 @@ import {
   mensagemErro,
   avisoAtencao,
   avisoErro,
+  formatarTelefone,
 } from "@/lib/utils";
 import type { ItemCompra } from "@/lib/types";
 
 const SEM_FORNECEDOR = "Sem fornecedor";
-const vazio = { quantidade: "1", descricao: "", data: hojeISO(), fornecedor: "" };
+const vazio = { quantidade: "1", descricao: "", data: hojeISO(), fornecedor: "", vendedor: "", telefone: "" };
 
 /** Lista de compras: itens a comprar agrupados por fornecedor; "Compra realizada" tira o item da lista de pendentes. */
 export function ListaCompras() {
@@ -69,6 +70,8 @@ export function ListaCompras() {
         descricao: form.descricao.trim(),
         data: form.data || null,
         fornecedor: form.fornecedor.trim(),
+        vendedor: form.vendedor.trim(),
+        telefone: form.telefone,
       });
       setDialogOpen(false);
       await carregar();
@@ -177,6 +180,11 @@ export function ListaCompras() {
                         <div className={comprada ? "text-muted-foreground line-through" : ""}>
                           <strong>{Number(item.quantidade)}x</strong> {item.descricao}
                           <span className="ml-2 text-xs text-muted-foreground">{formatDate(item.data)}</span>
+                          {(item.vendedor || item.telefone) && (
+                            <span className="block text-xs text-muted-foreground">
+                              {[item.vendedor && `Vendedor: ${item.vendedor}`, item.telefone && `Tel: ${item.telefone}`].filter(Boolean).join(" · ")}
+                            </span>
+                          )}
                           {comprada && item.comprado_por && (
                             <span className="ml-2 text-xs no-underline">comprado por {item.comprado_por}</span>
                           )}
@@ -231,6 +239,16 @@ export function ListaCompras() {
             <div className="space-y-2">
               <Label htmlFor="lc-forn">Fornecedor</Label>
               <NomeCadastroInput id="lc-forn" fontes={["parceiros", "clientes"]} value={form.fornecedor} onChange={(v) => setForm({ ...form, fornecedor: v })} aviso="Fornecedor não encontrado no cadastro. Confira o nome (a lista agrupa por fornecedor)." />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="lc-vend">Vendedor</Label>
+                <Input id="lc-vend" maxLength={150} value={form.vendedor} onChange={(e) => setForm({ ...form, vendedor: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lc-tel">Tel</Label>
+                <Input id="lc-tel" type="tel" inputMode="numeric" placeholder="(00) 00000-0000" value={form.telefone} onChange={(e) => setForm({ ...form, telefone: formatarTelefone(e.target.value) })} />
+              </div>
             </div>
           </div>
           <div className="flex justify-end gap-3">

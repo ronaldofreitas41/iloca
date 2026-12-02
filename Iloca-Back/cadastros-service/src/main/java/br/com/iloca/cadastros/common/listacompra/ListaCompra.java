@@ -34,6 +34,12 @@ public class ListaCompra extends TenantEntity {
     @Column(name = "fornecedor", length = 150)
     private String fornecedor;
 
+    @Column(name = "vendedor", length = 150)
+    private String vendedor;
+
+    @Column(name = "telefone", length = 30)
+    private String telefone;
+
     @Column(name = "status", length = 20)
     private String status = "pendente";
 
