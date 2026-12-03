@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { navGroups, permissoesExtras } from "@/lib/common";
+import { blocosPendencias, navGroups, permissoesExtras } from "@/lib/common";
 import { Input } from "@/components/ui/input";
 import type { PermissoesMatrizProps } from "@/lib/types";
 
@@ -53,6 +53,13 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
       proximo.add(chave);
       proximo.add(modulo);
     } else proximo.delete(chave);
+    onChange([...proximo]);
+  }
+
+  function liberarBloco(chave: string, liberado: boolean) {
+    const proximo = new Set(concedidas);
+    if (liberado) proximo.delete(chave);
+    else proximo.add(chave);
     onChange([...proximo]);
   }
 
@@ -141,6 +148,25 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                     <td className="px-3 py-2 text-center">{celula(modulo, ":editar")}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, ":excluir")}</td>
                   </tr>,
+                  ...(modulo === "pendencias" && concedidas.has(modulo)
+                    ? [
+                        <tr key="blocos-pendencias" className="border-t border-border/50">
+                          <td className="px-3 py-2 pl-10" colSpan={4}>
+                            <p className="mb-2 text-xs text-muted-foreground">Liberação dos blocos (toque para liberar ou bloquear)</p>
+                            <div className="flex flex-wrap gap-2">
+                              {blocosPendencias.map((b) => {
+                                const liberado = !concedidas.has(b.chave);
+                                return (
+                                  <Button key={b.chave} type="button" size="sm" variant={liberado ? "default" : "outline"} aria-pressed={liberado} disabled={desabilitado} onClick={() => liberarBloco(b.chave, !liberado)}>
+                                    {liberado ? "✓ " : "✕ "}{b.label}
+                                  </Button>
+                                );
+                              })}
+                            </div>
+                          </td>
+                        </tr>,
+                      ]
+                    : []),
                   ...extrasDe(modulo).map((e) => (
                     <tr key={e.chave} className="border-t border-border/50 text-xs text-muted-foreground">
                       <td className="px-3 py-1 pl-10" colSpan={3}>{e.label}</td>

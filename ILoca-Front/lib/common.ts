@@ -258,6 +258,15 @@ export const modulosPermissoes = navGroups.flatMap((group) =>
     })),
 );
 
+/** Blocos da Gestão à vista. A chave é a do BLOQUEIO: sem ela o bloco fica liberado. */
+export const blocosPendencias = [
+  { chave: "pendencias:bloq_manuais", label: "Pendências cadastradas" },
+  { chave: "pendencias:bloq_medicoes", label: "Medições a gerar" },
+  { chave: "pendencias:bloq_ajudas", label: "Motoristas/Corretores a confirmar" },
+  { chave: "pendencias:bloq_revisoes", label: "Revisões vencidas" },
+  { chave: "pendencias:bloq_romaneios", label: "Romaneios de reforma" },
+];
+
 /** Ações específicas de um módulo (chaves já aplicadas no servidor). Substituem Editar/Excluir genéricos na tela de permissões. */
 export const permissoesExtras: Record<
   string,

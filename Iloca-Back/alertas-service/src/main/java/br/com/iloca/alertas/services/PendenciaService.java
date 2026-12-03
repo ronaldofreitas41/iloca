@@ -13,6 +13,7 @@ import br.com.iloca.shared.crud.Ok;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.BlocosPendencias;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import br.com.iloca.shared.util.Hoje;
@@ -69,9 +70,9 @@ public class PendenciaService {
         boolean verFrota = s.pode("frota", Acao.VER);
         boolean verSeguro = s.pode("seguro", Acao.VER);
         boolean verPneus = s.pode("pneus", Acao.VER);
-        boolean verRevisao = s.pode("acomp_revisao", Acao.VER);
-        boolean verAjudas = s.pode("ajudas_motoristas", Acao.VER);
-        boolean verMedicoes = s.pode("medicoes", Acao.VER);
+        boolean verRevisao = s.pode("acomp_revisao", Acao.VER) && BlocosPendencias.liberado(s, "revisoes");
+        boolean verAjudas = s.pode("ajudas_motoristas", Acao.VER) && BlocosPendencias.liberado(s, "ajudas");
+        boolean verMedicoes = s.pode("medicoes", Acao.VER) && BlocosPendencias.liberado(s, "medicoes");
 
         CompletableFuture<List<PendenciasDTO.Contrato>> contratos = buscar("contratos", verContratos, List.of(), () -> comercial.contratos(authorization));
         CompletableFuture<List<FinanceiroClient.AjudaPendente>> ajudas = buscar("ajudas", verAjudas, List.<FinanceiroClient.AjudaPendente>of(), () -> financeiro.ajudas(authorization));
@@ -83,8 +84,10 @@ public class PendenciaService {
 
         CompletableFuture<List<PendenciasDTO.MedicaoAGerar>> medicoes = buscar("medições a gerar", verMedicoes, List.of(), () -> medicoesAGerar(authorization));
 
-        List<PendenciasDTO.Manual> lista = listarManuais(s, tenant);
+        boolean verManuais = BlocosPendencias.liberado(s, "manuais");
+        List<PendenciasDTO.Manual> lista = verManuais ? listarManuais(s, tenant) : List.of();
         Map<String, Boolean> acesso = new LinkedHashMap<>();
+        acesso.put("manuais", verManuais);
         acesso.put("contratos", verContratos);
         acesso.put("medicoes", verMedicoes);
         acesso.put("frota", verFrota);
@@ -93,7 +96,7 @@ public class PendenciaService {
         acesso.put("pneus", verPneus);
         CadastrosClient.Pneus p = pneus.join();
         return new PendenciasDTO(lista, medicoes.join(), contratos.join(), revisoes.join(), ajudas.join(), documentos.join(), seguros.join(),
-                p.pneus(), p.romaneios(), acesso);
+                p.pneus(), BlocosPendencias.liberado(s, "romaneios") ? p.romaneios() : List.of(), acesso);
     }
 
     /** Ciclos fechados de contratos aprovados que ainda não têm medição. Se um dos serviços falhar, não alerta. */
@@ -178,6 +181,10 @@ public class PendenciaService {
     public Ok executar(Sessao s, String authorization, PendenciaAcaoRequestDTO r) {
         Long tenant = s.exigir("pendencias", Acao.EDITAR);
         String acao = r.acao() == null ? "" : r.acao().trim();
+        String bloco = acao.endsWith("_manual") ? "manuais" : acao.endsWith("_ajuda") ? "ajudas" : null;
+        if (bloco != null && !BlocosPendencias.liberado(s, bloco)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seu usuário não tem este bloco da Gestão à vista liberado.");
+        }
         switch (acao) {
             case "criar_manual" -> {
                 if (r.titulo() == null || r.titulo().isBlank()) throw ApiException.invalido("Informe o título da pendência.");

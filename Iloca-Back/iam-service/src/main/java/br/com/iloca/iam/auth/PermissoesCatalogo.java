@@ -2,6 +2,7 @@ package br.com.iloca.iam.auth;
 
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.BlocosPendencias;
 import br.com.iloca.shared.security.Sessao;
 
 import java.util.ArrayList;
@@ -45,6 +46,8 @@ public final class PermissoesCatalogo {
     public static List<String> validar(List<String> pedidas) {
         Set<String> validas = new LinkedHashSet<>();
         Set<String> catalogo = new LinkedHashSet<>(todas());
+        // aceitos, mas fora do catálogo: "Marcar tudo" não pode ligar bloqueios
+        BlocosPendencias.BLOCOS.forEach(b -> catalogo.add(BlocosPendencias.bloqueio(b)));
         for (String p : pedidas) {
             if (!catalogo.contains(p)) throw ApiException.invalido("Permissão desconhecida: " + p);
             validas.add(p);

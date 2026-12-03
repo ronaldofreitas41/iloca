@@ -266,7 +266,7 @@ export function Pendencias() {
             <h1 className="text-lg font-bold tracking-tight sm:text-2xl">Gestão à vista</h1>
             <p className="text-sm text-muted-foreground">Você vê apenas os alertas das áreas liberadas para o seu usuário</p>
           </div>
-          <Button onClick={() => abrirNova()}>
+          <Button className={dados.acesso.manuais === false ? "hidden" : ""} onClick={() => abrirNova()}>
             <Plus className="mr-1 h-4 w-4" /> Nova pendência
           </Button>
         </header>
