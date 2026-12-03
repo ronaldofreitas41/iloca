@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
@@ -1451,6 +1452,7 @@ export function Propostas() {
                 multiple
                 onChange={alterarFotos}
               />
+              <BotaoCamera onChange={alterarFotos} />
               {formData.fotos && formData.fotos.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {formData.fotos.map((foto, index) => (

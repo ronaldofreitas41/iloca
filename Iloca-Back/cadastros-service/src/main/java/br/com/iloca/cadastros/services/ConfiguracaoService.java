@@ -11,13 +11,49 @@ import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
 
+import br.com.iloca.cadastros.common.configuracao.ConsultasDTO;
+import br.com.iloca.shared.security.Acao;
+import io.micronaut.transaction.annotation.Transactional;
+
 @Singleton
 public class ConfiguracaoService extends CrudService<Configuracao, Long, ConfiguracaoRequestDTO, ConfiguracaoResponseDTO> {
 
 
+    private static final String CHAVE_CONSULTAS = "consultas";
+
+    private final ConfiguracaoRepository configuracoes;
+    private final Auditor auditorConsultas;
+
     public ConfiguracaoService(ConfiguracaoRepository repository, Auditor auditor) {
         super(repository, auditor, "configuracoes");
+        this.configuracoes = repository;
+        this.auditorConsultas = auditor;
 
+    }
+
+    /** Os atalhos de Consultas aparecem no menu de todos da empresa: ler não exige permissão de Configurações. */
+    @Transactional
+    public ConsultasDTO consultas(Sessao sessao) {
+        return new ConsultasDTO(configuracoes.findByEmpresaIdAndChave(sessao.tenant(), CHAVE_CONSULTAS)
+                .map(Configuracao::getValor).orElse(null));
+    }
+
+    @Transactional
+    public ConsultasDTO salvarConsultas(Sessao sessao, ConsultasDTO r) {
+        Long tenant = sessao.exigir("configuracoes", Acao.EDITAR);
+        if (r.valor() != null && r.valor().length() > 200_000) throw ApiException.invalido("O cadastro de consultas ficou grande demais.");
+        Configuracao c = configuracoes.findByEmpresaIdAndChave(tenant, CHAVE_CONSULTAS).orElse(null);
+        boolean nova = c == null;
+        if (nova) {
+            c = new Configuracao();
+            c.setEmpresaId(tenant);
+            c.setChave(CHAVE_CONSULTAS);
+            c.setTipo("json");
+        }
+        c.setValor(r.valor());
+        Configuracao salva = nova ? configuracoes.save(c) : configuracoes.update(c);
+        auditorConsultas.registrar(sessao, nova ? "CRIAR" : "EDITAR", "configuracoes", salva.getId(), "Consultas");
+        return new ConsultasDTO(salva.getValor());
     }
 
     @Override

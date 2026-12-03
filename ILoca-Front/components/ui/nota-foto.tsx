@@ -1,3 +1,4 @@
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,10 +35,11 @@ export function LancarPelaFoto({ onConfirmar }: { onConfirmar: (item: { desc: st
 
   return (
     <div className="space-y-3">
-      <input ref={arquivo} type="file" accept="image/*" capture="environment" className="hidden" onChange={escolher} />
+      <input ref={arquivo} type="file" accept="image/*" className="hidden" onChange={escolher} />
       <Button type="button" variant="outline" className="h-9" onClick={() => arquivo.current?.click()}>
         <Camera className="mr-1.5 h-4 w-4" /> Lançar pela foto da nota
       </Button>
+      <span className="ml-2"><BotaoCamera onChange={escolher} /></span>
       {foto && (
         <div className="flex flex-col gap-3 rounded-md border border-border bg-muted/20 p-3 sm:flex-row">
           <img src={foto} alt="Foto da nota" className="max-h-80 w-full rounded-md object-contain sm:w-64" />

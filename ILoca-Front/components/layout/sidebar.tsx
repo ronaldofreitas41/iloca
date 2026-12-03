@@ -1,5 +1,6 @@
 "use client";
 
+import { ehExterno, useConsultas } from "@/lib/consultas";
 import { useEffect, useState, type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -7,7 +8,10 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   LogOut,
+  Search,
+  Settings2,
   Moon,
   Sun,
   User,
@@ -54,6 +58,9 @@ function logadoComoSuperAdmin() {
   }
 }
 
+/** Endereço externo abre em nova aba. */
+const novaAba = (href: string) => (ehExterno(href) ? { target: "_blank", rel: "noopener noreferrer" } : {});
+
 export function Sidebar({
   collapsed: collapsedProp,
   onCollapsedChange,
@@ -71,6 +78,19 @@ export function Sidebar({
   const alertaDoItem = (href: string) => (href === "/pendencias" ? pendenciasQtd : href === "/contas-vencidas" ? vencidasQtd : 0);
 
   const collapsed = collapsedProp ?? collapsedState;
+
+  // Consultas: os atalhos vêm do cadastro editável da empresa.
+  const consultas = useConsultas(Boolean(usuario) && String(usuario?.perfil).toUpperCase() !== "SUPER_ADMIN");
+  const grupos: NavGroup[] = [
+    ...(navGroups as NavGroup[]),
+    {
+      label: "Consultas",
+      items: [
+        ...consultas.dados.atalhos.map((a) => ({ label: a.nome, href: a.url, icon: ehExterno(a.url) ? ExternalLink : Search })),
+        { label: "Todas as consultas", href: "/consultas", icon: Settings2 },
+      ],
+    },
+  ];
 
   // Guarda quais grupos estão abertos.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -332,10 +352,10 @@ export function Sidebar({
 
       {/* Navegação */}
       <nav className="flex-1 overflow-y-auto overflow-x-hidden py-4">
-        {navGroups.map((group) => {
+        {grupos.map((group) => {
           const grupo = {
-            ...(group as NavGroup),
-            items: (group as NavGroup).items.filter(temAcesso),
+            ...group,
+            items: group.items.filter(temAcesso),
           };
 
           if (grupo.items.length === 0) return null;
@@ -393,9 +413,10 @@ export function Sidebar({
                                 pathname.startsWith(`${item.href}/`);
 
                           return (
-                            <li key={item.href}>
+                            <li key={`${item.href}-${item.label}`}>
                               <Link
                                 href={item.href}
+                                {...novaAba(item.href)}
                                 onClick={onClose}
                                 className={cn(
                                   "flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
@@ -433,9 +454,10 @@ export function Sidebar({
                           pathname.startsWith(`${item.href}/`);
 
                     return (
-                      <li key={item.href}>
+                      <li key={`${item.href}-${item.label}`}>
                         <Link
                           href={item.href}
+                          {...novaAba(item.href)}
                           onClick={onClose}
                           title={item.label}
                           aria-label={item.label}

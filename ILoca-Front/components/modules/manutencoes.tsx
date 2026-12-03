@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   Calculator,
@@ -1376,6 +1377,7 @@ export function Manutencoes() {
                     <ImagePlus className="h-4 w-4" /> Fotos da manutenção
                   </Label>
                   <Input id="fotos-manutencao" type="file" accept="image/*" multiple onChange={adicionarFotos} className="mt-3" />
+                  <BotaoCamera onChange={adicionarFotos} />
                 </div>
                 {form.fotos.length > 0 ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

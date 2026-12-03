@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PortalNfe } from "@/components/ui/portal-nfe";
@@ -330,6 +331,17 @@ export function Vendas() {
   };
 
   // ─────────────────────────────────────────────────────────────────────────────
+
+  async function adicionarFotosVenda(event: React.ChangeEvent<HTMLInputElement>) {
+    const arquivos = Array.from(event.target.files || []);
+    event.target.value = "";
+    try {
+      const novas = await Promise.all(arquivos.map((arquivo) => lerImagemComprimida(arquivo)));
+      setFormData((atual) => ({ ...atual, fotos: [...(atual.fotos || []), ...novas] }));
+    } catch {
+      avisoErro("Não foi possível carregar uma ou mais fotos.");
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#f4f6f9] text-foreground dark:bg-background">
@@ -1325,17 +1337,9 @@ export function Vendas() {
                 type="file"
                 accept="image/*"
                 multiple
-                onChange={async (event) => {
-                  const arquivos = Array.from(event.target.files || []);
-                  event.target.value = "";
-                  try {
-                    const novas = await Promise.all(arquivos.map((arquivo) => lerImagemComprimida(arquivo)));
-                    setFormData((atual) => ({ ...atual, fotos: [...(atual.fotos || []), ...novas] }));
-                  } catch {
-                    avisoErro("Não foi possível carregar uma ou mais fotos.");
-                  }
-                }}
+                onChange={adicionarFotosVenda}
               />
+              <BotaoCamera onChange={adicionarFotosVenda} />
               {(formData.fotos?.length ?? 0) > 0 && (
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {formData.fotos!.map((foto, indice) => (

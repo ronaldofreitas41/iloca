@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { Building2, Edit, Menu, Plus, Search, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -323,6 +324,7 @@ export function EmpresasGrupo() {
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="empresa-logo">Logo da empresa</Label>
               <Input id="empresa-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={carregarLogo} />
+              <BotaoCamera onChange={carregarLogo} />
               {form.logo && (
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

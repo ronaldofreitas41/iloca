@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { Plus, X } from "lucide-react";
 import type { AnexoFotosProps } from "@/lib/types";
 
@@ -76,6 +77,7 @@ export function AnexoFotos({
             Adicionar fotos
           </span>
         </label>
+        <BotaoCamera onChange={(event) => onAdicionar(grupo, event)} />
       </div>
     </div>
   );

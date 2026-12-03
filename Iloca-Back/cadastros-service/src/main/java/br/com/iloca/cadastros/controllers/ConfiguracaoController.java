@@ -11,6 +11,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.iloca.shared.crud.Mensagem;
 import io.micronaut.http.HttpStatus;
 
+import br.com.iloca.cadastros.common.configuracao.ConsultasDTO;
+
 @Controller("/configuracoes")
 @Tag(name = "Configuracao")
 public class ConfiguracaoController {
@@ -24,6 +26,16 @@ public class ConfiguracaoController {
     @Get
     public Pagina<ConfiguracaoResponseDTO> listar(Authentication auth) {
         return new Pagina<>(service.listar(Sessao.de(auth)), 1);
+    }
+
+    @Get("/consultas")
+    public ConsultasDTO consultas(Authentication auth) {
+        return service.consultas(Sessao.de(auth));
+    }
+
+    @Put("/consultas")
+    public ConsultasDTO salvarConsultas(Authentication auth, @Body ConsultasDTO body) {
+        return service.salvarConsultas(Sessao.de(auth), body);
     }
 
     @Get("/{id}")

@@ -5,4 +5,7 @@ import br.com.iloca.shared.tenant.TenantRepository;
 import io.micronaut.data.annotation.Repository;
 
 @Repository
-public interface ConfiguracaoRepository extends TenantRepository<Configuracao, Long> {}
+public interface ConfiguracaoRepository extends TenantRepository<Configuracao, Long> {
+
+    java.util.Optional<Configuracao> findByEmpresaIdAndChave(Long empresaId, String chave);
+}

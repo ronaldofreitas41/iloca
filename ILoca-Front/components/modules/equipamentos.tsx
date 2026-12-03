@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
@@ -642,10 +643,13 @@ export function Equipamentos() {
                           </Button>
                         </div>
                       ) : (
-                        <label className="flex h-24 cursor-pointer items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground hover:bg-muted/40">
-                          Adicionar foto
-                          <input type="file" accept="image/*" className="hidden" onChange={(e) => { void escolherFoto(chave, e.target.files?.[0]); e.target.value = ""; }} />
-                        </label>
+                        <>
+                          <label className="flex h-24 cursor-pointer items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground hover:bg-muted/40">
+                            Adicionar foto
+                            <input type="file" accept="image/*" className="hidden" onChange={(e) => { void escolherFoto(chave, e.target.files?.[0]); e.target.value = ""; }} />
+                          </label>
+                          <BotaoCamera onChange={(e) => { void escolherFoto(chave, e.target.files?.[0]); e.target.value = ""; }} />
+                        </>
                       )}
                     </div>
                   );
