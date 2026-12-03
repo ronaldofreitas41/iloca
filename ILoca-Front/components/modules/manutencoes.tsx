@@ -597,6 +597,12 @@ export function Manutencoes() {
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
       return avisoAtencao("Na troca de pneus, informe os pneus do estoque que serão retirados.");
     }
+    // sem veículo da frota e sem leitura o Acompanhamento de Revisão não tem como ser atualizado
+    if (form.tipo === "PREVENTIVA") {
+      if (!form.eqId) return avisoAtencao("Na preventiva, selecione um veículo da frota para atualizar o Acompanhamento de Revisão.");
+      if (!form.km && !form.hr) return avisoAtencao("Na preventiva, informe o KM ou o horímetro atual.");
+      if (!form.pkm && !form.phr) return avisoAtencao("Na preventiva, informe o intervalo ou a próxima revisão.");
+    }
 
     // o servidor recusa pedidos acima de 10 MB
     if (JSON.stringify({ fotos: form.fotos, lancs: form.lancs }).length > 8_000_000) {

@@ -17,6 +17,7 @@ import br.com.iloca.shared.util.Ids;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -123,48 +124,88 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         }
         if (m.getKm() == null && m.getHr() == null) return;
 
-        List<Revisao> existentes = revisoes.findByEmpresaIdAndEquipamentoIdOrderByIdDesc(m.getEmpresaId(), equipamentoId);
-        Revisao revisao = existentes.isEmpty() ? null : existentes.get(0);
+        // todos os acompanhamentos do veículo: os da frota e os antigos feitos com a placa digitada
+        List<Revisao> existentes = new ArrayList<>(revisoes.findByEmpresaIdAndEquipamentoIdOrderByIdDesc(m.getEmpresaId(), equipamentoId));
+        String placa = chavePlaca(m.getPlaca());
+        if (!placa.isEmpty()) {
+            for (Revisao r : revisoes.findByEmpresaIdOrderByIdDesc(m.getEmpresaId())) {
+                if (r.getEquipamentoId() == null && json.paraObjeto(r.getObservacoes()) instanceof Map<?, ?> o
+                        && placa.equals(chavePlaca(String.valueOf(o.get("placaManual"))))) existentes.add(r);
+            }
+        }
+        if (existentes.isEmpty()) {
+            Revisao nova = new Revisao();
+            nova.setEmpresaId(m.getEmpresaId());
+            nova.setTipo("Acompanhamento de revisão");
+            atualizarRevisao(nova, m, equipamentoId);
+            revisoes.save(nova);
+            return;
+        }
+        for (Revisao revisao : existentes) {
+            if (atualizarRevisao(revisao, m, equipamentoId)) revisoes.update(revisao);
+        }
+    }
 
+    /** Aplica a preventiva no acompanhamento; devolve false se ele já é de uma preventiva mais nova. */
+    private boolean atualizarRevisao(Revisao revisao, Manutencao m, Long equipamentoId) {
         Map<String, Object> dados = new LinkedHashMap<>();
-        if (revisao != null && json.paraObjeto(revisao.getObservacoes()) instanceof Map<?, ?> atual) {
+        if (json.paraObjeto(revisao.getObservacoes()) instanceof Map<?, ?> atual) {
             atual.forEach((k, v) -> dados.put(String.valueOf(k), v));
         }
         // só a preventiva mais recente comanda o acompanhamento
         Object anterior = dados.get("ultimaOsData");
-        LocalDate data = m.getEn();
-        if (anterior != null && data != null) {
+        LocalDate data = m.getEn() != null ? m.getEn() : LocalDate.now();
+        if (anterior != null && m.getEn() != null) {
             try {
-                if (LocalDate.parse(String.valueOf(anterior)).isAfter(data)) return;
+                if (LocalDate.parse(String.valueOf(anterior)).isAfter(data)) return false;
             } catch (RuntimeException ignorado) {
                 // data antiga ilegível: segue e sobrescreve
             }
         }
 
+        boolean mesmaOs = m.getOsNum() != null && m.getOsNum().equals(dados.get("ultimaOs"));
+        boolean contatoDepois = revisao.getDataRealizacao() != null && revisao.getDataRealizacao().isAfter(data);
+        leitura(dados, "kmAtual", m.getKm(), m.getPkm(), mesmaOs, contatoDepois);
+        leitura(dados, "hrAtual", m.getHr(), m.getPhr(), mesmaOs, contatoDepois);
+
         dados.put("origem", "frota");
         dados.put("ultimaOs", m.getOsNum() == null ? "" : m.getOsNum());
-        if (data != null) dados.put("ultimaOsData", data.toString());
+        dados.put("ultimaOsData", data.toString());
+        dados.put("placaManual", "");
         dados.put("intervaloKm", intervalo(m.getKm(), m.getPkm()));
         dados.put("intervaloHr", intervalo(m.getHr(), m.getPhr()));
-        dados.putIfAbsent("kmAtual", m.getKm() == null ? "" : m.getKm().stripTrailingZeros().toPlainString());
-        dados.putIfAbsent("hrAtual", m.getHr() == null ? "" : m.getHr().stripTrailingZeros().toPlainString());
 
-        boolean nova = revisao == null;
-        if (nova) {
-            revisao = new Revisao();
-            revisao.setEmpresaId(m.getEmpresaId());
-            revisao.setEquipamentoId(equipamentoId);
-            revisao.setTipo("Acompanhamento de revisão");
-            revisao.setDataRealizacao(data != null ? data : LocalDate.now());
-        }
+        revisao.setEquipamentoId(equipamentoId);
+        if (!contatoDepois) revisao.setDataRealizacao(data);
         revisao.setKmAtual(m.getKm());
         revisao.setKmProxima(m.getPkm());
         revisao.setHorasAtual(m.getHr());
         revisao.setHorasProxima(m.getPhr());
         revisao.setStatus("em_dia");
         revisao.setObservacoes(json.paraTexto(dados));
-        if (nova) revisoes.save(revisao);
-        else revisoes.update(revisao);
+        return true;
+    }
+
+    /**
+     * A leitura atual passa a ser a da OS. Só se mantém uma leitura maior quando ela é posterior à preventiva
+     * (contato feito depois, ou a mesma OS sendo salva de novo com a leitura ainda dentro do prazo).
+     */
+    private static void leitura(Map<String, Object> dados, String chave, BigDecimal daOs, BigDecimal proxima,
+                                boolean mesmaOs, boolean contatoDepois) {
+        if (daOs == null) return;
+        BigDecimal atual;
+        try {
+            atual = new BigDecimal(String.valueOf(dados.get(chave)).trim());
+        } catch (NumberFormatException e) {
+            atual = null;
+        }
+        boolean manter = atual != null && atual.compareTo(daOs) > 0
+                && (contatoDepois || (mesmaOs && (proxima == null || atual.compareTo(proxima) < 0)));
+        if (!manter) dados.put(chave, daOs.stripTrailingZeros().toPlainString());
+    }
+
+    private static String chavePlaca(String placa) {
+        return placa == null ? "" : placa.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
     }
 
     /** Intervalo da revisão = próxima - atual (só quando ambos existem e o resultado é positivo). */
