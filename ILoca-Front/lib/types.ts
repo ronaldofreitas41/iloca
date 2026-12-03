@@ -923,6 +923,7 @@ export type EquipamentoManutencao = {
 };
 
 export type ManutencaoForm = {
+  planoItens?: string[];
   osNum: string;
   finStatus: string;
   eqId: string;

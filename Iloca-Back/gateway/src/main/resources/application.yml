@@ -71,6 +71,7 @@ iloca:
       mobilizacoes: operacao
       manutencoes: operacao
       revisoes: operacao
+      plano-manutencao: operacao
       vendas: operacao
       venda-itens: operacao
       nfs: operacao

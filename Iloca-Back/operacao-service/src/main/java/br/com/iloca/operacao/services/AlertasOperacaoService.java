@@ -53,7 +53,10 @@ public class AlertasOperacaoService {
     private final ConsultaJdbc jdbc;
     private final Json json;
 
-    public AlertasOperacaoService(ConsultaJdbc jdbc, Json json) {
+    private final PlanoManutencaoService plano;
+
+    public AlertasOperacaoService(ConsultaJdbc jdbc, Json json, PlanoManutencaoService plano) {
+        this.plano = plano;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -106,6 +109,12 @@ public class AlertasOperacaoService {
             if (!vencida) continue;
             saida.add(new Revisao(String.valueOf(r.get("id")), r.get("equipamento_id") == null ? null : String.valueOf(r.get("equipamento_id")),
                     (String) r.get("tipo"), faltaKm, faltaHr, identificacao));
+        }
+        // itens vencidos do plano de manutenção entram no mesmo bloco
+        for (var i : plano.calculados(tenant)) {
+            if (!i.vencido()) continue;
+            saida.add(new Revisao("plano-" + i.id(), String.valueOf(i.equipamentoId()), i.nome(),
+                    i.faltaKm() == null ? null : i.faltaKm().doubleValue(), i.faltaHr() == null ? null : i.faltaHr().doubleValue(), null));
         }
         return saida;
     }

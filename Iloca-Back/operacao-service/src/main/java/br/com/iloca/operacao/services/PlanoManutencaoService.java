@@ -1,0 +1,221 @@
+package br.com.iloca.operacao.services;
+
+import br.com.iloca.operacao.common.manutencao.Manutencao;
+import br.com.iloca.operacao.common.plano.PlanoExecucao;
+import br.com.iloca.operacao.common.plano.PlanoItem;
+import br.com.iloca.operacao.common.plano.PlanoItemRequestDTO;
+import br.com.iloca.operacao.common.plano.PlanoItemResponseDTO;
+import br.com.iloca.operacao.common.revisao.Revisao;
+import br.com.iloca.operacao.repositories.PlanoExecucaoRepository;
+import br.com.iloca.operacao.repositories.PlanoItemRepository;
+import br.com.iloca.operacao.repositories.RevisaoRepository;
+import br.com.iloca.shared.crud.CrudService;
+import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.Sessao;
+import br.com.iloca.shared.util.Conv;
+import br.com.iloca.shared.util.Json;
+import io.micronaut.transaction.annotation.Transactional;
+import jakarta.inject.Singleton;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Plano de manutenção por veículo: itens com intervalo, base na última OS e leitura do Acomp. Revisão. */
+@Singleton
+public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoItemRequestDTO, PlanoItemResponseDTO> {
+
+    private final PlanoItemRepository itens;
+    private final PlanoExecucaoRepository execucoes;
+    private final RevisaoRepository revisoes;
+    private final Json json;
+
+    public PlanoManutencaoService(PlanoItemRepository itens, Auditor auditor, PlanoExecucaoRepository execucoes,
+                                  RevisaoRepository revisoes, Json json) {
+        super(itens, auditor, "manutencao");
+        this.itens = itens;
+        this.execucoes = execucoes;
+        this.revisoes = revisoes;
+        this.json = json;
+    }
+
+    @Override
+    protected PlanoItem nova() {
+        return new PlanoItem();
+    }
+
+    @Override
+    protected void aplicar(PlanoItem e, PlanoItemRequestDTO r) {
+        if (r.equipamentoId() != null && e.getId() == null) e.setEquipamentoId(Conv.longo(r.equipamentoId(), "equipamentoId"));
+        if (r.nome() != null) e.setNome(r.nome().trim());
+        // texto vazio limpa o campo
+        if (r.intervaloKm() != null) e.setIntervaloKm(numero(r.intervaloKm(), "intervalo em KM"));
+        if (r.intervaloHr() != null) e.setIntervaloHr(numero(r.intervaloHr(), "intervalo em horas"));
+        if (r.baseKm() != null) e.setBaseKm(numero(r.baseKm(), "KM inicial"));
+        if (r.baseHr() != null) e.setBaseHr(numero(r.baseHr(), "horímetro inicial"));
+    }
+
+    private static BigDecimal numero(Object valor, String campo) {
+        BigDecimal n = Conv.decimal(valor, campo);
+        if (n != null && n.signum() < 0) throw ApiException.invalido("O " + campo + " não pode ser negativo.");
+        return n;
+    }
+
+    @Override
+    protected void antesDeCriar(PlanoItem e, PlanoItemRequestDTO r, Sessao sessao) {
+        validar(e);
+    }
+
+    @Override
+    protected void antesDeAtualizar(PlanoItem e, PlanoItemRequestDTO r, Sessao sessao) {
+        validar(e);
+    }
+
+    private static void validar(PlanoItem e) {
+        if (e.getEquipamentoId() == null) throw ApiException.invalido("Informe o veículo.");
+        if (e.getNome() == null || e.getNome().isBlank()) throw ApiException.invalido("Informe o nome do item.");
+        boolean km = positivo(e.getIntervaloKm());
+        boolean hr = positivo(e.getIntervaloHr());
+        if (!km && !hr) throw ApiException.invalido("Informe o intervalo em KM ou em horas.");
+        if (km && e.getBaseKm() == null) throw ApiException.invalido("Informe o KM inicial.");
+        if (hr && e.getBaseHr() == null) throw ApiException.invalido("Informe o horímetro inicial.");
+    }
+
+    private static boolean positivo(BigDecimal n) {
+        return n != null && n.signum() > 0;
+    }
+
+    @Override
+    protected PlanoItemResponseDTO responder(PlanoItem e) {
+        Long tenant = e.getEmpresaId();
+        return calcular(e, execucoes.findByEmpresaIdOrderByIdDesc(tenant), revisoes.findByEmpresaIdOrderByIdDesc(tenant));
+    }
+
+    @Override
+    protected Long idDe(PlanoItem e) {
+        return e.getId();
+    }
+
+    @Override
+    protected String resumo(PlanoItem e) {
+        return "Plano de manutenção - " + e.getNome();
+    }
+
+    @Override
+    protected void antesDeExcluir(PlanoItem e, Sessao sessao) {
+        execucoes.findByEmpresaIdOrderByIdDesc(e.getEmpresaId()).stream().filter(x -> x.getItemId().equals(e.getId()))
+                .forEach(x -> execucoes.deleteByIdAndEmpresaId(x.getId(), e.getEmpresaId()));
+    }
+
+    @Transactional
+    public List<PlanoItemResponseDTO> doVeiculo(Sessao s, Long equipamentoId) {
+        Long tenant = s.exigir(recurso(), Acao.VER);
+        return calculados(tenant).stream().filter(i -> i.equipamentoId().equals(equipamentoId)).toList();
+    }
+
+    /** Todos os itens da empresa já calculados (uma leitura de cada tabela). Usado também pelos alertas. */
+    List<PlanoItemResponseDTO> calculados(Long tenant) {
+        List<PlanoExecucao> feitas = execucoes.findByEmpresaIdOrderByIdDesc(tenant);
+        List<Revisao> leituras = revisoes.findByEmpresaIdOrderByIdDesc(tenant);
+        return itens.findByEmpresaIdOrderByIdDesc(tenant).stream()
+                .sorted(Comparator.comparing(PlanoItem::getId))
+                .map(i -> calcular(i, feitas, leituras)).toList();
+    }
+
+    @Transactional
+    public List<PlanoExecucao.Resposta> historico(Sessao s, Long equipamentoId) {
+        Long tenant = s.exigir(recurso(), Acao.VER);
+        return execucoes.findByEmpresaIdOrderByIdDesc(tenant).stream()
+                .filter(x -> x.getEquipamentoId().equals(equipamentoId))
+                .sorted(Comparator.comparing(PlanoExecucao::getData).thenComparing(PlanoExecucao::getId).reversed())
+                .map(x -> new PlanoExecucao.Resposta(x.getItemId(), x.getNome(), x.getOsId(), x.getOsNum(), x.getData(),
+                        x.getKm(), x.getHr(), x.getUsuario()))
+                .toList();
+    }
+
+    private PlanoItemResponseDTO calcular(PlanoItem i, List<PlanoExecucao> feitas, List<Revisao> leituras) {
+        BigDecimal km = i.getBaseKm();
+        BigDecimal hr = i.getBaseHr();
+        LocalDate data = null;
+        String os = null;
+        for (PlanoExecucao x : feitas.stream().filter(x -> x.getItemId().equals(i.getId()))
+                .sorted(Comparator.comparing(PlanoExecucao::getData).thenComparing(PlanoExecucao::getId)).toList()) {
+            if (x.getKm() != null) km = x.getKm();
+            if (x.getHr() != null) hr = x.getHr();
+            data = x.getData();
+            os = x.getOsNum();
+        }
+        // leitura atual: a maior entre o Acompanhamento de Revisão do veículo e a própria base
+        BigDecimal atualKm = km;
+        BigDecimal atualHr = hr;
+        for (Revisao r : leituras) {
+            if (!i.getEquipamentoId().equals(r.getEquipamentoId())) continue;
+            if (json.paraObjeto(r.getObservacoes()) instanceof Map<?, ?> m) {
+                atualKm = maior(atualKm, m.get("kmAtual"));
+                atualHr = maior(atualHr, m.get("hrAtual"));
+            }
+        }
+        BigDecimal faltaKm = falta(km, i.getIntervaloKm(), atualKm);
+        BigDecimal faltaHr = falta(hr, i.getIntervaloHr(), atualHr);
+        boolean vencido = (faltaKm != null && faltaKm.signum() <= 0) || (faltaHr != null && faltaHr.signum() <= 0);
+        return new PlanoItemResponseDTO(i.getId(), i.getEquipamentoId(), i.getNome(), i.getIntervaloKm(), i.getIntervaloHr(),
+                i.getBaseKm(), i.getBaseHr(), km, hr, data, os, faltaKm, faltaHr, vencido);
+    }
+
+    private static BigDecimal maior(BigDecimal atual, Object lido) {
+        try {
+            BigDecimal n = new BigDecimal(String.valueOf(lido).trim());
+            return atual == null || n.compareTo(atual) > 0 ? n : atual;
+        } catch (NumberFormatException e) {
+            return atual;
+        }
+    }
+
+    private static BigDecimal falta(BigDecimal base, BigDecimal intervalo, BigDecimal atual) {
+        return base == null || !positivo(intervalo) || atual == null ? null : base.add(intervalo).subtract(atual);
+    }
+
+    /** Grava no histórico os itens marcados na OS; os desmarcados saem. Roda dentro da transação da OS. */
+    void registrarDaOs(Sessao sessao, Manutencao os, Object marcados) {
+        if (!(marcados instanceof List<?> lista)) return;
+        Long tenant = os.getEmpresaId();
+        Set<Long> ids = new HashSet<>();
+        for (Object o : lista) ids.add(Conv.longo(o, "item do plano"));
+        removerDaOs(tenant, os.getId());
+        for (Long id : ids) {
+            PlanoItem item = carregar(tenant, id);
+            if (!String.valueOf(item.getEquipamentoId()).equals(os.getEqId())) {
+                throw ApiException.invalido("O item \"" + item.getNome() + "\" não é do plano deste veículo.");
+            }
+            boolean temKm = positivo(item.getIntervaloKm()) && os.getKm() != null;
+            boolean temHr = positivo(item.getIntervaloHr()) && os.getHr() != null;
+            if (!temKm && !temHr) {
+                throw ApiException.invalido("Informe o KM/horímetro da OS para o item \"" + item.getNome() + "\".");
+            }
+            PlanoExecucao x = new PlanoExecucao();
+            x.setEmpresaId(tenant);
+            x.setItemId(id);
+            x.setEquipamentoId(item.getEquipamentoId());
+            x.setNome(item.getNome());
+            x.setOsId(os.getId());
+            x.setOsNum(os.getOsNum());
+            x.setData(os.getEn() != null ? os.getEn() : LocalDate.now());
+            x.setKm(os.getKm());
+            x.setHr(os.getHr());
+            x.setUsuario(sessao.nome());
+            execucoes.save(x);
+        }
+    }
+
+    void removerDaOs(Long tenant, String osId) {
+        new ArrayList<>(execucoes.findByEmpresaIdOrderByIdDesc(tenant)).stream().filter(x -> x.getOsId().equals(osId))
+                .forEach(x -> execucoes.deleteByIdAndEmpresaId(x.getId(), tenant));
+    }
+}

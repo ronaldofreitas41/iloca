@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanoManutencao } from "@/components/modules/plano-manutencao";
 import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
@@ -122,6 +123,7 @@ export function Equipamentos() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
+  const [planoDe, setPlanoDe] = useState<{ id: string | number; nome: string; km?: number | string | null; hr?: number | string | null } | null>(null);
 
   // Implemento em edição dentro do veículo
   const [implDialog, setImplDialog] = useState(false);
@@ -305,7 +307,7 @@ export function Equipamentos() {
 
   const nomeVeiculo = (id?: string | number | null) => {
     const v = equipamentos.find((e) => String(e.id) === String(id));
-    return v ? v.placa || v.frota || v.modelo || String(v.id) : "";
+    return v ? v.placa || (v as { serie?: string | null }).serie || v.frota || v.modelo || String(v.id) : "";
   };
 
   function editarImplemento(item: Implemento) {
@@ -336,7 +338,7 @@ export function Equipamentos() {
 
   async function salvarImplemento() {
     if (salvandoImpl) return;
-    if (!implForm.marca.trim() && !implForm.modelo.trim()) return avisoAtencao("Informe ao menos a marca ou o modelo do implemento.");
+    if (!implForm.descricao.trim()) return avisoAtencao("Informe o implemento (ex.: PIPA, CONCHA 1M3).");
     setSalvandoImpl(true);
     try {
       await chamarApi(implEditing ? `/api/implementos/${implEditing.id}` : "/api/implementos", implEditing ? "PUT" : "POST", {
@@ -494,6 +496,9 @@ export function Equipamentos() {
                               <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Cadastrar implemento neste veículo" onClick={() => novoImplemento(eq.id)}>
                                 <Wrench className="mr-1 h-4 w-4" /> Implemento
                               </Button>
+                              <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Plano de manutenção deste veículo" onClick={() => setPlanoDe({ id: eq.id, nome: eq.placa || eq.frota || "veículo", km: eq.km_atual, hr: eq.horimetro })}>
+                                Plano
+                              </Button>
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => editar(eq)}>
                                 <Edit className="h-4 w-4" />
                               </Button>
@@ -528,7 +533,7 @@ export function Equipamentos() {
                     <li key={item.id} className="flex items-center justify-between gap-2 py-2">
                       <span>
                         <span className="font-mono text-xs text-muted-foreground">{item.numero}</span>{" "}
-                        {[item.marca, item.modelo, item.ano].filter(Boolean).join(" ")}
+                        {[item.descricao, item.marca, item.modelo, item.ano].filter(Boolean).join(" ")}
                         <span className="text-xs text-muted-foreground"> — {nomeVeiculo(item.equipamento_id) || "Sem veículo"}</span>
                       </span>
                       <span className="flex gap-1">
@@ -716,7 +721,7 @@ export function Equipamentos() {
                       <li key={item.id} className="flex items-center justify-between gap-2 py-2">
                         <span>
                           <span className="font-mono text-xs text-muted-foreground">{item.numero}</span>{" "}
-                          {[item.marca, item.modelo, item.ano].filter(Boolean).join(" ")}
+                          {[item.descricao, item.marca, item.modelo, item.ano].filter(Boolean).join(" ")}
                           {item.niev && <span className="text-xs text-muted-foreground"> — NIEV {item.niev}</span>}
                         </span>
                         <span className="flex gap-1">
@@ -755,17 +760,22 @@ export function Equipamentos() {
         <DialogContent className="max-h-[92vh] overflow-y-auto bg-card sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{implEditing ? "Editar implemento" : "Novo implemento"}</DialogTitle>
-            <DialogDescription>O vínculo com um veículo é opcional.</DialogDescription>
+            <DialogDescription>Vincule a um veículo (placa ou ID) ou cadastre o implemento avulso.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="impl-nome">Implemento <span className="text-destructive">*</span></Label>
+                <Input id="impl-nome" placeholder="Ex.: PIPA, CONCHA 1M3" value={implForm.descricao} onChange={(e) => setImplForm({ ...implForm, descricao: e.target.value.toUpperCase() })} />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
                 <Label>Veículo</Label>
-                <Select value={implVeiculo} onValueChange={(v) => setImplVeiculo(v ?? "")} disabled={!!implEditing}>
+                <Select value={implVeiculo || "avulso"} onValueChange={(v) => setImplVeiculo(!v || v === "avulso" ? "" : v)}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Sem veículo">{nomeVeiculo(implVeiculo) || "Sem veículo"}</SelectValue>
+                    <SelectValue placeholder="Sem veículo">{nomeVeiculo(implVeiculo) || "Sem veículo (avulso)"}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="avulso">Sem veículo (avulso)</SelectItem>
                     {equipamentos.map((e) => (
                       <SelectItem key={e.id} value={String(e.id)}>{nomeVeiculo(e.id)}</SelectItem>
                     ))}
@@ -787,10 +797,6 @@ export function Equipamentos() {
               <div className="space-y-2">
                 <Label>Nº NIEV</Label>
                 <Input value={implForm.niev} onChange={(e) => setImplForm({ ...implForm, niev: e.target.value })} />
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label>Descrição</Label>
-                <Input value={implForm.descricao} onChange={(e) => setImplForm({ ...implForm, descricao: e.target.value })} />
               </div>
             </div>
             <section className="space-y-3 rounded-lg border border-border p-3">
@@ -814,6 +820,8 @@ export function Equipamentos() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <PlanoManutencao veiculo={planoDe} onFechar={() => setPlanoDe(null)} />
     </div>
   );
 }

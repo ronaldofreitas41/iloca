@@ -28,8 +28,12 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     private final Json json;
     private final RevisaoRepository revisoes;
 
-    public ManutencaoService(ManutencaoRepository repository, Auditor auditor, Json json, RevisaoRepository revisoes) {
+    private final PlanoManutencaoService plano;
+
+    public ManutencaoService(ManutencaoRepository repository, Auditor auditor, Json json, RevisaoRepository revisoes,
+                             PlanoManutencaoService plano) {
         super(repository, auditor, "manutencao");
+        this.plano = plano;
         this.json = json;
         this.revisoes = revisoes;
     }
@@ -102,11 +106,18 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     protected void antesDeCriar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());
         sincronizarAcompanhamento(entidade);
+        plano.registrarDaOs(sessao, entidade, r.planoItens());
     }
 
     @Override
     protected void antesDeAtualizar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
         sincronizarAcompanhamento(entidade);
+        plano.registrarDaOs(sessao, entidade, r.planoItens());
+    }
+
+    @Override
+    protected void antesDeExcluir(Manutencao entidade, Sessao sessao) {
+        plano.removerDaOs(entidade.getEmpresaId(), entidade.getId());
     }
 
     /**

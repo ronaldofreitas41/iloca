@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanoNaOS } from "@/components/modules/plano-manutencao";
 import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
@@ -1202,6 +1203,13 @@ export function Manutencoes() {
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão H (calculada)</Label>
                   <Input type="number" value={form.phr} onChange={(event) => alterarCampo("phr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
+                <PlanoNaOS
+                  key={editing?.id ?? "nova"}
+                  equipamentoId={form.eqId}
+                  osId={editing?.id}
+                  marcados={form.planoItens}
+                  onChange={(ids) => setForm((atual) => ({ ...atual, planoItens: ids }))}
+                />
                 <p className="col-span-full text-[11px] text-muted-foreground">
                   Em manutenção PREVENTIVA, a próxima revisão aparece na OS e o Acompanhamento de Revisão da placa é gerado/atualizado automaticamente.
                 </p>
