@@ -169,7 +169,7 @@ public class PendenciaService {
         for (PendenciaManual m : manuais.findByEmpresaIdOrderByIdDesc(tenant)) {
             if (!"aberta".equals(m.getStatus())) continue;
             Long dias = m.getVencimento() == null ? null : ChronoUnit.DAYS.between(hoje, m.getVencimento());
-            boolean podeExcluir = s.admin() || (m.getCriadoPor() != null && m.getCriadoPor().equals(s.nome()));
+            boolean podeExcluir = s.admin();
             saida.add(new PendenciasDTO.Manual(String.valueOf(m.getId()), m.getTitulo(), m.getDescricao(), m.getVencimento(), m.getResponsavel(),
                     m.getCriadoPor(), m.getCriadoEm(), m.getRemarcacoes(), m.getRemarcadaEm(), dias, podeExcluir, m.getFoto() != null));
         }
@@ -222,8 +222,8 @@ public class PendenciaService {
             }
             case "excluir_manual" -> {
                 PendenciaManual m = carregar(tenant, r.id());
-                if (!s.admin() && !s.nome().equals(m.getCriadoPor())) {
-                    throw new ApiException(HttpStatus.FORBIDDEN, "Somente quem criou a pendência (ou o administrador) pode excluí-la.");
+                if (!s.admin()) {
+                    throw new ApiException(HttpStatus.FORBIDDEN, "Somente o usuário master (administrador) pode excluir registros.");
                 }
                 manuais.deleteByIdAndEmpresaId(m.getId(), tenant);
                 auditor.registrar(s, "EXCLUIR", "pendencias", m.getId(), m.getTitulo());

@@ -92,7 +92,8 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     onChange([...proximo]);
   }
 
-  const marcarTudo = () => onChange([...catalogo]);
+  // excluir é exclusivo do usuário master: não se concede
+  const marcarTudo = () => onChange(catalogo.filter((c) => !c.endsWith(":excluir")));
   const somenteVer = () => onChange([...modulos]);
   const limpar = () => onChange([]);
 
@@ -124,7 +125,6 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               <th className="px-3 py-2 text-left font-semibold">Módulo</th>
               <th className="w-24 px-3 py-2 text-center font-semibold">Acessar</th>
               <th className="w-24 px-3 py-2 text-center font-semibold">Criar/editar</th>
-              <th className="w-24 px-3 py-2 text-center font-semibold">Excluir</th>
             </tr>
           </thead>
           <tbody>
@@ -132,7 +132,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               const todos = grupo.modulos.every((m) => concedidas.has(m));
               return [
                 <tr key={`g-${grupo.nome}`} className="border-t border-border bg-muted/50">
-                  <td className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-foreground" colSpan={3}>{grupo.nome}</td>
+                  <td className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-foreground" colSpan={2}>{grupo.nome}</td>
                   <td className="px-3 py-2 text-right">
                     {!desabilitado && (
                       <button type="button" className="text-xs font-medium text-primary underline" onClick={() => alternarGrupo(grupo.modulos, !todos)}>
@@ -146,12 +146,11 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                     <td className="px-3 py-2 pl-6 font-medium">{rotuloDe(modulo)}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, "")}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, ":editar")}</td>
-                    <td className="px-3 py-2 text-center">{celula(modulo, ":excluir")}</td>
                   </tr>,
                   ...(modulo === "pendencias" && concedidas.has(modulo)
                     ? [
                         <tr key="blocos-pendencias" className="border-t border-border/50">
-                          <td className="px-3 py-2 pl-10" colSpan={4}>
+                          <td className="px-3 py-2 pl-10" colSpan={3}>
                             <p className="mb-2 text-xs text-muted-foreground">Liberação dos blocos (toque para liberar ou bloquear)</p>
                             <div className="flex flex-wrap gap-2">
                               {blocosPendencias.map((b) => {
@@ -169,7 +168,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                     : []),
                   ...extrasDe(modulo).map((e) => (
                     <tr key={e.chave} className="border-t border-border/50 text-xs text-muted-foreground">
-                      <td className="px-3 py-1 pl-10" colSpan={3}>{e.label}</td>
+                      <td className="px-3 py-1 pl-10" colSpan={2}>{e.label}</td>
                       <td className="px-3 py-1 text-center">
                         <input type="checkbox" className="h-4 w-4 cursor-pointer accent-[var(--color-brand,#f2531b)]" aria-label={e.label} checked={concedidas.has(e.chave)} disabled={desabilitado} onChange={(ev) => alternarExtra(modulo, e.chave, ev.target.checked)} />
                       </td>
@@ -179,10 +178,10 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               ];
             })}
             {modulos.length > 0 && grupos.length === 0 && (
-              <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Nenhum módulo encontrado.</td></tr>
+              <tr><td colSpan={3} className="px-3 py-6 text-center text-muted-foreground">Nenhum módulo encontrado.</td></tr>
             )}
             {modulos.length === 0 && (
-              <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Carregando permissões disponíveis...</td></tr>
+              <tr><td colSpan={3} className="px-3 py-6 text-center text-muted-foreground">Carregando permissões disponíveis...</td></tr>
             )}
           </tbody>
         </table>

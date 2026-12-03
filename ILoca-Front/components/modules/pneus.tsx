@@ -543,7 +543,7 @@ export function Pneus() {
                                   <Ban className="h-4 w-4" />
                                 </Button>
                               )}
-                              {p.situacao === "estoque" && (
+                              {ehAdmin && p.situacao === "estoque" && (
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Excluir" onClick={() => excluir(p)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -582,7 +582,7 @@ export function Pneus() {
                       {pode("pneus-romaneio") && r.status === "aberto" && (
                         <Button size="sm" onClick={() => abrirRetorno(r)}><RotateCcw className="mr-1 h-4 w-4" /> Lançar retorno</Button>
                       )}
-                      {r.status === "aberto" && r.itens.every((i) => !i.resultado) && (
+                      {ehAdmin && r.status === "aberto" && r.itens.every((i) => !i.resultado) && (
                         <Button size="sm" variant="ghost" className="text-destructive" aria-label="Excluir romaneio" onClick={() => excluirRomaneio(r)}><Trash2 className="h-4 w-4" /></Button>
                       )}
                     </div>

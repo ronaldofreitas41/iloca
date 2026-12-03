@@ -84,17 +84,6 @@ export function Usuarios() {
 
   const ehAdmin = (u: UsuarioItem) => u.perfil.toUpperCase() === "ADMIN";
 
-  // Exclusão: chaves "modulo:excluir" dos módulos que o usuário já acessa.
-  const chavesExcluir = catalogo.filter((c) => c.endsWith(":excluir") && form.permissoes.includes(c.slice(0, -":excluir".length)));
-  const podeExcluirTudo = chavesExcluir.length > 0 && chavesExcluir.every((c) => form.permissoes.includes(c));
-  function alternarExclusao(ligar: boolean) {
-    setForm((atual) => {
-      const alvo = catalogo.filter((c) => c.endsWith(":excluir") && atual.permissoes.includes(c.slice(0, -":excluir".length)));
-      const resto = atual.permissoes.filter((p) => !alvo.includes(p));
-      return { ...atual, permissoes: ligar ? [...resto, ...alvo] : resto };
-    });
-  }
-
   const limiteAtingido = limiteUsuarios !== null && usuarios.length >= limiteUsuarios;
 
   function novo() {
@@ -243,18 +232,7 @@ export function Usuarios() {
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">Você é administrador: tem acesso a todos os módulos da empresa e não pode alterar o próprio perfil, permissões ou status.</p>
           ) : (
             <>
-              <div className="flex items-start gap-3 rounded-lg border border-border p-3">
-                <Switch
-                  checked={podeExcluirTudo}
-                  onCheckedChange={alternarExclusao}
-                />
-                <div>
-                  <Label>Autorizar a excluir (gerente)</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Libera a exclusão em todos os módulos que este usuário já pode acessar. O sistema nunca exclui sozinho: só gestor ou usuário autorizado, e sempre com a senha de exclusão. Ajustes por módulo continuam na matriz abaixo.
-                  </p>
-                </div>
-              </div>
+              <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">Excluir registros é exclusivo do usuário master (administrador), para corrigir lançamentos errados.</p>
               <PermissoesMatriz catalogo={catalogo} valor={form.permissoes} onChange={(permissoes) => setForm({ ...form, permissoes })} />
             </>
           )}

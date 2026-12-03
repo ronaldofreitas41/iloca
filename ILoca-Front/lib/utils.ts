@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 import { ApiResponse, Cliente, Permissoes } from "./types";
 import { requestDeleteAuthorization } from "./delete-authorization-client";
+import { usuarioLogado } from "./permissoes-client";
+import { ehAdmin, ehSuperAdmin } from "./sessao";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -234,6 +236,11 @@ export async function getNomesClientes(): Promise<string[]> {
 }
 
 export async function deleteRegistro(url: string): Promise<boolean> {
+  const usuario = usuarioLogado();
+  if (usuario && !ehAdmin(usuario) && !ehSuperAdmin(usuario)) {
+    avisoErro("Somente o usuário master (administrador) pode excluir registros.");
+    return false;
+  }
   const autorizacao = await requestDeleteAuthorization();
   if (!autorizacao) return false;
 
