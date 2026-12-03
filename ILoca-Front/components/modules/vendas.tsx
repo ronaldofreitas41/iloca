@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { PortalNfe } from "@/components/ui/portal-nfe";
 import { PlacaInput } from "@/components/ui/placa-input";
 import { Input } from "@/components/ui/input";
 import { InputMoeda } from "@/components/ui/input-moeda";
@@ -376,6 +377,7 @@ export function Vendas() {
               Venda / Avaria
             </h1>
           </div>
+          <PortalNfe />
         </header>
 
         <main className="w-full space-y-4 p-4 sm:p-6">

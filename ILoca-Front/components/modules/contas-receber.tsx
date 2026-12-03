@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
+import { PortalNfe } from "@/components/ui/portal-nfe";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
 import { InputMoeda } from "@/components/ui/input-moeda";
@@ -295,6 +296,7 @@ export function ContasReceber() {
             <p className="hidden max-w-sm text-right text-xs text-muted-foreground lg:block">
               Medições aprovadas e vendas faturadas geram contas automaticamente. Use o lançamento manual para o restante.
             </p>
+            <PortalNfe />
             <Button onClick={() => setManual(manualInicial())}>
               <Plus className="mr-2 h-4 w-4" />
               Lançamento manual

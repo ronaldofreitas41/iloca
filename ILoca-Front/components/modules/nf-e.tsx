@@ -5,6 +5,7 @@ import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PortalNfe } from "@/components/ui/portal-nfe";
 import { Input } from "@/components/ui/input";
 import { InputMoeda } from "@/components/ui/input-moeda";
 import {
@@ -269,6 +270,7 @@ export function NFEntradaComponent() {
           </div>
 
           <div className="flex items-center gap-2">
+            <PortalNfe />
             <Button variant="outline" size="sm" className="hidden text-xs text-gray-600 sm:flex border-gray-300">
               <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Relatório
             </Button>

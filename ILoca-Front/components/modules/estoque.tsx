@@ -5,6 +5,7 @@ import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { PortalNfe } from "@/components/ui/portal-nfe";
 import { Input } from "@/components/ui/input";
 import { InputMoeda } from "@/components/ui/input-moeda";
 import {
@@ -414,6 +415,7 @@ export function ComponenteEstoque() {
           </div>
 
           <div className="flex items-center gap-2">
+            <PortalNfe />
             <Button
               variant="outline"
               size="sm"
