@@ -34,7 +34,7 @@ public record PendenciasDTO(
             @JsonProperty("remarcacoes") Integer remarcacoes,
             @JsonProperty("remarcada_em") LocalDateTime remarcadaEm,
             @JsonProperty("diasParaVencer") Long diasParaVencer,
-            @JsonProperty("podeExcluir") boolean podeExcluir, @JsonProperty("tem_foto") boolean temFoto) {}
+            @JsonProperty("podeExcluir") boolean podeExcluir, @JsonProperty("tem_foto") boolean temFoto, @JsonProperty("prioridade") String prioridade) {}
 
     @Serdeable
     public record MedicaoAGerar(

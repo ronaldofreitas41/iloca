@@ -64,6 +64,13 @@ function BarraPrazo({ criadoEm, vencimento }: { criadoEm?: string | null; vencim
   );
 }
 
+/** Fundo de cada prioridade: preto (alta), amarelo (média) e azul (baixa). */
+const PRIORIDADES = {
+  alta: { rotulo: "ALTA", fundo: "bg-black text-white [&_.text-muted-foreground]:text-neutral-300", selo: "bg-white text-black" },
+  media: { rotulo: "MÉDIA", fundo: "bg-amber-200 text-black [&_.text-muted-foreground]:text-neutral-700", selo: "bg-amber-600 text-white" },
+  baixa: { rotulo: "BAIXA", fundo: "bg-sky-100 text-black [&_.text-muted-foreground]:text-neutral-700", selo: "bg-sky-700 text-white" },
+} as const;
+
 function Bloco({ titulo, descricao, quantidade, children, destaque = false }: { titulo: string; descricao: string; quantidade: number; children: ReactNode; destaque?: boolean }) {
   if (quantidade === 0) return null;
   return (
@@ -89,7 +96,7 @@ export function Pendencias() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [novaAberta, setNovaAberta] = useState(false);
-  const [nova, setNova] = useState({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
+  const [nova, setNova] = useState({ titulo: "", descricao: "", vencimento: "", responsavel: "", prioridade: "media" });
   const [salvandoNova, setSalvandoNova] = useState(false);
   const [remarcando, setRemarcando] = useState<PendenciaManual | null>(null);
   const [novoPrazo, setNovoPrazo] = useState("");
@@ -130,7 +137,7 @@ export function Pendencias() {
 
   function abrirNova() {
     setEditandoId(null);
-    setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
+    setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "", prioridade: "media" });
     setFoto(undefined);
     setTemFotoSalva(false);
     setNovaAberta(true);
@@ -140,7 +147,7 @@ export function Pendencias() {
     setEditandoId(m.id);
     setFoto(undefined);
     setTemFotoSalva(Boolean(m.tem_foto));
-    setNova({ titulo: m.titulo, descricao: m.descricao ?? "", vencimento: m.vencimento?.slice(0, 10) ?? "", responsavel: m.responsavel ?? "" });
+    setNova({ titulo: m.titulo, descricao: m.descricao ?? "", vencimento: m.vencimento?.slice(0, 10) ?? "", responsavel: m.responsavel ?? "", prioridade: m.prioridade ?? "media" });
     setNovaAberta(true);
   }
 
@@ -179,7 +186,7 @@ export function Pendencias() {
       await chamarApi("/api/pendencias", "POST", editandoId ? { acao: "editar_manual", id: editandoId, ...nova, foto } : { acao: "criar_manual", ...nova, foto }, { semBarra: true });
       setNovaAberta(false);
       setEditandoId(null);
-      setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
+      setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "", prioridade: "media" });
       await carregar(true);
     } catch (e) {
       avisoErro(mensagemErro(e));
@@ -284,9 +291,11 @@ export function Pendencias() {
 
           <Bloco destaque titulo="Pendências cadastradas" descricao="Criadas por usuários. Ao concluir, saem da lista; as vencidas de meses anteriores são removidas na virada do mês." quantidade={dados.manuais.length}>
             {dados.manuais.map((m) => (
-              <li key={m.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-base ${vencido(m.diasParaVencer) ? FUNDO_VENCIDO : "border-l-4 border-amber-500 bg-amber-50/60"}`}>
+              <li key={m.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-base ${PRIORIDADES[m.prioridade ?? "media"].fundo} ${vencido(m.diasParaVencer) ? "border-l-8 border-red-600" : ""}`}>
                 <span className="min-w-0">
+                  <span className={`mr-2 rounded px-2 py-0.5 text-xs font-bold ${PRIORIDADES[m.prioridade ?? "media"].selo}`}>{PRIORIDADES[m.prioridade ?? "media"].rotulo}</span>
                   <strong className="text-lg">{m.titulo}</strong>
+                  {vencido(m.diasParaVencer) && <span className="ml-2 rounded bg-red-600 px-2 py-0.5 text-xs font-bold text-white">VENCIDA</span>}
                   {(m.remarcacoes ?? 0) > 0 && (
                     <span className="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800">
                       remarcada {m.remarcacoes}x
@@ -303,7 +312,7 @@ export function Pendencias() {
                   </span>
                   {m.vencimento && <BarraPrazo criadoEm={m.remarcada_em ?? m.criado_em} vencimento={m.vencimento} />}
                 </span>
-                <span className="flex flex-wrap gap-2">
+                <span className="flex flex-wrap gap-2 text-foreground">
                   {m.tem_foto && (
                     <Button size="sm" variant="outline" onClick={() => verFoto(m.id)}>
                       <ImageIcon className="mr-1 h-4 w-4" /> Foto
@@ -492,6 +501,22 @@ export function Pendencias() {
                 value={nova.descricao}
                 onChange={(e) => setNova({ ...nova, descricao: e.target.value })}
               />
+            </div>
+            <div className="space-y-2">
+              <Label>Prioridade</Label>
+              <div className="flex gap-2">
+                {(["alta", "media", "baixa"] as const).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={nova.prioridade === p}
+                    onClick={() => setNova({ ...nova, prioridade: p })}
+                    className={`flex-1 rounded-md border px-3 py-2 text-sm font-bold ${nova.prioridade === p ? `${PRIORIDADES[p].fundo} ring-2 ring-primary` : "border-input bg-background"}`}
+                  >
+                    {PRIORIDADES[p].rotulo}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">

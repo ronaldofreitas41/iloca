@@ -17,6 +17,15 @@ public class PendenciaManual extends TenantEntity {
 
     private static final int FOTO_MAXIMA = 3_000_000;
 
+    /** alta, media ou baixa; sem valor (pendências antigas) vale media. */
+    public void definirPrioridade(String valor) {
+        String p = valor == null || valor.isBlank() ? "media" : valor.trim().toLowerCase();
+        if (!p.equals("alta") && !p.equals("media") && !p.equals("baixa")) {
+            throw br.com.iloca.shared.error.ApiException.invalido("A prioridade deve ser alta, media ou baixa.");
+        }
+        prioridade = p;
+    }
+
     /** Vazio remove a foto; só aceita imagem de tamanho razoável. */
     public void definirFoto(String valor) {
         if (valor.isBlank()) {
@@ -36,6 +45,9 @@ public class PendenciaManual extends TenantEntity {
     /** Imagem em data URL (reduzida no navegador). */
     @Column(name = "foto", columnDefinition = "text")
     private String foto;
+
+    @Column(name = "prioridade", length = 5)
+    private String prioridade;
 
     @Column(name = "titulo", length = 200, nullable = false)
     private String titulo;
