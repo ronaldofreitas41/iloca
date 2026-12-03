@@ -1,5 +1,7 @@
 package br.com.iloca.cadastros.controllers;
 
+import br.com.iloca.cadastros.common.pneu.PneuRequestDTO;
+import br.com.iloca.cadastros.common.pneu.PneuResponseDTO;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaRequestDTO;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaResponseDTO;
 import br.com.iloca.cadastros.services.PneuPendenciaService;
@@ -35,6 +37,12 @@ public class PneuPendenciaController {
     @Status(HttpStatus.CREATED)
     public PneuPendenciaResponseDTO criar(Authentication auth, @Body PneuPendenciaRequestDTO body) {
         return service.criar(Sessao.de(auth), body);
+    }
+
+    @Post("/{id}/entrada")
+    @Status(HttpStatus.CREATED)
+    public PneuResponseDTO entrada(Authentication auth, @PathVariable Long id, @Body PneuRequestDTO body) {
+        return service.entrada(Sessao.de(auth), id, body);
     }
 
     @Put("/{id}")

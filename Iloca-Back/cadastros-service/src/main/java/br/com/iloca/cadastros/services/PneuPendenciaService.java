@@ -4,7 +4,12 @@ import br.com.iloca.cadastros.common.pneupendencia.PneuPendencia;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaRequestDTO;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaResponseDTO;
 import br.com.iloca.cadastros.repositories.PneuPendenciaRepository;
+import br.com.iloca.cadastros.common.pneu.PneuRequestDTO;
+import br.com.iloca.cadastros.common.pneu.PneuResponseDTO;
 import br.com.iloca.shared.crud.CrudService;
+import br.com.iloca.shared.security.Acao;
+import io.micronaut.transaction.annotation.Transactional;
+import java.time.LocalDateTime;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Sessao;
@@ -15,9 +20,27 @@ import jakarta.inject.Singleton;
 public class PneuPendenciaService extends CrudService<PneuPendencia, Long, PneuPendenciaRequestDTO, PneuPendenciaResponseDTO> {
 
 
-    public PneuPendenciaService(PneuPendenciaRepository repository, Auditor auditor) {
-        super(repository, auditor, "pneus");
+    private final PneuPendenciaRepository repository;
+    private final PneuService pneus;
 
+    public PneuPendenciaService(PneuPendenciaRepository repository, Auditor auditor, PneuService pneus) {
+        super(repository, auditor, "pneus");
+        this.repository = repository;
+        this.pneus = pneus;
+    }
+
+    /** Cadastra o pneu que entrou e dá baixa na pendência, tudo ou nada. */
+    @Transactional
+    public PneuResponseDTO entrada(Sessao sessao, Long id, PneuRequestDTO pneu) {
+        Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
+        PneuPendencia pendencia = carregar(tenant, id);
+        if (!"pendente".equals(pendencia.getStatus())) throw ApiException.invalido("Esta entrada já foi lançada.");
+        PneuResponseDTO criado = pneus.criar(sessao, pneu);
+        pendencia.setStatus("concluida");
+        pendencia.setPneuEntradaId(criado.id());
+        pendencia.setConcluidoEm(LocalDateTime.now());
+        repository.update(pendencia);
+        return criado;
     }
 
     @Override

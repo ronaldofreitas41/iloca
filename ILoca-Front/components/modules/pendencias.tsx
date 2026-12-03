@@ -427,7 +427,7 @@ export function Pendencias() {
             {dados.pneus.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                 <span><strong>{p.os_num}</strong> — placa {p.placa}</span>
-                {dados.acesso.pneus && <Link className="text-xs text-primary underline" href="/pneus">Lançar entrada</Link>}
+                {dados.acesso.pneus && <Link className="text-xs text-primary underline" href={`/pneus?entrada=${p.id}`}>Lançar entrada</Link>}
               </li>
             ))}
           </Bloco>
@@ -439,7 +439,7 @@ export function Pendencias() {
                   <strong>{r.numero}</strong> — {r.reformadora}
                   <span className="block text-xs text-muted-foreground">Previsão de retorno: {formatDate(r.previsao_retorno)}</span>
                 </span>
-                {dados.acesso.pneus && <Link className="text-xs text-primary underline" href="/pneus">Lançar retorno</Link>}
+                {dados.acesso.pneus && <Link className="text-xs text-primary underline" href={`/pneus?retorno=${r.id}`}>Lançar retorno</Link>}
               </li>
             ))}
           </Bloco>

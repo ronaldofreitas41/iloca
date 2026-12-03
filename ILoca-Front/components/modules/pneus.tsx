@@ -154,6 +154,19 @@ export function Pneus() {
     carregarTudo();
   }, []);
 
+  // Atalho da Gestão à vista: /pneus?retorno=ID ou ?entrada=ID já abre a tela de lançamento.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const romaneio = romaneios.find((r) => String(r.id) === params.get("retorno") && r.status === "aberto");
+    const pendencia = pendencias.find((p) => String(p.id) === params.get("entrada") && p.status === "pendente");
+    if (!romaneio && !pendencia) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    setAba(romaneio ? "romaneios" : "pendencias");
+    if (romaneio) abrirRetorno(romaneio);
+    else if (pendencia) abrirEntrada(pendencia);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [romaneios, pendencias]);
+
   const pneusEmRomaneio = useMemo(() => {
     const ids = new Set<string>();
     for (const r of romaneios) {
