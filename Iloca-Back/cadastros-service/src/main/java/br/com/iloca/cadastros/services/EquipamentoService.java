@@ -36,6 +36,36 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
         return "veículo " + e.getId();
     }
 
+    private static void exigir(Object valor, String campo) {
+        if (valor == null || String.valueOf(valor).isBlank()) throw ApiException.invalido("Informe o campo " + campo + ".");
+    }
+
+    /** "abc-1d23" e "ABC1D23" são a mesma identificação. */
+    private static String chave(String valor) {
+        return valor == null ? "" : valor.replaceAll("[^A-Za-z0-9À-ÿ]", "").toUpperCase();
+    }
+
+    /**
+     * Placa/identificação, série e nº da frota não se repetem na empresa. Na edição só confere o que mudou,
+     * para um cadastro antigo repetido ainda poder ser corrigido.
+     */
+    private void recusarRepetido(Long tenant, Equipamento atual, EquipamentoRequestDTO r) {
+        List<Equipamento> outros = repository.findByEmpresaIdOrderById(tenant).stream()
+                .filter(o -> atual == null || !o.getId().equals(atual.getId())).toList();
+        conferir(outros, r.placa(), atual == null ? null : atual.getPlaca(), Equipamento::getPlaca, "a placa/identificação");
+        conferir(outros, r.serie(), atual == null ? null : atual.getSerie(), Equipamento::getSerie, "a série");
+        conferir(outros, r.frota(), atual == null ? null : atual.getFrota(), Equipamento::getFrota, "o nº da frota");
+    }
+
+    private static void conferir(List<Equipamento> outros, String novo, String antigo,
+                                 java.util.function.Function<Equipamento, String> campo, String nome) {
+        String c = chave(novo);
+        if (c.isEmpty() || c.equals(chave(antigo))) return;
+        if (outros.stream().anyMatch(o -> c.equals(chave(campo.apply(o))))) {
+            throw ApiException.invalido("Já existe um veículo com " + nome + " " + novo.trim() + ".");
+        }
+    }
+
     @Override
     protected Equipamento nova() {
         return new Equipamento();
@@ -46,6 +76,7 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     @Transactional
     public EquipamentoResponseDTO criar(Sessao s, EquipamentoRequestDTO r) {
         var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true);
+        recusarRepetido(s.exigir("frota", Acao.EDITAR), null, r);
         EquipamentoResponseDTO salvo = super.criar(s, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, salvo.id(), parcelas);
@@ -56,6 +87,8 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     @Transactional
     public EquipamentoResponseDTO atualizar(Sessao s, Long id, EquipamentoRequestDTO r) {
         var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false);
+        Long tenant = s.exigir("frota", Acao.EDITAR);
+        recusarRepetido(tenant, carregar(tenant, id), r);
         EquipamentoResponseDTO salvo = super.atualizar(s, id, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, id, parcelas);
@@ -192,15 +225,27 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
 
     @Override
     protected void antesDeCriar(Equipamento entidade, EquipamentoRequestDTO r, Sessao sessao) {
-        validarPlaca(entidade);
+        // KM e horímetro nascem zerados na entidade: no cadastro precisam vir informados
+        exigir(r.kmAtual(), "KM");
+        exigir(r.horimetro(), "Horímetro");
+        validar(entidade);
     }
 
     @Override
     protected void antesDeAtualizar(Equipamento entidade, EquipamentoRequestDTO r, Sessao sessao) {
-        validarPlaca(entidade);
+        validar(entidade);
     }
 
-    private static void validarPlaca(Equipamento e) {
+    private static void validar(Equipamento e) {
+        exigir(e.getEmpresaEmitenteId(), "Empresa do grupo");
+        exigir(e.getChassi(), "Chassi");
+        exigir(e.getRenavam(), "Renavam");
+        exigir(e.getModelo(), "Modelo");
+        exigir(e.getTipo(), "Tipo");
+        exigir(e.getKmAtual(), "KM");
+        exigir(e.getHorimetro(), "Horímetro");
+        exigir(e.getValorAquisi_O(), "Valor de aquisição");
+        exigir(e.getDataAquisicao(), "Data de aquisição");
         if (e.getPlaca() != null && e.getPlaca().length() > 20) {
             throw ApiException.invalido("A identificação/placa aceita no máximo 20 caracteres.");
         }

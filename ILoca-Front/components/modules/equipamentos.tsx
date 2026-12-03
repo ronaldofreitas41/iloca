@@ -238,6 +238,19 @@ export function Equipamentos() {
 
   async function salvar() {
     if (!form.placa.trim() && !form.serie.trim() && !form.frota.trim()) return avisoAtencao("Informe a identificação do veículo (placa, série ou nº da frota).");
+    const obrigatorios = [
+      ["empresa_emitente_id", "Empresa do grupo"],
+      ["chassi", "Chassi"],
+      ["renavam", "Renavam"],
+      ["modelo", "Modelo"],
+      ["tipo", "Tipo"],
+      ["km_atual", "KM"],
+      ["horimetro", "Horímetro"],
+      ["valor_aquisi__o", "Valor de aquisição"],
+      ["data_aquisicao", "Data de aquisição"],
+    ] as const;
+    const faltando = obrigatorios.filter(([chave]) => !String(form[chave] ?? "").trim()).map(([, nome]) => nome);
+    if (faltando.length) return avisoAtencao(`Preencha: ${faltando.join(", ")}.`);
     setSalvando(true);
     try {
       const payload = {
@@ -567,11 +580,11 @@ export function Equipamentos() {
                 <Input value={form.serie} onChange={(e) => campo("serie", e.target.value.toUpperCase())} />
               </div>
               <div className="space-y-2">
-                <Label>Renavam</Label>
+                <Label>Renavam <span className="text-destructive">*</span></Label>
                 <Input value={form.renavam} onChange={(e) => campo("renavam", e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Chassi</Label>
+                <Label>Chassi <span className="text-destructive">*</span></Label>
                 <Input value={form.chassi} onChange={(e) => campo("chassi", e.target.value.toUpperCase())} />
               </div>
               <div className="space-y-2">
@@ -579,7 +592,7 @@ export function Equipamentos() {
                 <Input value={form.marca} onChange={(e) => campo("marca", e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Modelo</Label>
+                <Label>Modelo <span className="text-destructive">*</span></Label>
                 <Input value={form.modelo} onChange={(e) => campo("modelo", e.target.value)} />
               </div>
               <div className="space-y-2">
@@ -587,7 +600,7 @@ export function Equipamentos() {
                 <Input value={form.ano} onChange={(e) => campo("ano", e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Tipo</Label>
+                <Label>Tipo <span className="text-destructive">*</span></Label>
                 <Input value={form.tipo} onChange={(e) => campo("tipo", e.target.value)} placeholder="Caminhão, carreta..." />
               </div>
               <div className="space-y-2">
@@ -609,19 +622,19 @@ export function Equipamentos() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>KM</Label>
+                <Label>KM <span className="text-destructive">*</span></Label>
                 <Input type="number" value={form.km_atual} onChange={(e) => campo("km_atual", e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Horímetro</Label>
+                <Label>Horímetro <span className="text-destructive">*</span></Label>
                 <Input type="number" value={form.horimetro} onChange={(e) => campo("horimetro", e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Valor de aquisição (R$)</Label>
+                <Label>Valor de aquisição (R$) <span className="text-destructive">*</span></Label>
                 <InputMoeda value={form.valor_aquisi__o} onValueChange={(v) => campo("valor_aquisi__o", v)} />
               </div>
               <div className="space-y-2">
-                <Label>Data de aquisição</Label>
+                <Label>Data de aquisição <span className="text-destructive">*</span></Label>
                 <Input type="date" value={form.data_aquisicao} onChange={(e) => campo("data_aquisicao", e.target.value)} />
               </div>
             </section>
