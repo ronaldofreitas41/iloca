@@ -143,6 +143,12 @@ public class Proposta extends TenantEntity {
     @Column(name = "emitente", length = 100)
     private String emitente;
 
+    @Column(name = "emitente_cnpj", length = 20)
+    private String emitenteCnpj;
+
+    @Column(name = "emitente_cidade", length = 120)
+    private String emitenteCidade;
+
     @Column(name = "frases_excluidas", columnDefinition = "text")
     private String frasesExcluidas;
 

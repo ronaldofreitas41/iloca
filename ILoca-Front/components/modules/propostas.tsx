@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Proposta, CatalogoFrases, EmpresaOption, EquipamentoOption, FraseSalva } from "@/lib/types";
+import { formatarCNPJ } from "@/lib/utils";
 import {
   deleteRegistro,
   formatarData,
@@ -60,7 +61,7 @@ import {
   mensagemErro,
   paginate,
   lerImagemReduzida,
-  avisoErro,
+  avisoAtencao, avisoErro,
 } from "@/lib/utils";
 import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
@@ -120,6 +121,8 @@ const initialFormData: Omit<Proposta, "id"> = {
   manutTipo: "",
   incluirTurnos: false,
   emitente: "",
+  emitenteCnpj: "",
+  emitenteCidade: "",
   frasesExcluidas: [],
   frasesPersonalizadas: null,
 };
@@ -421,7 +424,7 @@ export function Propostas() {
     );
     await compartilharWhatsApp(
       [
-        `*Proposta ${proposta.numero}* — ${proposta.emitente || "MH3 Rental"}`,
+        `*Proposta ${proposta.numero}* — ${proposta.emitente || ""}`,
         `Contratante: ${proposta.contratante || "-"}`,
         proposta.obra ? `Obra: ${proposta.obra}` : "",
         `Equipamento: ${[proposta.veiculo, proposta.modelo].filter(Boolean).join(" ") || "-"}`,
@@ -539,6 +542,8 @@ export function Propostas() {
     setClausulaTexto(proposta.clausula || "");
     setFormData({
       emitente: proposta.emitente || "",
+      emitenteCnpj: proposta.emitenteCnpj || "",
+      emitenteCidade: proposta.emitenteCidade || "",
       empresaId: proposta.empresaId || "",
       data: proposta.data ? proposta.data.split("T")[0].split("-").reverse().join("/") : "",
       validade: proposta.validade ? proposta.validade.split("T")[0].split("-").reverse().join("/") : "",
@@ -618,6 +623,7 @@ export function Propostas() {
   const clausulaPrazo = montarClausulaPrazo(formData);
 
   const handleSave = async () => {
+    if (informacaoManual && !formData.emitente?.trim()) return avisoAtencao("Informe o nome da empresa emitente.");
     const payload = {
       ...formData,
       data: normalizarDataParaApi(formData.data),
@@ -1048,6 +1054,8 @@ export function Propostas() {
                       ...atual,
                       empresaId: value,
                       emitente: empresa?.nome || empresa?.razao_social || "",
+                      emitenteCnpj: "",
+                      emitenteCidade: "",
                       email: empresa?.email || "",
                     }));
                   }}
@@ -1072,7 +1080,17 @@ export function Propostas() {
                     <Label htmlFor="emitente" className="text-foreground">
                       Nome da empresa ou pessoa
                     </Label>
-                    <NomeCadastroInput id="contratante" fontes={["clientes"]} value={formData.emitente} onChange={(v) => setFormData({ ...formData, emitente: v })} placeholder="Nome da empresa ou pessoa" className="bg-input border-border" />
+                    <NomeCadastroInput id="emitente" fontes={["clientes"]} value={formData.emitente} onChange={(v) => setFormData((atual) => ({ ...atual, emitente: v }))} placeholder="Nome da empresa ou pessoa" className="bg-input border-border" />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="emitente-cnpj" className="text-foreground">CNPJ</Label>
+                      <Input id="emitente-cnpj" inputMode="numeric" value={formData.emitenteCnpj || ""} onChange={(e) => setFormData({ ...formData, emitenteCnpj: formatarCNPJ(e.target.value).slice(0, 18) })} placeholder="00.000.000/0000-00" className="bg-input border-border" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="emitente-cidade" className="text-foreground">Cidade</Label>
+                      <Input id="emitente-cidade" maxLength={120} value={formData.emitenteCidade || ""} onChange={(e) => setFormData({ ...formData, emitenteCidade: e.target.value })} placeholder="Belo Horizonte/MG" className="bg-input border-border" />
+                    </div>
                   </div>
                 </div>
               )}
@@ -1502,7 +1520,7 @@ export function Propostas() {
                   <SelectItem value="contratante">
                     Por conta da Contratante (informar valor)
                   </SelectItem>
-                  <SelectItem value="mh3">Por conta da MH3 Rental</SelectItem>
+                  <SelectItem value="mh3">Por conta da empresa emitente</SelectItem>
                 </SelectContent>
               </Select>
               {formData.mobilTipo === "contratante" && (
@@ -1674,7 +1692,7 @@ export function Propostas() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="mh3">Por conta da MH3</SelectItem>
+                    <SelectItem value="mh3">Por conta da empresa emitente</SelectItem>
                     <SelectItem value="contratante">
                       Por conta da Contratante
                     </SelectItem>

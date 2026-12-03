@@ -97,6 +97,8 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
         if (r.frasesExcluidas() != null) entidade.setFrasesExcluidas(json.paraTexto(r.frasesExcluidas()));
         if (r.frasesPersonalizadas() != null) entidade.setFrasesPersonalizadas(json.paraTexto(r.frasesPersonalizadas()));
         if (r.clausula() != null) entidade.setClausula(r.clausula());
+        if (r.emitenteCnpj() != null) entidade.setEmitenteCnpj(r.emitenteCnpj());
+        if (r.emitenteCidade() != null) entidade.setEmitenteCidade(r.emitenteCidade());
     }
 
     @Override
@@ -145,7 +147,9 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
                 entidade.getEmitente(),
                 json.paraObjeto(entidade.getFrasesExcluidas()),
                 json.paraObjeto(entidade.getFrasesPersonalizadas()),
-                entidade.getClausula());
+                entidade.getClausula(),
+                entidade.getEmitenteCnpj(),
+                entidade.getEmitenteCidade());
     }
 
     @Override

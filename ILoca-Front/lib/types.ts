@@ -467,6 +467,8 @@ export interface Proposta {
   manutTipo?: string;
   incluirTurnos?: boolean;
   emitente:string;
+  emitenteCnpj?: string;
+  emitenteCidade?: string;
   /** Frases (cláusulas, itens de seguro, responsabilidades) desmarcadas, que não saem no PDF. */
   frasesExcluidas?: string[];
   /** Listas de frases fixas editadas/ampliadas nesta proposta (regime de turnos e condições do seguro). */

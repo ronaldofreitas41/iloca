@@ -49,4 +49,6 @@ public record PropostaRequestDTO(
         @JsonProperty("emitente") String emitente,
         @JsonProperty("frasesExcluidas") Object frasesExcluidas,
         @JsonProperty("frasesPersonalizadas") Object frasesPersonalizadas,
-        @JsonProperty("clausula") String clausula) {}
+        @JsonProperty("clausula") String clausula,
+        @JsonProperty("emitenteCnpj") String emitenteCnpj,
+        @JsonProperty("emitenteCidade") String emitenteCidade) {}

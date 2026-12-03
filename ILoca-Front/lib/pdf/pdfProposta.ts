@@ -61,12 +61,14 @@ export function generatePropostaPDF(
     empresa?.razao_social ||
     empresa?.nome ||
     proposta.emitente ||
-    "MH3 RENTAL LTDA";
+    "";
   const documentosEmpresa = [
     empresa?.cpf ? `CPF: ${empresa.cpf}` : "",
-    empresa?.cnpj ? `CNPJ: ${empresa.cnpj}` : "",
+    empresa?.cnpj || (!empresa && proposta.emitenteCnpj) ? `CNPJ: ${empresa?.cnpj || proposta.emitenteCnpj}` : "",
   ].filter(Boolean);
   const enderecoEmpresa = [
+    // proposta manual: só a cidade digitada
+    empresa ? "" : proposta.emitenteCidade,
     empresa?.endereco,
     [empresa?.cidade, empresa?.estado].filter(Boolean).join("/"),
     empresa?.cep ? `CEP: ${empresa.cep}` : "",
@@ -216,12 +218,10 @@ export function generatePropostaPDF(
 
     if (!logoDrawn) {
       doc.setFont("helvetica", "bolditalic");
-      doc.setFontSize(28);
+      // sem logo: o nome da própria empresa emitente no lugar
+      doc.setFontSize(13);
       doc.setTextColor(...red);
-      doc.text("MH3", margin, 29);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8);
-      doc.text("RENTAL", margin + 43, 28);
+      doc.text(doc.splitTextToSize(nomeEmpresa.toUpperCase(), 60).slice(0, 3), margin, 20);
     }
 
     doc.setFont("helvetica", "bold");
@@ -420,7 +420,7 @@ export function generatePropostaPDF(
   sectionTitle("Mobilização / Desmobilização");
   drawParagraph(
     proposta.mobilTipo === "mh3"
-      ? "Por conta da MH3 Rental."
+      ? `Por conta da ${nomeEmpresa || "CONTRATADA"}.`
       : `Por conta da CONTRATANTE${proposta.mobilValor ? ` — ${formatCurrency(proposta.mobilValor)}` : ""}.`,
     { size: 10 },
   );
