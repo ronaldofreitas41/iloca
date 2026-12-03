@@ -19,6 +19,8 @@ public class DataExceptionHandler implements ExceptionHandler<DataAccessExceptio
     @Override
     public HttpResponse<ErroResponse> handle(HttpRequest request, DataAccessException e) {
         LOG.warn("Erro de acesso a dados: {}", e.getMessage());
+        HttpResponse<ErroResponse> especifica = ErrosDoBanco.responder(e);
+        if (especifica != null) return especifica;
         return HttpResponse.<ErroResponse>status(io.micronaut.http.HttpStatus.CONFLICT)
                 .body(new ErroResponse("Operação não permitida: valor duplicado ou registro vinculado a outros."));
     }

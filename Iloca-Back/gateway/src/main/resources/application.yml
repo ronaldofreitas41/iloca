@@ -3,9 +3,6 @@ micronaut:
     name: gateway
   server:
     port: ${PORT:8080}
-    # mobilização e frota enviam fotos no corpo (o padrão de 10 MB recusava o salvamento)
-    max-request-size: 50MB
-    max-request-buffer-size: 50MB
     cors:
       enabled: true
       configurations:
