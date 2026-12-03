@@ -15,10 +15,27 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class PendenciaManual extends TenantEntity {
 
+    private static final int FOTO_MAXIMA = 3_000_000;
+
+    /** Vazio remove a foto; só aceita imagem de tamanho razoável. */
+    public void definirFoto(String valor) {
+        if (valor.isBlank()) {
+            foto = null;
+            return;
+        }
+        if (!valor.startsWith("data:image/")) throw br.com.iloca.shared.error.ApiException.invalido("A foto precisa ser uma imagem.");
+        if (valor.length() > FOTO_MAXIMA) throw br.com.iloca.shared.error.ApiException.invalido("A foto é muito grande. Tire outra com menor resolução.");
+        foto = valor;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
     private Long id;
+
+    /** Imagem em data URL (reduzida no navegador). */
+    @Column(name = "foto", columnDefinition = "text")
+    private String foto;
 
     @Column(name = "titulo", length = 200, nullable = false)
     private String titulo;

@@ -168,7 +168,7 @@ public class PendenciaService {
             Long dias = m.getVencimento() == null ? null : ChronoUnit.DAYS.between(hoje, m.getVencimento());
             boolean podeExcluir = s.admin() || (m.getCriadoPor() != null && m.getCriadoPor().equals(s.nome()));
             saida.add(new PendenciasDTO.Manual(String.valueOf(m.getId()), m.getTitulo(), m.getDescricao(), m.getVencimento(), m.getResponsavel(),
-                    m.getCriadoPor(), m.getCriadoEm(), m.getRemarcacoes(), m.getRemarcadaEm(), dias, podeExcluir));
+                    m.getCriadoPor(), m.getCriadoEm(), m.getRemarcacoes(), m.getRemarcadaEm(), dias, podeExcluir, m.getFoto() != null));
         }
         saida.sort(Comparator.comparing(PendenciasDTO.Manual::vencimento, Comparator.nullsLast(Comparator.naturalOrder())));
         return saida;
@@ -188,6 +188,7 @@ public class PendenciaService {
                 m.setVencimento(Conv.data(r.vencimento(), "vencimento"));
                 m.setResponsavel(r.responsavel());
                 m.setStatus("aberta");
+                if (r.foto() != null) m.definirFoto(r.foto());
                 m.setCriadoPor(s.nome());
                 m.setRemarcacoes(0);
                 PendenciaManual salva = manuais.save(m);
@@ -200,6 +201,7 @@ public class PendenciaService {
                 m.setDescricao(r.descricao());
                 m.setVencimento(Conv.data(r.vencimento(), "vencimento"));
                 m.setResponsavel(r.responsavel());
+                if (r.foto() != null) m.definirFoto(r.foto());
                 manuais.update(m);
                 auditor.registrar(s, "EDITAR", "pendencias", m.getId(), m.getTitulo());
             }

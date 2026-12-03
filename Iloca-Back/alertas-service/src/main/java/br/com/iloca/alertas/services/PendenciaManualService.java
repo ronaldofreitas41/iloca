@@ -27,6 +27,7 @@ public class PendenciaManualService extends CrudService<PendenciaManual, Long, P
 
     @Override
     protected void aplicar(PendenciaManual entidade, PendenciaManualRequestDTO r) {
+        if (r.foto() != null) entidade.definirFoto(r.foto());
         if (r.titulo() != null) entidade.setTitulo(r.titulo());
         if (r.descricao() != null) entidade.setDescricao(r.descricao());
         if (r.vencimento() != null) entidade.setVencimento(Conv.data(r.vencimento(), "vencimento"));
@@ -53,7 +54,8 @@ public class PendenciaManualService extends CrudService<PendenciaManual, Long, P
                 entidade.getConcluidoPor(),
                 entidade.getConcluidoEm(),
                 entidade.getRemarcacoes(),
-                entidade.getRemarcadaEm());
+                entidade.getRemarcadaEm(),
+                entidade.getFoto());
     }
 
     @Override

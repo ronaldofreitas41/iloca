@@ -18,4 +18,5 @@ public record PendenciaManualResponseDTO(
         @JsonProperty("concluido_por") String concluidoPor,
         @JsonProperty("concluido_em") LocalDateTime concluidoEm,
         @JsonProperty("remarcacoes") Integer remarcacoes,
-        @JsonProperty("remarcada_em") LocalDateTime remarcadaEm) {}
+        @JsonProperty("remarcada_em") LocalDateTime remarcadaEm,
+        @JsonProperty("foto") String foto) {}

@@ -20,6 +20,11 @@ import {
   avisoErro,
 } from "@/lib/utils";
 import type { DadosPendencias, PendenciaManual, AjudaPendente } from "@/lib/types";
+import type { ChangeEvent } from "react";
+import { Image as ImageIcon } from "lucide-react";
+import { BotaoCamera } from "@/components/ui/botao-camera";
+import { BotaoDitado } from "@/components/ui/botao-ditado";
+import { lerImagemComprimida } from "@/lib/utils";
 
 const vazio: DadosPendencias = { manuais: [], medicoesAGerar: [], contratos: [], revisoes: [], ajudas: [], documentos: [], seguros: [], pneus: [], romaneios: [], acesso: {} };
 
@@ -89,15 +94,52 @@ export function Pendencias() {
   const [remarcando, setRemarcando] = useState<PendenciaManual | null>(null);
   const [novoPrazo, setNovoPrazo] = useState("");
   const [editandoId, setEditandoId] = useState<string | null>(null);
+  // foto: undefined = não mexer; "" = remover; texto = nova imagem
+  const [foto, setFoto] = useState<string | undefined>(undefined);
+  const [temFotoSalva, setTemFotoSalva] = useState(false);
+  const [fotoAberta, setFotoAberta] = useState<string | null>(null);
+
+  async function escolherFoto(evento: ChangeEvent<HTMLInputElement>) {
+    const arquivo = evento.target.files?.[0];
+    evento.target.value = "";
+    if (!arquivo) return;
+    try {
+      setFoto(await lerImagemComprimida(arquivo));
+    } catch (e) {
+      avisoErro(mensagemErro(e));
+    }
+  }
+
+  async function verFoto(id: string) {
+    try {
+      const salva = await chamarApi<{ foto?: string }>(`/api/pendencias-manuais/${id}`, "GET", undefined, { semBarra: true });
+      if (salva?.foto) setFotoAberta(salva.foto);
+    } catch (e) {
+      avisoErro(mensagemErro(e));
+    }
+  }
+
+  function ditar(texto: string) {
+    const frase = texto.charAt(0).toUpperCase() + texto.slice(1);
+    setNova((atual) => ({
+      ...atual,
+      titulo: atual.titulo.trim() ? atual.titulo : frase.slice(0, 80),
+      descricao: atual.descricao.trim() ? `${atual.descricao.trim()} ${frase}` : frase,
+    }));
+  }
 
   function abrirNova() {
     setEditandoId(null);
     setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
+    setFoto(undefined);
+    setTemFotoSalva(false);
     setNovaAberta(true);
   }
 
   function abrirEdicao(m: PendenciaManual) {
     setEditandoId(m.id);
+    setFoto(undefined);
+    setTemFotoSalva(Boolean(m.tem_foto));
     setNova({ titulo: m.titulo, descricao: m.descricao ?? "", vencimento: m.vencimento?.slice(0, 10) ?? "", responsavel: m.responsavel ?? "" });
     setNovaAberta(true);
   }
@@ -134,7 +176,7 @@ export function Pendencias() {
     if (!nova.titulo.trim()) return avisoAtencao("Informe o título da pendência.");
     setSalvandoNova(true);
     try {
-      await chamarApi("/api/pendencias", "POST", editandoId ? { acao: "editar_manual", id: editandoId, ...nova } : { acao: "criar_manual", ...nova }, { semBarra: true });
+      await chamarApi("/api/pendencias", "POST", editandoId ? { acao: "editar_manual", id: editandoId, ...nova, foto } : { acao: "criar_manual", ...nova, foto }, { semBarra: true });
       setNovaAberta(false);
       setEditandoId(null);
       setNova({ titulo: "", descricao: "", vencimento: "", responsavel: "" });
@@ -261,7 +303,12 @@ export function Pendencias() {
                   </span>
                   {m.vencimento && <BarraPrazo criadoEm={m.remarcada_em ?? m.criado_em} vencimento={m.vencimento} />}
                 </span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
+                  {m.tem_foto && (
+                    <Button size="sm" variant="outline" onClick={() => verFoto(m.id)}>
+                      <ImageIcon className="mr-1 h-4 w-4" /> Foto
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" aria-label="Editar pendência" onClick={() => abrirEdicao(m)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -417,13 +464,23 @@ export function Pendencias() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={Boolean(fotoAberta)} onOpenChange={(aberta) => !aberta && setFotoAberta(null)}>
+        <DialogContent className="bg-card sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Foto da pendência</DialogTitle>
+          </DialogHeader>
+          {fotoAberta && <img src={fotoAberta} alt="Foto da pendência" className="max-h-[75vh] w-full object-contain" />}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={novaAberta} onOpenChange={setNovaAberta}>
-        <DialogContent className="bg-card sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editandoId ? "Editar pendência" : "Nova pendência"}</DialogTitle>
             <DialogDescription>{editandoId ? "Altere os dados da pendência." : "Fica visível para quem acessa Gestão à vista até ser concluída."}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
+            <BotaoDitado onTexto={ditar} />
             <div className="space-y-2">
               <Label>Título *</Label>
               <Input value={nova.titulo} maxLength={200} onChange={(e) => setNova({ ...nova, titulo: e.target.value })} />
@@ -445,6 +502,21 @@ export function Pendencias() {
                 <Label>Responsável</Label>
                 <Input value={nova.responsavel} maxLength={150} onChange={(e) => setNova({ ...nova, responsavel: e.target.value })} />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pendencia-foto">Foto</Label>
+              <Input id="pendencia-foto" type="file" accept="image/*" onChange={escolherFoto} />
+              <BotaoCamera onChange={escolherFoto} />
+              {foto ? (
+                <img src={foto} alt="Foto da pendência" className="max-h-48 rounded-md border" />
+              ) : temFotoSalva && foto === undefined ? (
+                <p className="text-xs text-muted-foreground">Já existe uma foto salva. Escolha outra para trocar.</p>
+              ) : null}
+              {(foto || (temFotoSalva && foto === undefined)) && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setFoto("")}>
+                  <Trash2 className="mr-1 h-4 w-4" /> Remover foto
+                </Button>
+              )}
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setNovaAberta(false)}>Cancelar</Button>

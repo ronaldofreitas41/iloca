@@ -16,4 +16,5 @@ public record PendenciaManualRequestDTO(
         @JsonProperty("concluido_por") String concluidoPor,
         @JsonProperty("concluido_em") Object concluidoEm,
         @JsonProperty("remarcacoes") Object remarcacoes,
-        @JsonProperty("remarcada_em") Object remarcadaEm) {}
+        @JsonProperty("remarcada_em") Object remarcadaEm,
+        @JsonProperty("foto") String foto) {}

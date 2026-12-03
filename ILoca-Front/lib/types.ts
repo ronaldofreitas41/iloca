@@ -1121,7 +1121,7 @@ export type ContratoAVencer = { id: string; numero?: string | null; contratante?
 
 export type MedicaoAGerar = { id: string; numero?: string | null; contratante?: string | null; obra?: string | null; ciclo?: string | null; cicloInicio: string; cicloFim: string; diasAtraso: number };
 
-export type PendenciaManual = { remarcacoes?: number; remarcada_em?: string | null; id: string; titulo: string; descricao?: string | null; vencimento?: string | null; responsavel?: string | null; criado_por?: string | null; criado_em?: string | null; diasParaVencer: number | null; podeExcluir: boolean };
+export type PendenciaManual = { remarcacoes?: number; remarcada_em?: string | null; id: string; titulo: string; descricao?: string | null; vencimento?: string | null; responsavel?: string | null; criado_por?: string | null; criado_em?: string | null; diasParaVencer: number | null; podeExcluir: boolean; tem_foto?: boolean };
 
 export type DadosPendencias = {
   manuais: PendenciaManual[];
