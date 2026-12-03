@@ -960,6 +960,8 @@ export type ItemOS = {
   tipo: string;
   qtd: number;
   val: number;
+  /** Foto da nota (data URL) quando o item foi lançado por ela. */
+  foto?: string;
 };
 
 export type ChecklistOS = {

@@ -19,6 +19,7 @@ import {
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
+import { FotoDaNota, LancarPelaFoto } from "@/components/ui/nota-foto";
 import {
   Card,
   CardContent,
@@ -414,6 +415,7 @@ export function Manutencoes() {
           qtd: Number(item.qtd ?? item.quantidade ?? 1),
           val: Number(item.val ?? item.valor ?? 0),
           ...(typeof item.id === "string" && item.id ? { id: item.id } : {}),
+          ...(typeof item.foto === "string" && item.foto ? { foto: item.foto } : {}),
         };
       }),
       checklist: parseJsonArray(dados.checklist).map((entry) => {
@@ -593,6 +595,11 @@ export function Manutencoes() {
     if (!form.tipo) return avisoAtencao("Selecione o tipo da OS.");
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
       return avisoAtencao("Na troca de pneus, informe os pneus do estoque que serão retirados.");
+    }
+
+    // o servidor recusa pedidos acima de 10 MB
+    if (JSON.stringify({ fotos: form.fotos, lancs: form.lancs }).length > 8_000_000) {
+      return avisoAtencao("As fotos passam do limite de um salvamento. Remova algumas e tente novamente.");
     }
 
     setSalvando(true);
@@ -1250,6 +1257,10 @@ export function Manutencoes() {
                   </div>
                 </div>
 
+                <LancarPelaFoto
+                  onConfirmar={({ desc, val, foto }) => setForm((atual) => ({ ...atual, lancs: [...atual.lancs, { desc, tipo: "Peça", qtd: 1, val, foto }] }))}
+                />
+
                 <div className="overflow-x-auto rounded-md border border-border">
                   <Table>
                     <TableHeader>
@@ -1264,7 +1275,7 @@ export function Manutencoes() {
                     <TableBody>
                       {form.lancs.map((item, index) => (
                         <TableRow key={index}>
-                          <TableCell><Input aria-label="Descrição do item" value={item.desc} onChange={(event) => alterarItemOS(index, "desc", event.target.value)} className="h-9 min-w-40" /></TableCell>
+                          <TableCell><Input aria-label="Descrição do item" value={item.desc} onChange={(event) => alterarItemOS(index, "desc", event.target.value)} className="h-9 min-w-40" />{item.foto && <FotoDaNota foto={item.foto} />}</TableCell>
                           <TableCell><Input aria-label="Quantidade" type="number" min="1" value={item.qtd} onChange={(event) => alterarItemOS(index, "qtd", event.target.value)} className="h-9" /></TableCell>
                           <TableCell><Input
                             aria-label="Valor unitário do item"
@@ -1455,7 +1466,10 @@ export function Manutencoes() {
                     <ul className="divide-y rounded-md border">
                       {itens.map((item, indice) => (
                         <li key={indice} className="flex justify-between gap-2 px-3 py-2">
-                          <span>{item.desc} <span className="text-muted-foreground">({item.tipo}, {item.qtd}x)</span></span>
+                          <div className="min-w-0 flex-1">
+                            <span>{item.desc} <span className="text-muted-foreground">({item.tipo}, {item.qtd}x)</span></span>
+                            {item.foto && <FotoDaNota foto={item.foto} />}
+                          </div>
                           <strong>{Number(item.val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong>
                         </li>
                       ))}
