@@ -1,6 +1,7 @@
 "use client";
 
 import { ehExterno, useConsultas } from "@/lib/consultas";
+import { iconesDosAtalhos } from "@/lib/consultas-icones";
 import { useEffect, useState, type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -8,10 +9,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   LogOut,
-  Search,
-  Settings2,
+  LayoutGrid,
   Moon,
   Sun,
   User,
@@ -81,13 +80,14 @@ export function Sidebar({
 
   // Consultas: os atalhos vêm do cadastro editável da empresa.
   const consultas = useConsultas(Boolean(usuario) && String(usuario?.perfil).toUpperCase() !== "SUPER_ADMIN");
+  const iconesConsultas = iconesDosAtalhos(consultas.dados.atalhos);
   const grupos: NavGroup[] = [
     ...(navGroups as NavGroup[]),
     {
       label: "Consultas",
       items: [
-        ...consultas.dados.atalhos.map((a) => ({ label: a.nome, href: a.url, icon: ehExterno(a.url) ? ExternalLink : Search })),
-        { label: "Todas as consultas", href: "/consultas", icon: Settings2 },
+        ...consultas.dados.atalhos.map((a, i) => ({ label: a.nome, href: a.url, icon: iconesConsultas[i] })),
+        { label: "Todas as consultas", href: "/consultas", icon: LayoutGrid },
       ],
     },
   ];

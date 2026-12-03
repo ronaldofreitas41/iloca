@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static br.com.iloca.shared.report.Relatorios.GERAL;
@@ -31,7 +32,7 @@ public class RelatorioFinanceiroService {
         this.jdbc = jdbc;
     }
 
-    public Relatorio gerar(Sessao s, String tipo, String inicio, String fim) {
+    public Relatorio gerar(Sessao s, String tipo, String inicio, String fim, String placa) {
         Long tenant = s.exigir("relatorios", Acao.VER);
         Periodo p = Relatorios.periodo(inicio, fim);
         return switch (tipo == null ? "" : tipo) {
@@ -41,6 +42,7 @@ public class RelatorioFinanceiroService {
             case "lucro-empresa" -> lucro(tenant, p);
             case "clientes" -> clientes(tenant, p);
             case "parceiros" -> parceiros(tenant, p);
+            case "despesa-placa" -> despesaPlaca(tenant, p, placa);
             default -> throw ApiException.naoEncontrado("Relatório inexistente neste serviço: " + tipo);
         };
     }
@@ -119,6 +121,40 @@ public class RelatorioFinanceiroService {
                         col("numero", "Nº"), col("descricao", "Descrição"), col("receber", "A receber", "moeda"),
                         col("pagar", "A pagar", "moeda"), col("saldo", "Saldo", "moeda")),
                 linhas, List.of("receber", "pagar", "saldo"));
+    }
+
+    /**
+     * Despesas (pagas e pendentes) lançadas com placa, pela competência (ou vencimento, se não houver).
+     * A placa é comparada sem espaços e hífen, para "ABC-1D23" e "abc1d23" somarem juntas.
+     */
+    private Relatorio despesaPlaca(Long t, Periodo p, String placa) {
+        String filtro = placa == null ? "" : placa.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> d : jdbc.linhas("""
+                SELECT * FROM (
+                  SELECT UPPER(REGEXP_REPLACE(placa, '[^A-Za-z0-9]', '', 'g')) AS placa,
+                    COALESCE(data_competencia, data_vencimento) AS data, num_desp AS numero, descricao, categoria, fornecedor,
+                    status_disp AS status, CASE WHEN status_disp = 'pago' THEN COALESCE(valor_pago, valor) ELSE valor END AS valor, id
+                  FROM despesas WHERE empresa_id = ? AND status_disp <> 'cancelado'
+                ) d
+                WHERE d.placa <> '' AND d.data >= ? AND d.data < ? AND (? = '' OR d.placa = ?)
+                ORDER BY d.placa, d.data, d.id""", t, p.inicio(), p.fimExclusivo(), filtro, filtro)) {
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("empresa", GERAL);
+            l.put("placa", txt(d.get("placa")));
+            l.put("data", d.get("data"));
+            l.put("numero", txt(d.get("numero")));
+            l.put("descricao", txt(d.get("descricao")));
+            l.put("categoria", txt(d.get("categoria")));
+            l.put("fornecedor", txt(d.get("fornecedor")));
+            l.put("status", txt(d.get("status")));
+            l.put("valor", d.get("valor"));
+            linhas.add(l);
+        }
+        return montar("Despesas por placa",
+                List.of(col("placa", "Placa"), col("data", "Data", "data"), col("numero", "Nº"), col("descricao", "Descrição"),
+                        col("categoria", "Categoria"), col("fornecedor", "Fornecedor"), col("status", "Status"), col("valor", "Valor", "moeda")),
+                linhas, List.of("valor"));
     }
 
     /** Lucro em regime de caixa: o que foi recebido menos o que foi pago no período. */

@@ -8,12 +8,14 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { CONSULTAS_PADRAO, ehExterno, urlValida, useConsultas, type Atalho } from "@/lib/consultas";
+import { iconesDosAtalhos } from "@/lib/consultas-icones";
 import { avisoAtencao, avisoErro, mensagemErro } from "@/lib/utils";
 
 /** Todos os atalhos e o cadastro deles. */
 export function ConsultasAtalhos() {
   const { dados, salvar, podeEditar } = useConsultas();
   const [edicao, setEdicao] = useState<Atalho[] | null>(null);
+  const icones = iconesDosAtalhos(dados.atalhos);
 
   const alterar = (indice: number, campo: keyof Atalho, valor: string) =>
     setEdicao((atual) => atual?.map((a, i) => (i === indice ? { ...a, [campo]: valor } : a)) ?? null);
@@ -59,17 +61,23 @@ export function ConsultasAtalhos() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {dados.atalhos.map((atalho) => (
+            {dados.atalhos.map((atalho, indice) => {
+              const Icone = icones[indice];
+              return (
               <Link
                 key={`${atalho.nome}-${atalho.url}`}
                 href={atalho.url}
                 {...(ehExterno(atalho.url) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 className={buttonVariants({ variant: "outline", className: "h-14! justify-between" })}
               >
-                <span className="truncate">{atalho.nome}</span>
-                {ehExterno(atalho.url) && <ExternalLink className="h-4 w-4" />}
+                <span className="flex min-w-0 items-center gap-3">
+                  <Icone className="h-5 w-5 shrink-0 text-primary" />
+                  <span className="truncate">{atalho.nome}</span>
+                </span>
+                {ehExterno(atalho.url) && <ExternalLink className="h-4 w-4 text-muted-foreground" />}
               </Link>
-            ))}
+              );
+            })}
           </div>
           {podeEditar && <Button type="button" variant="outline" onClick={() => setEdicao(dados.atalhos)}>Editar atalhos</Button>}
         </>

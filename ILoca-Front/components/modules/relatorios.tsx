@@ -16,6 +16,7 @@ const ROTULOS: Record<string, string> = {
   faturamento: "Faturamento por período",
   "lucro-empresa": "Resultado por empresa",
   "lucro-parceiros": "Resultado sobre parceiros",
+  "despesa-placa": "Despesas por placa",
   "a-pagar": "A pagar por período",
   "a-receber": "A receber por período",
   "pagar-receber": "Pagar e receber (juntos)",
@@ -32,6 +33,7 @@ const ROTULOS: Record<string, string> = {
 const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"> = {
   faturamento: "operacao",
   "lucro-parceiros": "operacao",
+  "despesa-placa": "financeiro",
   "a-pagar": "financeiro",
   "a-receber": "financeiro",
   "pagar-receber": "financeiro",
@@ -63,6 +65,7 @@ export function Relatorios() {
   const [tipo, setTipo] = useState("");
   const [empresas, setEmpresas] = useState<EmpresaRelatorio[]>([]);
   const [empresa, setEmpresa] = useState("");
+  const [placa, setPlaca] = useState("");
   const [modo, setModo] = useState<"simplificado" | "detalhado">("detalhado");
   const [inicio, setInicio] = useState(() => `${hojeIso().slice(0, 8)}01`);
   const [fim, setFim] = useState(hojeIso);
@@ -94,6 +97,7 @@ export function Relatorios() {
     try {
       const params = new URLSearchParams({ tipo, inicio, fim });
       if (empresa) params.set("empresa", empresa);
+      if (tipo === "despesa-placa" && placa.trim()) params.set("placa", placa.trim());
       // pendências juntam dados de vários serviços: vêm prontas do painel Gestão à vista
       const painel = ORIGEM[tipo] === "alertas";
       const resposta = await fetch(painel ? "/api/pendencias" : `/api/relatorios-${ORIGEM[tipo]}?${params}`);
@@ -113,23 +117,25 @@ export function Relatorios() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipo, empresa]);
 
-  // Simplificado: uma linha por empresa com os totais das colunas numéricas.
+  // Simplificado: uma linha por empresa (ou por placa) com os totais das colunas numéricas.
+  const grupo = tipo === "despesa-placa" ? "placa" : "empresa";
+  const rotuloGrupo = grupo === "placa" ? "Placa" : "Empresa";
   const exibicao = useMemo(() => {
     if (!relatorio) return null;
     if (modo === "detalhado") return { colunas: relatorio.colunas, linhas: relatorio.linhas };
     const grupos = new Map<string, LinhaRelatorio>();
     for (const linha of relatorio.linhas) {
-      const nome = String(linha.empresa ?? "Geral");
-      const atual = grupos.get(nome) ?? { empresa: nome, ...Object.fromEntries(relatorio.somar.map((c) => [c, 0])) };
+      const nome = String(linha[grupo] ?? "Geral");
+      const atual = grupos.get(nome) ?? { [grupo]: nome, ...Object.fromEntries(relatorio.somar.map((c) => [c, 0])) };
       for (const c of relatorio.somar) atual[c] = Math.round((Number(atual[c]) + Number(linha[c] || 0)) * 100) / 100;
       grupos.set(nome, atual);
     }
     const colunas: ColunaRelatorio[] = [
-      { chave: "empresa", rotulo: "Empresa", tipo: "texto" },
+      { chave: grupo, rotulo: rotuloGrupo, tipo: "texto" },
       ...relatorio.colunas.filter((c) => relatorio.somar.includes(c.chave)),
     ];
     return { colunas, linhas: [...grupos.values()] };
-  }, [relatorio, modo]);
+  }, [relatorio, modo, grupo, rotuloGrupo]);
 
   function exportarCsv() {
     if (!exibicao || !relatorio) return;
@@ -188,10 +194,12 @@ export function Relatorios() {
                 <Label htmlFor="rel-modo">Visão</Label>
                 <select id="rel-modo" value={modo} onChange={(e) => setModo(e.target.value as "simplificado" | "detalhado")} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                   <option value="detalhado">Detalhado</option>
-                  <option value="simplificado">Simplificado (por empresa)</option>
+                  <option value="simplificado">Simplificado (por {rotuloGrupo.toLowerCase()})</option>
                 </select>
               </div>
-              <div className="hidden lg:block" />
+              {tipo === "despesa-placa" ? (
+                <div className="space-y-1"><Label htmlFor="rel-placa">Placa</Label><Input id="rel-placa" placeholder="Todas" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && gerar()} /></div>
+              ) : <div className="hidden lg:block" />}
               {!SEM_PERIODO.has(tipo) && <>
                 <div className="space-y-1"><Label htmlFor="rel-inicio">De</Label><Input id="rel-inicio" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></div>
                 <div className="space-y-1"><Label htmlFor="rel-fim">Até</Label><Input id="rel-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} /></div>
