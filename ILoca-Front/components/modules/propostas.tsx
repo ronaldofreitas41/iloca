@@ -310,6 +310,7 @@ export function Propostas() {
   const [propostas, setPropostas] = useState<Proposta[]>([]);
   const { autoria } = useAutoria("propostas", propostas);
   const [search, setSearch] = useState("");
+  const [dataElaboracao, setDataElaboracao] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -477,6 +478,7 @@ export function Propostas() {
 
   const filteredPropostas = propostas.filter((p) => {
     const term = search.toLowerCase();
+    if (dataElaboracao && p.data?.slice(0, 10) !== dataElaboracao) return false;
     return (
       (p.numero?.toLowerCase() || "").includes(term) ||
       (p.contratante?.toLowerCase() || "").includes(term) ||
@@ -500,7 +502,7 @@ export function Propostas() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, pageSize]);
+  }, [search, dataElaboracao, pageSize]);
 
   const paginatedPropostas = paginate(sortedPropostas, page, pageSize);
 
@@ -745,6 +747,26 @@ export function Propostas() {
                     className="pl-9 bg-input border-border"
                   />
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label htmlFor="filtro_data" className="whitespace-nowrap text-muted-foreground">
+                    Data de elaboração
+                  </Label>
+                  <Input
+                    id="filtro_data"
+                    type="date"
+                    value={dataElaboracao}
+                    onChange={(e) => setDataElaboracao(e.target.value)}
+                    className="w-40 bg-input border-border"
+                  />
+                  <Button type="button" variant="outline" onClick={() => setDataElaboracao(normalizarDataParaApi(dataHojeFormatada()) || "")}>
+                    Hoje
+                  </Button>
+                  {dataElaboracao && (
+                    <Button type="button" variant="ghost" onClick={() => setDataElaboracao("")}>
+                      Todas
+                    </Button>
+                  )}
+                </div>
                 <PageSizeSelect pageSize={pageSize} onChange={setPageSize} />
               </div>
             </CardContent>
@@ -788,7 +810,7 @@ export function Propostas() {
                         getValue={(item) => `${item.veiculo} ${item.modelo}`}
                       />
                       <SortableTableHead<Proposta>
-                        label="Data / Validade"
+                        label="Data de elaboração"
                         sortKey="data"
                         activeSortKey={sortKey}
                         direction={sortDirection}
@@ -827,8 +849,7 @@ export function Propostas() {
                           <div>Modelo: {proposta.modelo || "-"}</div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
-                          <div>Emissão: {proposta.data || "-"}</div>
-                          <div>Validade: {proposta.validade || "-"}</div>
+                          {proposta.data ? proposta.data.slice(0, 10).split("-").reverse().join("/") : "-"}
                         </TableCell>
                         <TableCell className="text-xs font-medium text-foreground">
                           {proposta.valorFechado
