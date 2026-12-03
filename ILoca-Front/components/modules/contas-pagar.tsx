@@ -1,5 +1,7 @@
 "use client";
 
+import { LeitorBoleto } from "@/components/ui/leitor-boleto";
+import type { Boleto } from "@/lib/boleto";
 import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -197,6 +199,21 @@ export function ContasPagar() {
 
   const replicarPrimeiroValor = () =>
     setParcelas((atual) => atual.map((p) => ({ ...p, valor: atual[0]?.valor ?? "" })));
+
+  /** Preenche o 1º pagamento com o que o boleto informa e guarda os números nas observações. */
+  const aplicarBoleto = (boleto: Boleto) => {
+    const valor = boleto.valor === null ? undefined : boleto.valor.toFixed(2);
+    if (!editingDespesa && parcelas.length > 1) {
+      if (valor) atualizarParcela(0, "valor", valor);
+      if (boleto.vencimento) atualizarParcela(0, "data_vencimento", boleto.vencimento);
+    }
+    setFormData((f) => ({
+      ...f,
+      valor: valor ?? f.valor,
+      data_vencimento: boleto.vencimento ?? f.data_vencimento,
+      observacoes: f.observacoes.includes(boleto.codigo) ? f.observacoes : [f.observacoes, `Boleto: ${boleto.codigo}`].filter(Boolean).join(" | "),
+    }));
+  };
 
   const openEditDespesa = (despesa: Despesa) => {
     setEditingDespesa(despesa);
@@ -563,6 +580,8 @@ export function ContasPagar() {
                 (será pedida a conta de onde sai o recurso).
               </p>
             )}
+
+            <LeitorBoleto key={editingDespesa?.id ?? "nova"} onLido={aplicarBoleto} />
 
             <div className="space-y-2">
               <Label htmlFor="descricao" className="text-foreground">Descrição</Label>
