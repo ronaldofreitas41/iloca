@@ -21,7 +21,8 @@ import {
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
-import { FotoDaNota, LancarPelaFoto } from "@/components/ui/nota-foto";
+import { FotoDaNota } from "@/components/ui/nota-foto";
+import { ImportarNotaXml } from "@/components/ui/nota-xml";
 import {
   Card,
   CardContent,
@@ -1272,8 +1273,8 @@ export function Manutencoes() {
                   </div>
                 </div>
 
-                <LancarPelaFoto
-                  onConfirmar={({ desc, val, foto }) => setForm((atual) => ({ ...atual, lancs: [...atual.lancs, { desc, tipo: "Peça", qtd: 1, val, foto }] }))}
+                <ImportarNotaXml
+                  onConfirmar={(itens) => setForm((atual) => ({ ...atual, lancs: [...atual.lancs, ...itens.map((item) => ({ ...item, tipo: "Peça" }))] }))}
                 />
 
                 <div className="overflow-x-auto rounded-md border border-border">
