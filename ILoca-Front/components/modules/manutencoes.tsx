@@ -969,7 +969,7 @@ export function Manutencoes() {
                   type="month"
                   value={mes}
                   onChange={(event) => setMes(event.target.value)}
-                  className="w-40"
+                  className="w-50"
                   aria-label="Mês das OS"
                 />
                 <Button type="button" variant="outline" size="sm" onClick={() => setMes("")}>
