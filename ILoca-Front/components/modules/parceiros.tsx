@@ -39,6 +39,9 @@ import {
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 
+const FORMAS_COMPRA = ["À vista", "Boleto", "Cartão de crédito", "Cartão de débito", "PIX", "Faturado"];
+const listaFormas = (texto?: string | null) => (texto || "").split(",").map((f) => f.trim()).filter(Boolean);
+
 export function Parceiros() {
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
   const { autoria } = useAutoria("parceiros", parceiros);
@@ -82,7 +85,17 @@ export function Parceiros() {
     tipo_conta: "Corrente",
     titular: "",
     documento_titular: "",
+    formas_compra: "",
+    empresa_cadastrada: "",
   });
+
+  function alternarForma(forma: string) {
+    setFormData((atual) => {
+      const marcadas = listaFormas(atual.formas_compra);
+      const novas = marcadas.includes(forma) ? marcadas.filter((f) => f !== forma) : [...marcadas, forma];
+      return { ...atual, formas_compra: novas.join(", ") };
+    });
+  }
 
   const filteredParceiros = parceiros.filter((p) => {
     const term = search.toLowerCase();
@@ -126,6 +139,8 @@ export function Parceiros() {
       tipo_conta: "Corrente",
       titular: "",
       documento_titular: "",
+      formas_compra: "",
+      empresa_cadastrada: "",
     });
     setDialogOpen(true);
   };
@@ -149,6 +164,8 @@ export function Parceiros() {
       tipo_conta: parceiro.tipo_conta || "Corrente",
       titular: parceiro.titular || "",
       documento_titular: parceiro.documento_titular || "",
+      formas_compra: parceiro.formas_compra || "",
+      empresa_cadastrada: parceiro.empresa_cadastrada == null ? "" : String(parceiro.empresa_cadastrada),
     });
     setDialogOpen(true);
   };
@@ -232,7 +249,7 @@ export function Parceiros() {
             </button>
 
             <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Parceiros
+              Fornecedores e Parceiros
             </h1>
           </div>
 
@@ -241,7 +258,7 @@ export function Parceiros() {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Novo Parceiro
+            Novo Fornecedor/Parceiro
           </Button>
         </header>
 
@@ -282,6 +299,7 @@ export function Parceiros() {
                       <SortableTableHead<Parceiro> label="Contato" sortKey="contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.email || item.telefone} />
                       <SortableTableHead<Parceiro> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => `${item.cidade || ""} ${item.estado || ""}`} />
                       <SortableTableHead<Parceiro> label="PIX" sortKey="pix" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.pix} />
+                      <TableHead>Compra</TableHead>
                       <TableHead>Criado por</TableHead>
                   <TableHead className="text-muted-foreground text-right">Ações</TableHead>
                     </TableRow>
@@ -304,6 +322,10 @@ export function Parceiros() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {parceiro.pix || "-"}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          <div>{parceiro.formas_compra || "-"}</div>
+                          {parceiro.empresa_cadastrada != null && <div>{parceiro.empresa_cadastrada ? "Cadastrada" : "Não cadastrada"}</div>}
                         </TableCell>
                         <TableCell><AutoriaCelula autoria={autoria[String(parceiro.id)]} /></TableCell>
                           <TableCell className="text-right">
@@ -438,6 +460,31 @@ export function Parceiros() {
                 onValueChange={(pix) => setFormData((atual) => ({ ...atual, pix }))}
                 className="bg-input border-border"
               />
+            </div>
+
+            <div className="space-y-3 rounded-md border border-border p-3">
+              <p className="text-sm font-semibold text-foreground">Compras neste fornecedor</p>
+              <div className="space-y-1">
+                <Label htmlFor="empresa_cadastrada" className="text-foreground">A empresa é cadastrada no fornecedor?</Label>
+                <select id="empresa_cadastrada" value={formData.empresa_cadastrada} onChange={(e) => setFormData({ ...formData, empresa_cadastrada: e.target.value })} className="flex h-10 w-full rounded-md border border-input bg-input px-3 text-sm">
+                  <option value="">Não informado</option>
+                  <option value="true">Sim, cadastrada</option>
+                  <option value="false">Não cadastrada</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm text-foreground">Como compra (pode marcar mais de uma)</p>
+                <div className="flex flex-wrap gap-2">
+                  {FORMAS_COMPRA.map((forma) => {
+                    const marcada = listaFormas(formData.formas_compra).includes(forma);
+                    return (
+                      <Button key={forma} type="button" size="sm" variant={marcada ? "default" : "outline"} aria-pressed={marcada} onClick={() => alternarForma(forma)}>
+                        {marcada ? "✓ " : ""}{forma}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="space-y-3 rounded-md border border-border p-3">

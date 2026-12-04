@@ -392,6 +392,8 @@ estado: string;
 cep: string;
 observacoes: string;
 pix: string;
+formas_compra?: string | null;
+empresa_cadastrada?: boolean | null;
 banco?: string | null;
 agencia?: string | null;
 conta?: string | null;

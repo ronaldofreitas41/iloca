@@ -143,7 +143,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
         },
         {
           href: "/parceiros",
-          label: "Parceiros",
+          label: "Fornecedores/Parceiros",
           resource: "parceiros",
           icon: Handshake,
         },

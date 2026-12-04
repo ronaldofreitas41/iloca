@@ -22,4 +22,6 @@ public record ParceiroRequestDTO(
         @JsonProperty("estado") String estado,
         @JsonProperty("cep") String cep,
         @JsonProperty("observacoes") String observacoes,
-        @JsonProperty("pix") String pix) {}
+        @JsonProperty("pix") String pix,
+        @JsonProperty("formas_compra") String formasCompra,
+        @JsonProperty("empresa_cadastrada") Object empresaCadastrada) {}

@@ -68,4 +68,12 @@ public class Parceiro extends TenantEntity {
 
     @Column(name = "pix", length = 150)
     private String pix;
+
+    /** Como a empresa compra deste fornecedor, separado por vírgula. */
+    @Column(name = "formas_compra", length = 100)
+    private String formasCompra;
+
+    /** A empresa tem cadastro neste fornecedor? Vazio = não informado. */
+    @Column(name = "empresa_cadastrada")
+    private Boolean empresaCadastrada;
 }

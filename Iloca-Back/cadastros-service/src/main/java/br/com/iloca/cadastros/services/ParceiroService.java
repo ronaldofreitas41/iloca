@@ -45,6 +45,9 @@ public class ParceiroService extends CrudService<Parceiro, Long, ParceiroRequest
         if (r.cep() != null) entidade.setCep(r.cep());
         if (r.observacoes() != null) entidade.setObservacoes(r.observacoes());
         if (r.pix() != null) entidade.setPix(r.pix());
+        if (r.formasCompra() != null) entidade.setFormasCompra(r.formasCompra());
+        // texto vazio volta para "não informado"
+        if (r.empresaCadastrada() != null) entidade.setEmpresaCadastrada(String.valueOf(r.empresaCadastrada()).isBlank() ? null : br.com.iloca.shared.util.Conv.bool(r.empresaCadastrada()));
     }
 
     @Override
@@ -66,7 +69,9 @@ public class ParceiroService extends CrudService<Parceiro, Long, ParceiroRequest
                 entidade.getEstado(),
                 entidade.getCep(),
                 entidade.getObservacoes(),
-                entidade.getPix());
+                entidade.getPix(),
+                entidade.getFormasCompra(),
+                entidade.getEmpresaCadastrada());
     }
 
     @Override
