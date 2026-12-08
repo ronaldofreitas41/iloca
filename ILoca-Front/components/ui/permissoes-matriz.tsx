@@ -13,13 +13,13 @@ import type { PermissoesMatrizProps } from "@/lib/types";
  */
 
 const rotulos: Record<string, string> = Object.fromEntries(
-  navGroups.flatMap((g) => g.items.filter((i) => i.resource).map((i) => [i.resource as string, i.label.trim()])),
+  navGroups.flatMap((g) => g.items.filter((i) => i.resource && !i.atalho).map((i) => [i.resource as string, i.label.trim()])),
 );
 Object.assign(rotulos, { configuracoes: "Configurações", ajuda: "Ajuda", tratativas: "Tratativas", nf_e: "NF-e" });
 
 /** Módulo -> grupo do menu lateral (Financeiro, Frota e Manutenção...), para escolher permissões por área. */
 const grupoDoModulo: Record<string, string> = Object.fromEntries(
-  navGroups.flatMap((g) => g.items.filter((i) => i.resource).map((i) => [i.resource as string, g.label || "Menu principal"])),
+  navGroups.flatMap((g) => g.items.filter((i) => i.resource && !i.atalho).map((i) => [i.resource as string, g.label || "Menu principal"])),
 );
 const ORDEM_GRUPOS = [...new Set(navGroups.map((g) => g.label || "Menu principal"))];
 

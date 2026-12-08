@@ -4,10 +4,16 @@ import { useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { FonteCadastro, NomeCadastroInputProps } from "@/lib/types";
 
+// Divide só a busca em andamento entre os campos da mesma tela; cada tela que abre busca de novo,
+// para um cadastro recém-feito (ex.: cliente novo) já aparecer sem recarregar a página.
 const cache: Partial<Record<FonteCadastro, Promise<string[]>>> = {};
+const buscadoEm: Partial<Record<FonteCadastro, number>> = {};
+const VALIDADE_MS = 3000;
 
 function carregarNomes(fonte: FonteCadastro): Promise<string[]> {
-  cache[fonte] ??= fetch(`/api/${fonte}`, { credentials: "include" })
+  if (cache[fonte] && Date.now() - (buscadoEm[fonte] ?? 0) < VALIDADE_MS) return cache[fonte]!;
+  buscadoEm[fonte] = Date.now();
+  cache[fonte] = fetch(`/api/${fonte}`, { credentials: "include" })
     .then((r) => (r.ok ? r.json() : []))
     .then((d) => {
       const lista: Array<{ nome?: string | null }> = Array.isArray(d) ? d : d?.data ?? [];

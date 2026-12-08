@@ -36,11 +36,16 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
         return criada;
     }
 
-    /** O contrato nasce no momento em que a proposta passa a aprovada. */
+    /**
+     * O contrato nasce no momento em que a proposta passa a aprovada. Daí em diante a proposta fica travada:
+     * só volta a ser editável quando o contrato a devolve (ação "devolver" no contrato).
+     */
     @Override
     @Transactional
     public PropostaResponseDTO atualizar(Sessao sessao, String id, PropostaRequestDTO r) {
-        boolean jaAprovada = Boolean.TRUE.equals(carregar(sessao.exigir(recurso(), Acao.EDITAR), id).getAprovada());
+        Proposta atual = carregar(sessao.exigir(recurso(), Acao.EDITAR), id);
+        boolean jaAprovada = Boolean.TRUE.equals(atual.getAprovada());
+        travarSeTemContrato(atual, "alterada");
         PropostaResponseDTO salva = super.atualizar(sessao, id, r);
         if (!jaAprovada && Boolean.TRUE.equals(salva.aprovada())) contratos.gerarDaProposta(carregar(sessao.tenant(), id), sessao);
         return salva;
@@ -160,6 +165,19 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
     @Override
     protected String resumo(Proposta entidade) {
         return "Proposta " + entidade.getId() + " - " + entidade.getNumero();
+    }
+
+    @Override
+    protected void antesDeExcluir(Proposta entidade, Sessao sessao) {
+        travarSeTemContrato(entidade, "excluída");
+    }
+
+    /** Proposta aprovada que já virou contrato não muda mais (sem contrato, por exemplo excluído, ela fica livre). */
+    private void travarSeTemContrato(Proposta p, String operacao) {
+        if (Boolean.TRUE.equals(p.getAprovada()) && contratos.temContrato(p)) {
+            throw ApiException.conflito("Proposta aprovada não pode ser " + operacao
+                    + ". Para alterá-la, devolva o contrato para proposta (o contrato não pode estar aprovado).");
+        }
     }
 
     @Override

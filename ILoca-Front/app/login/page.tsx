@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, UserRound } from "lucide-react";
 import { Dado, Logo } from "@/components/brand/logo";
-import { telaInicial, usuarioDaApi } from "@/lib/sessao";
+import { ehSuperAdmin, telaInicial, usuarioDaApi } from "@/lib/sessao";
 import type { LoginResponse, UsuarioApi } from "@/lib/types";
 
 /** Painel lateral com o dado laranja animado. */
@@ -107,12 +107,15 @@ function LoginForm() {
       const redirect = searchParams.get("redirect");
 
       // SUPER_ADMIN só administra empresas: não faz sentido mandá-lo para telas de negócio.
+      // Os demais voltam para a tela pedida ou abrem na tela inicial do perfil (OPERACIONAL: Gestão à vista).
       const destino =
-        usuario && telaInicial(usuario) !== "/dashboard"
+        usuario && ehSuperAdmin(usuario)
           ? telaInicial(usuario)
           : redirect && redirect.startsWith("/") && !redirect.startsWith("//")
             ? redirect
-            : "/dashboard";
+            : usuario
+              ? telaInicial(usuario)
+              : "/dashboard";
 
       router.replace(destino);
       router.refresh();

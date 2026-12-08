@@ -81,8 +81,10 @@ export function Sidebar({
   // Consultas: os atalhos vêm do cadastro editável da empresa.
   const consultas = useConsultas(Boolean(usuario) && String(usuario?.perfil).toUpperCase() !== "SUPER_ADMIN");
   const iconesConsultas = iconesDosAtalhos(consultas.dados.atalhos);
+  // Consultas entra antes do último grupo (Configurações).
+  const gruposFixos = navGroups as NavGroup[];
   const grupos: NavGroup[] = [
-    ...(navGroups as NavGroup[]),
+    ...gruposFixos.slice(0, -1),
     {
       label: "Consultas",
       items: [
@@ -90,6 +92,7 @@ export function Sidebar({
         { label: "Todas as consultas", href: "/consultas", icon: LayoutGrid },
       ],
     },
+    ...gruposFixos.slice(-1),
   ];
 
   // Guarda quais grupos estão abertos.

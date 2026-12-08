@@ -64,14 +64,23 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
     @Override
     @Transactional
     public ContratoResponseDTO atualizar(Sessao sessao, Long id, ContratoRequestDTO r) {
-        if (r.acao() == null) return super.atualizar(sessao, id, r);
         Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
         Contrato contrato = carregar(tenant, id);
+        if (r.acao() == null) {
+            // Contrato aprovado (assinado) não se edita: é preciso desfazer a aprovação antes.
+            if ("aprovado".equals(contrato.getStatus())) {
+                throw ApiException.conflito("Contrato aprovado não pode ser alterado. Desfaça a aprovação para editar.");
+            }
+            return super.atualizar(sessao, id, r);
+        }
         switch (r.acao()) {
             case "aprovar" -> aprovar(contrato, sessao);
             case "reabrir" -> reabrir(contrato);
             case "renovar" -> {
                 return renovar(contrato, sessao);
+            }
+            case "devolver" -> {
+                return devolver(contrato, sessao);
             }
             default -> throw ApiException.invalido("Ação inválida.");
         }
@@ -95,6 +104,38 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
         c.setAprovadoPor(null);
         c.setAprovadoEm(null);
         marcarProposta(c, false);
+    }
+
+    /**
+     * Devolve o contrato para a proposta: o contrato gerado é apagado e a proposta volta a "em análise",
+     * liberada para edição. Aprovar a proposta de novo gera um novo contrato.
+     */
+    private ContratoResponseDTO devolver(Contrato c, Sessao sessao) {
+        if ("aprovado".equals(c.getStatus())) {
+            throw ApiException.conflito("Contrato aprovado não pode ser devolvido. Desfaça a aprovação primeiro.");
+        }
+        if (c.getPropostaId() == null) throw ApiException.invalido("Este contrato não veio de uma proposta.");
+        ContratoResponseDTO resposta = responder(c);
+        voltarPropostaParaAnalise(c);
+        repoEquipamento.deleteByEmpresaIdAndContratoId(c.getEmpresaId(), c.getId());
+        repository.deleteByIdAndEmpresaId(c.getId(), c.getEmpresaId());
+        auditor.registrar(sessao, "DEVOLVER", recurso(), c.getId(), resumo(c) + " (devolvido para a proposta)");
+        return resposta;
+    }
+
+    /** Sem o contrato, a proposta volta a "em análise" e pode ser editada de novo. */
+    private void voltarPropostaParaAnalise(Contrato c) {
+        if (c.getPropostaId() == null) return;
+        repoProposta.findByIdAndEmpresaId(c.getPropostaId(), c.getEmpresaId()).ifPresent(p -> {
+            p.setAprovada(false);
+            p.setCtAssinado(false);
+            repoProposta.update(p);
+        });
+    }
+
+    /** A proposta já virou contrato (usado para travar a proposta aprovada). */
+    boolean temContrato(Proposta p) {
+        return !repository.findByEmpresaIdAndPropostaId(p.getEmpresaId(), p.getId()).isEmpty();
     }
 
     /** O novo contrato repete as partes e os equipamentos; período e valores ficam para informar. */
@@ -324,7 +365,7 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
         if (vazio(entidade.getNumero())) entidade.setNumero(sequencias.proximo(entidade.getEmpresaId(), "CTR"));
     }
 
-    /** Alterar os dados refaz a situação; um contrato aprovado perde a aprovação. */
+    /** Alterar os dados refaz a situação (a trava de contrato aprovado fica em atualizar). */
     @Override
     protected void antesDeAtualizar(Contrato entidade, ContratoRequestDTO r, Sessao sessao) {
         if (r.equipamentos() != null) gravarEquipamentos(entidade, r.equipamentos());
@@ -333,6 +374,15 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
 
     @Override
     protected void antesDeExcluir(Contrato entidade, Sessao sessao) {
-        marcarProposta(entidade, false);
+        if ("aprovado".equals(entidade.getStatus())) {
+            throw ApiException.conflito("Contrato aprovado não pode ser excluído. Desfaça a aprovação primeiro.");
+        }
+        // Só volta para análise se não sobrar outro contrato da mesma proposta (ex.: uma renovação).
+        if (entidade.getPropostaId() != null
+                && repository.findByEmpresaIdAndPropostaId(entidade.getEmpresaId(), entidade.getPropostaId()).size() <= 1) {
+            voltarPropostaParaAnalise(entidade);
+        } else {
+            marcarProposta(entidade, false);
+        }
     }
 }

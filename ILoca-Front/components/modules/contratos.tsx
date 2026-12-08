@@ -4,7 +4,7 @@ import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/component
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, FilePlus2, FileText, Menu, Plus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { BadgeCheck, FilePlus2, FileText, Menu, Plus, RotateCcw, Search, Trash2, Undo2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -215,8 +215,9 @@ export function Contratos() {
     }
   }
 
-  async function acao(c: Contrato, tipo: "aprovar" | "reabrir" | "renovar") {
+  async function acao(c: Contrato, tipo: "aprovar" | "reabrir" | "renovar" | "devolver") {
     const mensagens = {
+      devolver: `Devolver o contrato ${c.numero} para a proposta ${c.proposta_numero ?? ""}? O contrato é apagado e a proposta volta para "Em análise", liberada para edição. Ao aprová-la de novo, um novo contrato é gerado.`,
       aprovar: `Aprovar o contrato ${c.numero}? Depois de aprovado ele passa a gerar medições.`,
       reabrir: `Desfazer a aprovação do contrato ${c.numero}? Ele deixa de gerar medições até ser aprovado de novo.`,
       renovar: `Criar um novo contrato a partir do ${c.numero}? O novo nasce como "dados incompletos" para você informar o novo período e valor.`,
@@ -232,7 +233,7 @@ export function Contratos() {
   }
 
   async function excluir(c: Contrato) {
-    if (!confirm(`Excluir o contrato ${c.numero}?`)) return;
+    if (!confirm(`Excluir o contrato ${c.numero}?${c.proposta_numero ? ` A proposta ${c.proposta_numero} volta para "Em análise".` : ""}`)) return;
     try {
       if (!(await deleteRegistro(`/api/contratos/${c.id}`))) return;
       setEditando(null);
@@ -321,7 +322,7 @@ export function Contratos() {
                               {c.vencido && (
                                 <Button size="sm" variant="outline" onClick={() => acao(c, "renovar")}><FilePlus2 className="mr-1 h-4 w-4" />Novo contrato</Button>
                               )}
-                              <Button size="sm" variant="outline" onClick={() => abrir(c)}>{c.status === "aprovado" ? "Ver / editar" : "Completar"}</Button>
+                              <Button size="sm" variant="outline" onClick={() => abrir(c)}>{c.status === "aprovado" ? "Ver" : "Completar"}</Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -341,11 +342,14 @@ export function Contratos() {
             <DialogTitle>Contrato {editando?.numero}</DialogTitle>
             <DialogDescription>
               {editando?.proposta_numero ? `Gerado pela proposta ${editando.proposta_numero}. ` : ""}Complete os dados para o contrato poder ser aprovado.
-              {editando?.status === "aprovado" && " Alterar um contrato aprovado remove a aprovação."}
+              {editando?.status === "aprovado" && " Contrato aprovado (assinado) não pode ser alterado: desfaça a aprovação para editar."}
             </DialogDescription>
           </DialogHeader>
           {form && editando && (
             <div className="space-y-4">
+              {/* Contrato aprovado (assinado) fica só para leitura até desfazer a aprovação. */}
+              <fieldset disabled={editando.status === "aprovado"} className="min-w-0 space-y-4">
+
               {editando.vencido && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">O período deste contrato venceu. Combine um novo contrato com o cliente; este não gera mais medições.</p>}
               {(() => {
                 const p = propostaDe(editando);
@@ -449,17 +453,24 @@ export function Contratos() {
                 <textarea className="min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={form.observacoes} onChange={(e) => campo("observacoes", e.target.value)} />
               </div>
 
+              </fieldset>
+
               {editando.status === "aprovado" && editando.aprovado_por && (
                 <p className="text-xs text-muted-foreground">Aprovado por {editando.aprovado_por}{editando.aprovado_em ? ` em ${new Date(editando.aprovado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}.</p>
               )}
 
               <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
-                <Button variant="outline" onClick={() => excluir(editando)}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button>
+                <div className="flex flex-wrap gap-2">
+                  {editando.status !== "aprovado" && <Button variant="outline" onClick={() => excluir(editando)}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button>}
+                  {editando.status !== "aprovado" && editando.proposta_numero && (
+                    <Button variant="outline" onClick={() => acao(editando, "devolver")}><Undo2 className="mr-1 h-4 w-4" />Devolver para proposta</Button>
+                  )}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {editando.status === "aprovado" && <Button variant="outline" onClick={() => acao(editando, "reabrir")}><RotateCcw className="mr-1 h-4 w-4" />Desfazer aprovação</Button>}
                   {editando.status === "completo" && <Button variant="outline" onClick={() => acao(editando, "aprovar")}><BadgeCheck className="mr-1 h-4 w-4" />Aprovar contrato</Button>}
-                  <Button variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
-                  <Button onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>
+                  <Button variant="outline" onClick={() => setEditando(null)}>{editando.status === "aprovado" ? "Fechar" : "Cancelar"}</Button>
+                  {editando.status !== "aprovado" && <Button onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>}
                 </div>
               </div>
               {editando.status === "completo" && <p className="text-xs text-muted-foreground">Salvou alterações? Salve antes de aprovar.</p>}

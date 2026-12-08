@@ -38,7 +38,7 @@ export function PermissoesToggles({ permissoes, onChange }: PermissoesTogglesPro
     () =>
       navGroups
         .map((grupo) => {
-          const todos = grupo.items.filter((item) => item.resource);
+          const todos = grupo.items.filter((item) => item.resource && !item.atalho);
           const visiveis = termo
             ? todos.filter((item) => item.label.trim().toLowerCase().includes(termo))
             : todos;

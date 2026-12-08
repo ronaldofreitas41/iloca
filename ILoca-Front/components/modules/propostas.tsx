@@ -867,8 +867,14 @@ export function Propostas() {
                           <StatusSelect
                             value={statusDaProposta(proposta)}
                             opcoes={opcoesDaProposta(proposta)}
+                            disabled={proposta.aprovada === true}
                             onChange={(novo) => alterarStatus(proposta, novo)}
                           />
+                          {proposta.aprovada && (
+                            <span className="mt-1 block text-[11px] text-muted-foreground">
+                              Em contrato: para alterar, devolva pelo contrato
+                            </span>
+                          )}
                         </TableCell>
                         <TableCell><AutoriaCelula autoria={autoria[String(proposta.id)]} /></TableCell>
                           <TableCell className="text-right">
@@ -913,7 +919,10 @@ export function Propostas() {
                             <Button
                               variant="ghost"
                               size="icon"
+                              title={proposta.aprovada ? "Proposta aprovada não pode ser alterada" : "Editar"}
+                              aria-label="Editar"
                               className="h-8 w-8 text-blue-600 hover:bg-blue-100 hover:text-blue-600 dark:hover:bg-blue-100"
+                              disabled={proposta.aprovada === true}
                               onClick={() => openEditProposta(proposta)}
                             >
                               <Edit className="h-4 w-4" />
@@ -921,8 +930,10 @@ export function Propostas() {
                             <Button
                               variant="ghost"
                               size="icon"
+                              title={proposta.aprovada ? "Proposta aprovada não pode ser excluída" : "Excluir"}
+                              aria-label="Excluir"
                               className="h-8 w-8 text-destructive hover:bg-red-100 hover:text-red-700 dark:hover:bg-red-100"
-                              disabled={deletingId !== null}
+                              disabled={deletingId !== null || proposta.aprovada === true}
                               onClick={() => handleDelete(proposta.id)}
                             >
                               {deletingId === proposta.id && (

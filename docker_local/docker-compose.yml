@@ -1,0 +1,222 @@
+# Ambiente LOCAL completo para testes (banco descartável, nada de Locaweb).
+#
+# Subir tudo (1ª vez compila back e front, demora alguns minutos):
+#   cd docker_local && docker compose up -d --build
+# Próximas vezes:                       docker compose up -d
+# Depois de mudar o código:             docker compose up -d --build
+# Ver logs de um serviço:               docker compose logs -f comercial-service
+# Derrubar (mantém o banco):            docker compose down
+# Derrubar e ZERAR o banco local:       docker compose down -v
+#
+# Front:   http://localhost:3000      Gateway/API: http://localhost:8080
+# MinIO:   http://localhost:9001 (iloca / iloca-secret)
+# Postgres: localhost:5433 (iloca_bd / iloca-local)
+#
+# Os valores abaixo são só para uso local. Para mudar, crie um .env nesta pasta (ver .env.example).
+
+name: iloca-local
+
+x-env-comum: &env-comum
+  JWT_SECRET: ${JWT_SECRET:-segredo-local-de-desenvolvimento-iloca-32chars}
+  IAM_URL: http://iam-service:8081
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_NAME: iloca_bd
+  DB_USER: iloca_bd
+  DB_PASSWORD: ${DB_PASSWORD:-iloca-local}
+  FLYWAY_ENABLED: "true"          # cria/atualiza as tabelas de cada schema no banco local
+  KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+
+x-backend: &backend
+  image: iloca-local-backend   # sobrescrito por serviço abaixo
+  restart: on-failure
+  depends_on:
+    postgres:
+      condition: service_healthy
+    kafka:
+      condition: service_started
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: iloca_bd
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-iloca-local}
+      POSTGRES_DB: iloca_bd
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../Iloca-Back/docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iloca_bd -d iloca_bd"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka-native:4.3.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,INTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,INTERNAL://kafka:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: iloca
+      MINIO_ROOT_PASSWORD: iloca-secret
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+
+  # Cria o bucket dos documentos (roda uma vez e termina).
+  minio-init:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z   # já traz o cliente mc
+    depends_on:
+      - minio
+    entrypoint: >
+      sh -c "until mc alias set local http://minio:9000 iloca iloca-secret; do sleep 2; done;
+             mc mb -p local/iloca-documentos"
+    restart: "no"
+
+  iam-service:
+    <<: *backend
+    image: iloca-local-iam-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: iam-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8081
+      DB_SCHEMA: iloca_iam
+      SUPER_ADMIN_LOGIN: ${SUPER_ADMIN_LOGIN:-admin}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-Admin@local123}
+
+  cadastros-service:
+    <<: *backend
+    image: iloca-local-cadastros-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: cadastros-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8082
+      DB_SCHEMA: iloca_cadastros
+
+  comercial-service:
+    <<: *backend
+    image: iloca-local-comercial-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: comercial-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8083
+      DB_SCHEMA: iloca_comercial
+
+  operacao-service:
+    <<: *backend
+    image: iloca-local-operacao-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: operacao-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8084
+      DB_SCHEMA: iloca_operacao
+      FINANCEIRO_URL: http://financeiro-service:8085
+
+  financeiro-service:
+    <<: *backend
+    image: iloca-local-financeiro-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: financeiro-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8085
+      DB_SCHEMA: iloca_financeiro
+      OPERACAO_URL: http://operacao-service:8084
+
+  alertas-service:
+    <<: *backend
+    image: iloca-local-alertas-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: alertas-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8086
+      DB_SCHEMA: iloca_alertas
+      CADASTROS_URL: http://cadastros-service:8082
+      OPERACAO_URL: http://operacao-service:8084
+      COMERCIAL_URL: http://comercial-service:8083
+      FINANCEIRO_URL: http://financeiro-service:8085
+
+  documentos-service:
+    <<: *backend
+    image: iloca-local-documentos-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: documentos-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8087
+      DB_SCHEMA: iloca_documentos
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: iloca
+      S3_SECRET_KEY: iloca-secret
+      AWS_REGION: us-east-1   # o SDK exige uma região; o MinIO ignora
+
+  auditoria-service:
+    <<: *backend
+    image: iloca-local-auditoria-service
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: auditoria-service } }
+    environment:
+      <<: *env-comum
+      PORT: 8088
+      DB_SCHEMA: iloca_auditoria
+
+  gateway:
+    image: iloca-local-gateway
+    build: { context: ../Iloca-Back, dockerfile: ../docker_local/backend.Dockerfile, args: { MODULE: gateway } }
+    restart: on-failure
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      - iam-service
+      - cadastros-service
+      - comercial-service
+      - operacao-service
+      - financeiro-service
+      - alertas-service
+      - documentos-service
+      - auditoria-service
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-segredo-local-de-desenvolvimento-iloca-32chars}
+      FRONT_ORIGIN: http://localhost:3000
+      IAM_URL: http://iam-service:8081
+      CADASTROS_URL: http://cadastros-service:8082
+      COMERCIAL_URL: http://comercial-service:8083
+      OPERACAO_URL: http://operacao-service:8084
+      FINANCEIRO_URL: http://financeiro-service:8085
+      ALERTAS_URL: http://alertas-service:8086
+      DOCUMENTOS_URL: http://documentos-service:8087
+      AUDITORIA_URL: http://auditoria-service:8088
+
+  front:
+    image: iloca-local-front
+    build: { context: ../ILoca-Front, dockerfile: ../docker_local/frontend.Dockerfile }
+    restart: on-failure
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - gateway
+    environment:
+      API_URL: http://gateway:8080
+
+volumes:
+  postgres_data:
+  minio_data:

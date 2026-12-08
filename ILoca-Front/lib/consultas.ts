@@ -26,6 +26,7 @@ export const CONSULTAS_PADRAO: Consultas = {
     { nome: "INMETRO", url: "https://servicos.rbmlq.gov.br/" },
     { nome: "Tacógrafo", url: "https://cronotacografo.rbmlq.gov.br/certificados/consultar" },
     { nome: "Consulta CNPJ", url: "https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/cnpjreva_Solicitacao.asp" },
+    { nome: "Serasa (consultas financeiras)", url: "https://www.serasaexperian.com.br/" },
   ],
   trechos: [],
   detran: Object.fromEntries(UFS.map((uf) => [uf, `https://www.detran.${uf.toLowerCase()}.gov.br/`])),

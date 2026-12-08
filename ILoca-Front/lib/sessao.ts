@@ -2,6 +2,7 @@ import type { Permissoes, UsuarioApi, UsuarioSessao } from "@/lib/types";
 
 export const PERFIL_SUPER_ADMIN = "SUPER_ADMIN";
 export const PERFIL_ADMIN = "ADMIN";
+export const PERFIL_OPERACIONAL = "OPERACIONAL";
 
 export const perfilDe = (usuario: { perfil?: string | null } | null | undefined) =>
   String(usuario?.perfil ?? "").toUpperCase();
@@ -58,4 +59,5 @@ export async function atualizarUsuarioDaSessao() {
 }
 
 /** Primeira tela de cada perfil depois do login. */
-export const telaInicial = (usuario: { perfil?: string | null }) => (ehSuperAdmin(usuario) ? "/empresas" : "/dashboard");
+export const telaInicial = (usuario: { perfil?: string | null }) =>
+  ehSuperAdmin(usuario) ? "/empresas" : perfilDe(usuario) === PERFIL_OPERACIONAL ? "/pendencias" : "/dashboard";

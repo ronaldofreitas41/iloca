@@ -45,8 +45,7 @@ import { NavItem, Permissoes } from "./types";
 export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
   [
     {
-      label: "Gestão à vista",
-      solo: true,
+      label: "Visão geral",
       items: [
         {
           label: "Gestão à vista",
@@ -54,22 +53,10 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           resource: "pendencias",
           icon: Siren,
         },
-        {
-          href: "/venda-avaria",
-          label: "Venda/Avaria",
-          resource: "venda_avaria",
-          icon: CircleDollarSign,
-        },
-        {
-          href: "/lista-compras",
-          label: "Lista de Compras",
-          resource: "lista_compras",
-          icon: ShoppingCart,
-        },
       ],
     },
     {
-      label: "Visão geral",
+      label: "Financeiro",
       items: [
         {
           href: "/dashboard",
@@ -77,17 +64,6 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           resource: "dashboard",
           icon: LayoutDashboard,
         },
-        {
-          href: "/relatorios",
-          label: "Relatórios",
-          resource: "relatorios",
-          icon: BarChart3,
-        },
-      ],
-    },
-    {
-      label: "Financeiro",
-      items: [
         {
           href: "/contas-pagar",
           label: "Contas a pagar",
@@ -102,7 +78,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
         },
         {
           href: "/contas-vencidas",
-          label: "Contas a Vencer",
+          label: "Contas a vencer",
           resource: "contas_vencidas",
           icon: TriangleAlert,
         },
@@ -113,17 +89,19 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: Landmark,
         },
         {
-          href: "/medicoes",
-          label: "Medições",
-          resource: "medicoes",
-          icon: ChartLine,
-        },
-        {
           href: "/prejuizos",
           label: "Inadimplências",
           resource: "prejuizos",
           icon: ArrowDownRight,
         },
+        {
+          href: "/ajuda-motoristas",
+          label: "Corretores",
+          resource: "ajudas_motoristas",
+          icon: CircleQuestionMark,
+          atalho: true,
+        },
+        { href: "/seguro", label: "Seguro", resource: "seguro", icon: Lock },
         // {
         //   href: "/funcionarios",
         //   label: "Funcionarios",
@@ -133,7 +111,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
       ],
     },
     {
-      label: "Cadastro",
+      label: "Locações",
       items: [
         {
           href: "/clientes",
@@ -142,16 +120,16 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: UsersRound,
         },
         {
-          href: "/parceiros",
-          label: "Fornecedores/Parceiros",
-          resource: "parceiros",
-          icon: Handshake,
-        },
-        {
           href: "/proposta",
           label: "Proposta",
           resource: "propostas",
           icon: Receipt,
+        },
+        {
+          href: "/parceiros",
+          label: "Fornecedores/Parceiros",
+          resource: "parceiros",
+          icon: Handshake,
         },
         {
           href: "/contratos",
@@ -159,23 +137,35 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           resource: "contratos",
           icon: FileText,
         },
-        { href: "/frota", label: "Frota", resource: "frota", icon: Truck },
-        { href: "/seguro", label: "Seguro", resource: "seguro", icon: Lock },
         {
           href: "/mobilizacao",
           label: "Mob/Desmob",
           resource: "mobilizacao",
           icon: Camera,
         },
+        {
+          href: "/medicoes",
+          label: "Medições",
+          resource: "medicoes",
+          icon: ChartLine,
+        },
+        { href: "/nf-e", label: "NF-e", resource: "nf_e", icon: LibraryBig },
       ],
     },
     {
-      label: "Frota e Manutenção",
+      label: "Operacional",
       items: [
+        { href: "/frota", label: "Frota", resource: "frota", icon: Truck },
         {
           href: "/manutencao",
           label: "Manutenção",
           resource: "manutencao",
+          icon: Wrench,
+        },
+        {
+          href: "/acomp-revisao",
+          label: "Acomp. Revisão",
+          resource: "acomp_revisao",
           icon: Wrench,
         },
         {
@@ -185,23 +175,46 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: CircleQuestionMark,
         },
         {
-          href: "/acomp-revisao",
-          label: "Acomp. Revisão",
-          resource: "acomp_revisao",
-          icon: Wrench,
+          href: "/venda-avaria",
+          label: "Venda/Avaria",
+          resource: "venda_avaria",
+          icon: CircleDollarSign,
         },
       ],
     },
     {
-      label: "Estoque e Compras",
+      label: "Suprimentos",
       items: [
         { href: "/estoque", label: "Almoxarifado", resource: "estoque", icon: Box },
-        // { href: "/nf-e", label: "Nf-e", resource: "nf_e", icon: LibraryBig },
         {
           href: "/pneus",
           label: "Pneus",
           resource: "pneus",
           icon: LoaderPinwheel,
+        },
+        {
+          href: "/lista-compras",
+          label: "Lista de Compras",
+          resource: "lista_compras",
+          icon: ShoppingCart,
+        },
+        {
+          href: "/parceiros",
+          label: "Fornecedores",
+          resource: "parceiros",
+          icon: Handshake,
+          atalho: true,
+        },
+      ],
+    },
+    {
+      label: "Relatórios",
+      items: [
+        {
+          href: "/relatorios",
+          label: "Relatórios",
+          resource: "relatorios",
+          icon: BarChart3,
         },
       ],
     },
@@ -217,14 +230,21 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
     //     { href: "/ajuda", label: "Ajuda", resource: "ajuda", icon: CircleHelp },
     //   ],
     // },
+    // A sidebar encaixa "Consultas" (atalhos editáveis da empresa) antes deste último grupo.
     {
-      label: "Configuracoes",
+      label: "Configurações",
       items: [
         {
           href: "/usuarios",
-          label: "Usuarios",
+          label: "Usuários",
           resource: "usuarios",
           icon: UsersRound,
+        },
+        {
+          href: "/permissoes",
+          label: "Permissões",
+          icon: ShieldCheck,
+          somenteAdmin: true,
         },
         {
           href: "/empresas",
@@ -251,7 +271,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
 
 export const modulosPermissoes = navGroups.flatMap((group) =>
   group.items
-    .filter((item) => item.resource && !item.somenteAdmin)
+    .filter((item) => item.resource && !item.somenteAdmin && !item.atalho)
     .map((item) => ({
       resource: item.resource as string,
       label: item.label.trim(),

@@ -8,6 +8,8 @@ import { LayoutDashboard } from "lucide-react";
 export interface NavItem {
   /** Só administradores veem e acessam (não aparece na tela de permissões). */
   somenteAdmin?: boolean;
+  /** Segundo atalho para uma tela que já está em outro grupo (não duplica a permissão). */
+  atalho?: boolean;
   href: string;
   label: string;
   resource?: string;
