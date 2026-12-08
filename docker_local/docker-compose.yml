@@ -211,7 +211,7 @@ services:
     build: { context: ../ILoca-Front, dockerfile: ../docker_local/frontend.Dockerfile }
     restart: on-failure
     ports:
-      - "127.0.0.1:3000:3000"
+      - "${FRONT_BIND:-127.0.0.1}:3000:3000"   # FRONT_BIND=0.0.0.0 no .env libera o acesso pelo celular na mesma rede
     depends_on:
       - gateway
     environment:

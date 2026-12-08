@@ -32,3 +32,11 @@ docker compose down -v                     # para tudo e ZERA o banco e os arqui
 ```
 
 Para trocar senhas/portas, copie `.env.example` para `.env` nesta pasta.
+
+## Testar pelo celular (leitura de boleto)
+
+1. Crie um `.env` nesta pasta com `FRONT_BIND=0.0.0.0` e rode `docker compose up -d front`.
+2. Descubra o IP do PC (`ipconfig`, "Endereço IPv4", ex.: 192.168.0.15) e, no celular na mesma rede Wi-Fi,
+   abra `http://192.168.0.15:3000`. Se não abrir, libere a porta 3000 no Firewall do Windows (rede privada).
+3. Em `http://` o navegador só permite **"Fotografar código de barras"**. O botão **"Ler com a câmera"**
+   (ao vivo) só aparece em HTTPS (produção) ou em `localhost`.
