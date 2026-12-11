@@ -57,6 +57,7 @@ import {
 import { ContasBancarias, FluxoMes } from "@/lib/types";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 export function Fluxo() {
   const [contas, setContas] = useState<ContasBancarias[]>([]);
@@ -165,6 +166,7 @@ export function Fluxo() {
   }, [search, pageSize]);
 
   const paginatedContas = paginate(sortedContas, page, pageSize);
+  const selecao = useSelecaoLote(sortedContas.map((x) => x.id));
 
   const openNewConta = () => {
     setEditingConta(null);
@@ -312,9 +314,11 @@ export function Fluxo() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="fluxo" nome="conta bancária" nomePlural="contas bancárias" urlDe={(id) => `/api/contas-bancarias/${id}`} aoConcluir={() => fetchContas()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border hover:bg-transparent">
+                      <CabecalhoSelecao selecao={selecao} ids={paginatedContas.map((x) => x.id)} />
                       <SortableTableHead<ContasBancarias> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.nome} />
                       <SortableTableHead<ContasBancarias> label="Banco" sortKey="banco" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.banco} />
                       <SortableTableHead<ContasBancarias> label="Agencia/Conta" sortKey="agencia_conta" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => `${conta.agencia} ${conta.conta}`} />
@@ -330,6 +334,7 @@ export function Fluxo() {
                   <TableBody>
                     {paginatedContas.map((c) => (
                       <TableRow key={c.id} className="border-border">
+                        <CelulaSelecao selecao={selecao} id={c.id} />
                         <TableCell className="font-bold text-foreground uppercase">
                           {c.nome}
                         </TableCell>

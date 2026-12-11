@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SortableListControls, useSortableData } from "@/components/ui/sortable-table";
 import type { RevisaoForm, EquipamentoRevisao, ManutencaoRevisao, Revisao } from "@/lib/types";
+import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 /** Data de hoje no fuso do usuário (toISOString usaria UTC e viraria "amanhã" à noite). */
 function hojeLocal() {
@@ -390,6 +391,7 @@ export default function AcompRevisaoPage() {
     sortDirection,
     toggleSort,
   } = useSortableData(registros);
+  const selecao = useSelecaoLote(registrosOrdenados.map((r) => String(r.revisao.id)));
 
   const vencidas = registros.filter((item) => item.vencida).length;
 
@@ -570,6 +572,9 @@ export default function AcompRevisaoPage() {
               </CardContent>
             </Card>
           ) : (
+            <div className="space-y-3">
+            <BarraSelecaoLote selecao={selecao} modulo="acomp_revisao" nome="acompanhamento" urlDe={(id) => `/api/revisoes/${id}`} aoConcluir={() => carregar()} />
+            <SelecionarTodos selecao={selecao} ids={registrosOrdenados.map((r) => String(r.revisao.id))} />
             <div className="grid gap-4 xl:grid-cols-2">
               {registrosOrdenados.map(
                 ({
@@ -586,7 +591,8 @@ export default function AcompRevisaoPage() {
                   >
                     <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border">
                       <div>
-                        <CardTitle className="text-base">
+                        <CardTitle className="flex items-center gap-2 text-base">
+                          <CaixaSelecao selecao={selecao} id={String(revisao.id)} rotulo={nomeEquipamento(equipamento, dados.placaManual)} />
                           {nomeEquipamento(equipamento, dados.placaManual)}
                         </CardTitle>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -693,6 +699,7 @@ export default function AcompRevisaoPage() {
                   </Card>
                 ),
               )}
+            </div>
             </div>
           )}
         </main>

@@ -20,6 +20,7 @@ import {
   formatarTelefone,
 } from "@/lib/utils";
 import type { ItemCompra } from "@/lib/types";
+import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const SEM_FORNECEDOR = "Sem fornecedor";
 const vazio = { quantidade: "1", descricao: "", data: hojeISO(), fornecedor: "", vendedor: "", telefone: "" };
@@ -57,6 +58,8 @@ export function ListaCompras() {
     }
     return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [itens, mostrarCompradas]);
+  const idsVisiveis = useMemo(() => grupos.flatMap(([, lista]) => lista.map((i) => i.id)), [grupos]);
+  const selecao = useSelecaoLote(idsVisiveis);
 
   const pendentes = itens.filter((i) => i.status !== "comprada").length;
 
@@ -157,6 +160,9 @@ export function ListaCompras() {
             </label>
           </div>
 
+          <BarraSelecaoLote selecao={selecao} modulo="lista_compras" nome="item" nomePlural="itens" urlDe={(id) => `/api/lista-compras/${id}`} aoConcluir={() => carregar()} />
+          {grupos.length > 0 && <SelecionarTodos selecao={selecao} ids={idsVisiveis} />}
+
           {grupos.length === 0 && (
             <Card>
               <CardContent className="py-10 text-center text-sm text-muted-foreground">Nenhum item na lista de compras.</CardContent>
@@ -177,7 +183,9 @@ export function ListaCompras() {
                     const comprada = item.status === "comprada";
                     return (
                       <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                        <div className={comprada ? "text-muted-foreground line-through" : ""}>
+                        <div className={`flex items-start gap-2 ${comprada ? "text-muted-foreground line-through" : ""}`}>
+                          <CaixaSelecao selecao={selecao} id={item.id} rotulo={item.descricao} className="mt-0.5" />
+                          <div>
                           <strong>{Number(item.quantidade)}x</strong> {item.descricao}
                           <span className="ml-2 text-xs text-muted-foreground">{formatDate(item.data)}</span>
                           {(item.vendedor || item.telefone) && (
@@ -188,6 +196,7 @@ export function ListaCompras() {
                           {comprada && item.comprado_por && (
                             <span className="ml-2 text-xs no-underline">comprado por {item.comprado_por}</span>
                           )}
+                          </div>
                         </div>
                         <div className="flex items-center gap-2">
                           {comprada ? (

@@ -29,6 +29,7 @@ import {
   avisoErro,
 } from "@/lib/utils";
 import type { Prejuizo, ParcelaPrejuizo } from "@/lib/types";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const ROTULO: Record<string, string> = { aberto: "Em aberto", negociado: "Negociado" };
 
@@ -72,6 +73,7 @@ export function Prejuizos() {
     );
   }, [prejuizos, busca]);
   const { sortedItems, sortKey, sortDirection, toggleSort } = useSortableData(filtrados);
+  const selecao = useSelecaoLote(sortedItems.map((x) => x.id));
 
   const totalAberto = filtrados
     .filter((p) => p.status === "aberto")
@@ -199,9 +201,11 @@ export function Prejuizos() {
                 </div>
               </div>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="prejuizos" nome="prejuízo" urlDe={(id) => `/api/prejuizos/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <CabecalhoSelecao selecao={selecao} ids={sortedItems.map((x) => x.id)} />
                       <SortableTableHead<Prejuizo> label="Nº" sortKey="numero" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(p) => p.numero} />
                       <SortableTableHead<Prejuizo> label="Cliente / descrição" sortKey="cliente" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(p) => p.cliente || p.descricao} />
                       <SortableTableHead<Prejuizo> label="Vencimento original" sortKey="vencimento_original" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(p) => p.vencimento_original} />
@@ -214,13 +218,14 @@ export function Prejuizos() {
                   <TableBody>
                     {sortedItems.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                        <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                           Nenhum prejuízo registrado.
                         </TableCell>
                       </TableRow>
                     )}
                     {sortedItems.map((p) => (
                       <TableRow key={p.id}>
+                        <CelulaSelecao selecao={selecao} id={p.id} />
                         <TableCell className="font-mono text-xs">{p.numero || "-"}</TableCell>
                         <TableCell className="max-w-[16rem] sm:max-w-xs">
                           <span className="block truncate font-medium" title={p.cliente || undefined}>{p.cliente || "-"}</span>

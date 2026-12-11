@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { avisoErro, chamarApi, dataCurta, deleteRegistro, mensagemErro } from "@/lib/utils";
+import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 type Item = {
   id: number;
@@ -75,6 +76,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
   const usuario = veiculo ? usuarioLogado() : null;
   const podeEditar = usuarioPode(usuario, "manutencao:editar");
   const podeExcluir = usuarioPode(usuario, "manutencao:excluir");
+  const selecao = useSelecaoLote(itens.map((i) => i.id));
 
   async function salvar() {
     setSalvando(true);
@@ -114,11 +116,15 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
           </DialogDescription>
         </DialogHeader>
 
+        <BarraSelecaoLote selecao={selecao} modulo="manutencao" nome="item" nomePlural="itens" urlDe={(id) => `/api/plano-manutencao/${id}`} aoConcluir={() => carregar()} />
+        {podeExcluir && itens.length > 1 && <SelecionarTodos selecao={selecao} ids={itens.map((i) => i.id)} />}
         <ul className="divide-y divide-border rounded-md border border-border">
           {itens.length === 0 && <li className="p-4 text-sm text-muted-foreground">Nenhum item no plano.</li>}
           {itens.map((item) => (
             <li key={item.id} className={`flex flex-wrap items-center justify-between gap-2 p-3 text-sm ${item.vencido ? "bg-red-100 text-red-900" : ""}`}>
-              <span>
+              <span className="flex items-start gap-2">
+                {podeExcluir && <CaixaSelecao selecao={selecao} id={item.id} rotulo={item.nome} className="mt-0.5" />}
+                <span>
                 <strong>{item.nome}</strong>
                 <span className="block text-xs">
                   A cada {[item.intervaloKm ? `${numero(item.intervaloKm)} km` : "", item.intervaloHr ? `${numero(item.intervaloHr)} h` : ""].filter(Boolean).join(" / ")}
@@ -129,6 +135,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
                 <span className="block text-xs font-semibold">
                   {item.vencido ? "VENCIDO — " : ""}
                   {[situacao(item.faltaKm, "km"), situacao(item.faltaHr, "h")].filter(Boolean).join(" · ")}
+                </span>
                 </span>
               </span>
               <span className="flex gap-1">

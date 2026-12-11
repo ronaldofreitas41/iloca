@@ -74,6 +74,7 @@ import { RESPONSABILIDADES_PADRAO, SEGURO_PADRAO } from "@/lib/common";
 import { generatePropostaPDF } from "@/lib/pdf/pdfProposta";
 import { REGIME_TURNOS_FRASES, SEGURO_CONDICOES_FRASES, frasesDoGrupo, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const initialFormData: Omit<Proposta, "id"> = {
   empresaId: "",
@@ -100,6 +101,7 @@ const initialFormData: Omit<Proposta, "id"> = {
   obs: "",
   mobilTipo: "contratante",
   mobilValor: 0,
+  desmobilValor: 0,
   duracao: "12",
   tempoLocacao: 1,
   multaTipo: "com_multa",
@@ -509,6 +511,7 @@ export function Propostas() {
   }, [search, dataElaboracao, pageSize]);
 
   const paginatedPropostas = paginate(sortedPropostas, page, pageSize);
+  const selecao = useSelecaoLote(sortedPropostas.map((x) => x.id));
 
   const openNewProposta = () => {
     setEditingProposta(null);
@@ -566,6 +569,7 @@ export function Propostas() {
       obs: proposta.obs || "",
       mobilTipo: proposta.mobilTipo || "contratante",
       mobilValor: proposta.mobilValor ?? 0,
+      desmobilValor: proposta.desmobilValor ?? 0,
       duracao: proposta.duracao || "",
       tempoLocacao: proposta.tempoLocacao ?? 1,
       multaTipo: proposta.multaTipo || "com_multa",
@@ -789,9 +793,11 @@ export function Propostas() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="propostas" nome="proposta" urlDe={(id) => `/api/propostas/${id}`} aoConcluir={() => fetchPropostas()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginatedPropostas.map((x) => x.id)} />
                       <SortableTableHead<Proposta>
                         label="Número"
                         sortKey="numero"
@@ -842,6 +848,7 @@ export function Propostas() {
                   <TableBody>
                     {paginatedPropostas.map((proposta) => (
                       <TableRow key={proposta.id} className="border-border">
+                        <CelulaSelecao selecao={selecao} id={proposta.id} />
                         <TableCell className="font-mono text-xs font-semibold text-foreground">
                           {proposta.numero || proposta.id}
                         </TableCell>
@@ -1000,7 +1007,8 @@ export function Propostas() {
             campos: [
               { rotulo: "Cobrança", valor: consultando.cobrancaModo === "hora" ? "Por hora trabalhada" : "Valor fechado (mensal)" },
               { rotulo: "Valor fechado", valor: consultando.valorFechado ? formatCurrency(Number(consultando.valorFechado)) : "" },
-              { rotulo: "Mobilização", valor: consultando.mobilValor ? `${consultando.mobilTipo || ""} ${formatCurrency(consultando.mobilValor)}` : "" },
+              { rotulo: "Mobilização", valor: consultando.mobilValor ? formatCurrency(Number(consultando.mobilValor)) : "" },
+              { rotulo: "Desmobilização", valor: consultando.desmobilValor ? formatCurrency(Number(consultando.desmobilValor)) : "" },
               { rotulo: "Duração", valor: consultando.duracao },
               { rotulo: "Tempo de locação", valor: consultando.tempoLocacao },
               { rotulo: "Multa", valor: consultando.multaPct ? `${consultando.multaPct}%` : "" },
@@ -1535,19 +1543,35 @@ export function Propostas() {
                 </SelectContent>
               </Select>
               {formData.mobilTipo === "contratante" && (
-                <div className="space-y-2">
-                  <Label htmlFor="mobilValor">
-                    Valor da mobilização / desmobilização (R$)
-                  </Label>
-                  <InputMoeda
-                    id="mobilValor"
-                    value={formData.mobilValor || ""}
-                    onValueChange={(v) => setFormData({
-                        ...formData,
-                        mobilValor: Number(v),
-                      })
-                    }
-                  />
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="mobilValor">
+                      Valor da mobilização (R$)
+                    </Label>
+                    <InputMoeda
+                      id="mobilValor"
+                      value={formData.mobilValor || ""}
+                      onValueChange={(v) => setFormData({
+                          ...formData,
+                          mobilValor: Number(v),
+                        })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="desmobilValor">
+                      Valor da desmobilização (R$)
+                    </Label>
+                    <InputMoeda
+                      id="desmobilValor"
+                      value={formData.desmobilValor || ""}
+                      onValueChange={(v) => setFormData({
+                          ...formData,
+                          desmobilValor: Number(v),
+                        })
+                      }
+                    />
+                  </div>
                 </div>
               )}
             </div>

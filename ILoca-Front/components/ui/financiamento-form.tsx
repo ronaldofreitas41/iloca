@@ -64,14 +64,24 @@ export function payloadFinanciamento(f: FinanciamentoState) {
   };
 }
 
+/** Veículos: financiamento bancário ou consórcio. */
+export const MODALIDADES_VEICULO = ["CDC", "Finame", "Consórcio"];
+/** Implementos também podem ser financiados direto pela fábrica ou pelo vendedor. */
+export const MODALIDADES_IMPLEMENTO = ["CDC", "Finame", "Consórcio", "Fábrica", "Vendedor"];
+
 export function FinanciamentoForm({
   value,
   onChange,
+  modalidades = MODALIDADES_VEICULO,
 }: {
   value: FinanciamentoState;
   onChange: (valor: FinanciamentoState) => void;
+  modalidades?: string[];
 }) {
   const financiado = value.situacao_financeira === "Financiamento";
+  // na fábrica/vendedor o campo do banco guarda quem financiou
+  const rotuloCredor =
+    value.modalidade_financiamento === "Fábrica" ? "Fábrica" : value.modalidade_financiamento === "Vendedor" ? "Vendedor" : "Banco / instituição";
   const set = (parcial: Partial<FinanciamentoState>) => onChange({ ...value, ...parcial });
 
   function alterarQuantidade(texto: string) {
@@ -120,12 +130,12 @@ export function FinanciamentoForm({
               disabled={value.gerado}
             >
               <SelectTrigger>
-                <SelectValue placeholder="CDC, Finame ou consórcio" />
+                <SelectValue placeholder="Selecione a modalidade" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="CDC">CDC</SelectItem>
-                <SelectItem value="Finame">Finame</SelectItem>
-                <SelectItem value="Consórcio">Consórcio</SelectItem>
+                {modalidades.map((m) => (
+                  <SelectItem key={m} value={m}>{m}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -146,7 +156,7 @@ export function FinanciamentoForm({
               <InputMoeda value={value.entrada} onValueChange={(v) => set({ entrada: v })} />
             </div>
             <div className="space-y-2">
-              <Label>Banco / instituição</Label>
+              <Label>{rotuloCredor}</Label>
               <Input value={value.banco_financiamento} disabled={value.gerado} onChange={(e) => set({ banco_financiamento: e.target.value })} />
             </div>
             <div className="space-y-2">

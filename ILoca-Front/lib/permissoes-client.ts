@@ -22,11 +22,10 @@ function chaveDoServidor(chave: string) {
   return `${m[1]}:${m[2] === "excluir" ? "excluir" : "editar"}`;
 }
 
-/** ADMIN pode tudo na própria empresa; os demais só o que foi concedido, e nunca excluem. */
+/** ADMIN pode tudo na própria empresa; os demais só o que foi concedido em Permissões (inclusive excluir). */
 export function usuarioPode(usuario: Usuario | null, chave: string) {
   if (!usuario) return false;
   if (ehAdmin(usuario)) return true;
-  if (chaveDoServidor(chave).endsWith(":excluir")) return false; // só o usuário master exclui
   const permissoes = normalizarPermissoes(usuario.permissoes);
   return permissoes[chaveDoServidor(chave)] === true;
 }

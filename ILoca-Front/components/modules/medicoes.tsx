@@ -78,6 +78,7 @@ import {
   avisoErro,
   avisoSucesso,
 } from "@/lib/utils";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 export const TIPO_HORA = "Valor por Hora";
 export const TIPO_MENSAL = "Valor Mensal";
@@ -829,6 +830,7 @@ export function Medicoes() {
       .includes(busca.toLowerCase());
   });
   const { sortedItems: medicoesOrdenadas, sortKey, sortDirection, toggleSort } = useSortableData(filtradas);
+  const selecao = useSelecaoLote(medicoesOrdenadas.map((x) => x.id));
 
   const principalAprovada = (medicao: MedicaoApi) =>
     medicoes.find((m) => String(m.id) === String(medicao.medicao_principal_id))?.status === "aprovado";
@@ -909,9 +911,11 @@ export function Medicoes() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="medicoes" nome="medição" nomePlural="medições" urlDe={(id) => `/api/medicoes/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <CabecalhoSelecao selecao={selecao} ids={medicoesOrdenadas.map((x) => x.id)} />
                       <SortableTableHead<MedicaoApi> label="Nº" sortKey="numero" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(m) => m.numero} />
                       <SortableTableHead<MedicaoApi> label="Tipo" sortKey="papel" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(m) => m.papel} />
                       <SortableTableHead<MedicaoApi> label="Empresa" sortKey="empresa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(m) => nomeEmpresa(m.empresa_emitente_id)} />
@@ -931,6 +935,7 @@ export function Medicoes() {
                       const bloqueadaPorContratante = ehParceiro && aguardando && !principalAprovada(medicao);
                       return (
                         <TableRow key={medicao.id}>
+                          <CelulaSelecao selecao={selecao} id={medicao.id} />
                           <TableCell className="font-mono text-xs">{medicao.numero || medicao.id}</TableCell>
                           <TableCell>{ehParceiro ? "Parceiro" : "Contratante"}</TableCell>
                           <TableCell>{nomeEmpresa(medicao.empresa_emitente_id)}</TableCell>

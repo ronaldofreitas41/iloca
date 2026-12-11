@@ -80,6 +80,9 @@ public class Proposta extends TenantEntity {
     @Column(name = "mobil_valor", precision = 15, scale = 2)
     private BigDecimal mobilValor;
 
+    @Column(name = "desmobil_valor", precision = 15, scale = 2)
+    private BigDecimal desmobilValor;
+
     @Column(name = "duracao", columnDefinition = "text")
     private String duracao;
 

@@ -1,6 +1,7 @@
 package br.com.iloca.cadastros.services;
 
 import br.com.iloca.shared.error.ApiException;
+import br.com.iloca.shared.report.Coluna;
 import br.com.iloca.shared.report.ConsultaJdbc;
 import br.com.iloca.shared.report.Relatorio;
 import br.com.iloca.shared.report.Relatorios;
@@ -38,7 +39,8 @@ public class RelatorioCadastrosService {
     public Relatorio gerar(Sessao s, String tipo, String inicio, String fim) {
         Long tenant = s.exigir("relatorios", Acao.VER);
         return switch (tipo == null ? "" : tipo) {
-            case "estoque" -> estoque(tenant);
+            case "estoque" -> estoque(tenant, true);
+            case "estoque-sem-custo" -> estoque(tenant, false);
             case "pneus-estoque" -> pneusEstoque(tenant);
             case "pneus" -> pneus(tenant, Relatorios.periodo(inicio, fim));
             case "frota" -> frota(tenant);
@@ -46,7 +48,8 @@ public class RelatorioCadastrosService {
         };
     }
 
-    private Relatorio estoque(Long t) {
+    /** Estoque (posição atual). Sem custo: só quantidades, os valores nem saem do servidor. */
+    private Relatorio estoque(Long t, boolean comCusto) {
         List<Map<String, Object>> linhas = new ArrayList<>();
         for (Map<String, Object> i : jdbc.linhas("""
                 SELECT codigo, descricao, categoria, quantidade, estoque_minimo, custo_unitario FROM estoque
@@ -60,14 +63,19 @@ public class RelatorioCadastrosService {
             l.put("categoria", txt(i.get("categoria")));
             l.put("quantidade", qtd);
             l.put("minimo", i.get("estoque_minimo") instanceof Number n ? n.doubleValue() : 0);
-            l.put("custo", custo);
-            l.put("total", arredondar(qtd * custo));
+            if (comCusto) {
+                l.put("custo", custo);
+                l.put("total", arredondar(qtd * custo));
+            }
             linhas.add(l);
         }
-        return montar("Estoque (posição atual)",
-                List.of(col("codigo", "Código"), col("descricao", "Descrição"), col("categoria", "Categoria"), col("quantidade", "Qtd", "numero"),
-                        col("minimo", "Mínimo", "numero"), col("custo", "Custo un.", "moeda"), col("total", "Total", "moeda")),
-                linhas, List.of("quantidade", "total"));
+        List<Coluna> colunas = new ArrayList<>(List.of(col("codigo", "Código"), col("descricao", "Descrição"),
+                col("categoria", "Categoria"), col("quantidade", "Qtd", "numero"), col("minimo", "Mínimo", "numero")));
+        if (!comCusto)
+            return montar("Estoque sem custo (posição atual)", colunas, linhas, List.of("quantidade"));
+        colunas.add(col("custo", "Custo un.", "moeda"));
+        colunas.add(col("total", "Total", "moeda"));
+        return montar("Estoque com custo (posição atual)", colunas, linhas, List.of("quantidade", "total"));
     }
 
     /** Frota (posição atual): um veículo/equipamento por linha. */

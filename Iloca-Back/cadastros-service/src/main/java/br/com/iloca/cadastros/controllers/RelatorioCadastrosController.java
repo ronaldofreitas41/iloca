@@ -20,7 +20,7 @@ public class RelatorioCadastrosController {
         this.service = service;
     }
 
-    /** tipo: estoque | pneus-estoque | pneus (inicio/fim só para pneus). */
+    /** tipo: estoque | estoque-sem-custo | pneus-estoque | pneus (inicio/fim só para pneus). */
     @Get
     public Relatorio gerar(Authentication auth, @QueryValue String tipo, @Nullable @QueryValue String inicio, @Nullable @QueryValue String fim) {
         return service.gerar(Sessao.de(auth), tipo, inicio, fim);

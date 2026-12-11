@@ -61,6 +61,7 @@ import {
 } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 export function ComponenteEstoque() {
   const [itens, setItens] = useState<Estoque[]>([]);
@@ -261,6 +262,7 @@ export function ComponenteEstoque() {
   }, [search, pageSize]);
 
   const paginatedItens = paginate(sortedItens, page, pageSize);
+  const selecao = useSelecaoLote(sortedItens.flatMap((x) => (x.id == null ? [] : [x.id])));
 
   const openViewItem = (item: Estoque) => {
     setSelectedItem(item);
@@ -502,9 +504,11 @@ export function ComponenteEstoque() {
 
               {/* Tabela estilo MH3 */}
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="estoque" nome="item" nomePlural="itens" urlDe={(id) => `/api/estoque/${id}`} aoConcluir={() => fetchEstoque()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-b border-gray-200 hover:bg-transparent dark:border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginatedItens.flatMap((x) => (x.id == null ? [] : [x.id]))} />
                       <SortableTableHead<Estoque> label="CÓD." sortKey="codigo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.codigo} />
                       <SortableTableHead<Estoque> label="DESCRIÇÃO" sortKey="descricao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.descricao} />
                       <SortableTableHead<Estoque> label="CAT." sortKey="categoria" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.categoria} />
@@ -524,7 +528,7 @@ export function ComponenteEstoque() {
                   <TableBody>
                     {paginatedItens.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={11} className="text-center py-6 text-gray-400 text-xs">
+                        <TableCell colSpan={12} className="text-center py-6 text-gray-400 text-xs">
                           Nenhum produto cadastrado no estoque.
                         </TableCell>
                       </TableRow>
@@ -540,6 +544,7 @@ export function ComponenteEstoque() {
                             key={item.codigo}
                             className="border-b border-gray-100 hover:bg-gray-50/80 dark:border-border dark:hover:bg-muted/50 text-xs"
                           >
+                            {item.id == null ? <TableCell className="w-10" /> : <CelulaSelecao selecao={selecao} id={item.id} rotulo={item.descricao} />}
                             <TableCell className="font-mono text-gray-500 py-3">
                               {item.codigo}
                             </TableCell>

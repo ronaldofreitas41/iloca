@@ -35,6 +35,7 @@ import { compartilharWhatsApp } from "@/lib/whatsapp";
 import { Mobilizacao, MobilizacaoForm } from "@/lib/types";
 import { generateMobilizacaoPDF } from "../../lib/pdf/pdfMobilizacao";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 
 
@@ -234,6 +235,7 @@ export function Mobilizacoes() {
     sortDirection,
     toggleSort,
   } = useSortableData(filtradas);
+  const selecao = useSelecaoLote(mobilizacoesOrdenadas.map((x) => x.id));
 
   function alterar(campo: keyof MobilizacaoForm, valor: any) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
@@ -562,9 +564,11 @@ export function Mobilizacoes() {
           <Card>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="mobilizacao" nome="mobilização" nomePlural="mobilizações" urlDe={(id) => `/api/mobilizacoes/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/50">
+                      <CabecalhoSelecao selecao={selecao} ids={mobilizacoesOrdenadas.map((x) => x.id)} />
                       <SortableTableHead<Mobilizacao> label="Código" sortKey="codigo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.codigo || item.id} />
                       <SortableTableHead<Mobilizacao> label="Tipo" sortKey="tipo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.tipo} />
                       <SortableTableHead<Mobilizacao> label="Tipo de Equipamento" sortKey="tipo_equipamento" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.tipo_equipamento} />
@@ -581,6 +585,7 @@ export function Mobilizacoes() {
                     {filtradas.length > 0 ? (
                       mobilizacoesOrdenadas.map((mobilizacao) => (
                         <TableRow key={String(mobilizacao.id)} className="hover:bg-muted/50 transition-colors">
+                          <CelulaSelecao selecao={selecao} id={mobilizacao.id} />
                           <TableCell className="whitespace-nowrap font-medium text-primary">
                             <div className="flex flex-col gap-1">
                               <span>{mobilizacao.codigo || `MOB-${String(mobilizacao.id).padStart(5, "0")}`}</span>
@@ -684,7 +689,7 @@ export function Mobilizacoes() {
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
+                        <TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">
                           Nenhuma mobilização encontrada.
                         </TableCell>
                       </TableRow>

@@ -3,8 +3,6 @@ import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 import { ApiResponse, Cliente, Permissoes } from "./types";
 import { requestDeleteAuthorization } from "./delete-authorization-client";
-import { usuarioLogado } from "./permissoes-client";
-import { ehAdmin, ehSuperAdmin } from "./sessao";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -236,11 +234,6 @@ export async function getNomesClientes(): Promise<string[]> {
 }
 
 export async function deleteRegistro(url: string): Promise<boolean> {
-  const usuario = usuarioLogado();
-  if (usuario && !ehAdmin(usuario) && !ehSuperAdmin(usuario)) {
-    avisoErro("Somente o usuário master (administrador) pode excluir registros.");
-    return false;
-  }
   const autorizacao = await requestDeleteAuthorization();
   if (!autorizacao) return false;
 
@@ -265,6 +258,53 @@ export async function deleteRegistro(url: string): Promise<boolean> {
   }
 
   return true;
+}
+
+/**
+ * Exclusão em lote: pede a senha uma vez e apaga um registro por vez (em sequência, para não estourar o
+ * limite de tentativas de senha do servidor). Para na primeira recusa de senha; as demais recusas
+ * (ex.: registro com vínculo) são resumidas em um aviso. Devolve quantos foram excluídos.
+ */
+export async function deleteRegistros(urls: string[]): Promise<number> {
+  if (urls.length === 0) return 0;
+  const autorizacao = await requestDeleteAuthorization();
+  if (!autorizacao) return 0;
+
+  let excluidos = 0;
+  const falhas: string[] = [];
+  for (const url of urls) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "DELETE",
+        credentials: "include",
+        headers: { "X-Confirmacao-Senha": encodeURIComponent(autorizacao.senha) },
+      });
+    } catch {
+      falhas.push("sem conexão com o servidor");
+      break;
+    }
+    if (response.ok) {
+      excluidos++;
+      continue;
+    }
+    const data = await response.json().catch(() => null);
+    const mensagem: string = data?.error || "Não foi possível excluir o registro.";
+    // senha errada, muitas tentativas ou sem permissão valem para todos: não adianta seguir
+    if (response.status === 403 || response.status === 429 || response.status === 401) {
+      falhas.push(mensagem);
+      break;
+    }
+    falhas.push(mensagem);
+  }
+
+  if (excluidos > 0) avisoSucesso(excluidos === 1 ? "1 registro excluído." : `${excluidos} registros excluídos.`);
+  if (falhas.length > 0) {
+    const naoExcluidos = urls.length - excluidos;
+    const motivos = [...new Set(falhas)].slice(0, 3).join(" ");
+    avisoErro(`${naoExcluidos} ${naoExcluidos === 1 ? "registro não foi excluído" : "registros não foram excluídos"}. ${motivos}`);
+  }
+  return excluidos;
 }
 
 export async function getPlacas(): Promise<string[]> {

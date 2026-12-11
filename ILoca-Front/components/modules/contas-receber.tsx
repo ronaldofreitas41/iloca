@@ -62,6 +62,7 @@ import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const TITULOS: Record<AcaoContaReceber, { titulo: string; descricao: string; botao: string }> = {
   receber: {
@@ -256,6 +257,7 @@ export function ContasReceber() {
   }, [busca, filtroStatus, dateFrom, dateTo, pageSize]);
 
   const contasPaginadas = paginate(contasOrdenadas, page, pageSize);
+  const selecao = useSelecaoLote(contasOrdenadas.map((x) => x.id));
   const totalFiltrado = filtradas.reduce((t, c) => t + (Number(c.valor_total) || 0), 0);
 
   return (
@@ -357,9 +359,11 @@ export function ContasReceber() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="contas_receber" nome="conta a receber" nomePlural="contas a receber" urlDe={(id) => `/api/contas-receber/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <CabecalhoSelecao selecao={selecao} ids={contasPaginadas.map((x) => x.id)} />
                       <SortableTableHead<ContaReceber> label="Lançamento" sortKey="numero" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.numero} />
                       <SortableTableHead<ContaReceber> label="Descrição" sortKey="observacoes" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.observacoes} />
                       <SortableTableHead<ContaReceber> label="Contratante / Parceiro" sortKey="cliente" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(conta) => conta.cliente} />
@@ -382,6 +386,7 @@ export function ContasReceber() {
                         conta.vencimento_original.slice(0, 10) !== conta.data_vencimento.slice(0, 10);
                       return (
                         <TableRow key={conta.id}>
+                          <CelulaSelecao selecao={selecao} id={conta.id} />
                           <TableCell className="font-mono text-xs">
                             {conta.numero || "-"}
                             <span className="block font-sans text-[11px] text-muted-foreground">

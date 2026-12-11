@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import type { ChecklistModel, ChecklistItemTela } from "@/lib/types";
+import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const emptyModel = { nome: "", categoria: "" };
 
@@ -84,6 +85,7 @@ export function ComponenteChecklist() {
     sortDirection,
     toggleSort,
   } = useSortableData(modelosFiltrados);
+  const selecao = useSelecaoLote(modelosOrdenados.map((m) => m.id));
 
   function openNewModel() {
     setEditingModel(null);
@@ -220,12 +222,15 @@ export function ComponenteChecklist() {
             />
           </div>
           <div className="space-y-3">
+            <BarraSelecaoLote selecao={selecao} modulo="checklist" nome="modelo" urlDe={(id) => `/api/checklists/${id}`} aoConcluir={() => fetchData()} />
+            {modelosOrdenados.length > 0 && <SelecionarTodos selecao={selecao} ids={modelosOrdenados.map((m) => m.id)} />}
             {modelosOrdenados.map((modelo) => {
               const modeloItens = itens.filter((item) => item.checklist_id === modelo.id);
               return (
                 <section key={modelo.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-3 py-3 sm:px-4">
                     <div className="flex items-center gap-2">
+                      <CaixaSelecao selecao={selecao} id={modelo.id} rotulo={modelo.nome} />
                       <h2 className="text-sm font-extrabold uppercase text-slate-800">{modelo.nome}</h2>
                       <span className="text-[9px] text-slate-400">{modelo.categoria || "Checklist"}</span>
                       {autoria[String(modelo.id)]?.criadoPor && (

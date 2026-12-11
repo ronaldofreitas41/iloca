@@ -52,6 +52,7 @@ import type {
   PendenciaReposicao,
   RetornoItem,
 } from "@/lib/types";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -133,7 +134,7 @@ export function Pneus() {
 
   useEffect(() => setUsuario(usuarioLogado()), []);
   const pode = (chave: string) => usuarioPode(usuario, chave);
-  const ehAdmin = String(usuario?.perfil ?? "").toLowerCase() === "admin";
+  const podeMarca = usuarioPode(usuario, "pneus-editar");
 
   async function carregarTudo() {
     try {
@@ -201,6 +202,7 @@ export function Pneus() {
     });
   }, [pneus, search, filtroSituacao, filtroCondicao, pneusEmRomaneio]);
   const { sortedItems: pneusOrdenados } = useSortableData(filtrados);
+  const selecao = useSelecaoLote(pneusOrdenados.map((x) => x.id));
 
   // ── Cadastro ──
   function abrirNovo() {
@@ -485,9 +487,11 @@ export function Pneus() {
               </div>
 
               <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                <BarraSelecaoLote selecao={selecao} modulo="pneus" nome="pneu" urlDe={(id) => `/api/pneus/${id}`} aoConcluir={() => carregarTudo()} />
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <CabecalhoSelecao selecao={selecao} ids={pneusOrdenados.map((x) => x.id)} />
                       <TableHead>Código</TableHead>
                       <TableHead>Nº</TableHead>
                       <TableHead>Marca / modelo</TableHead>
@@ -503,13 +507,14 @@ export function Pneus() {
                   </TableHeader>
                   <TableBody>
                     {pneusOrdenados.length === 0 && (
-                      <TableRow><TableCell colSpan={10} className="py-8 text-center text-muted-foreground">Nenhum pneu encontrado.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={11} className="py-8 text-center text-muted-foreground">Nenhum pneu encontrado.</TableCell></TableRow>
                     )}
                     {pneusOrdenados.map((p) => {
                       const situacaoExibida = pneusEmRomaneio.has(p.id) && p.situacao === "estoque" ? "reforma" : p.situacao;
                       const badge = ROTULO_SITUACAO[situacaoExibida] ?? { label: situacaoExibida, cor: "bg-gray-100 text-gray-700" };
                       return (
                         <TableRow key={p.id}>
+                          <CelulaSelecao selecao={selecao} id={p.id} />
                           <TableCell className="font-mono text-xs">{p.codigo || "-"}</TableCell>
                           <TableCell className="font-semibold">{p.numero}</TableCell>
                           <TableCell className="text-xs">{p.marca} {p.modelo}</TableCell>
@@ -543,7 +548,7 @@ export function Pneus() {
                                   <Ban className="h-4 w-4" />
                                 </Button>
                               )}
-                              {ehAdmin && p.situacao === "estoque" && (
+                              {pode("pneus-excluir") && p.situacao === "estoque" && (
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Excluir" onClick={() => excluir(p)}>
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -582,7 +587,7 @@ export function Pneus() {
                       {pode("pneus-romaneio") && r.status === "aberto" && (
                         <Button size="sm" onClick={() => abrirRetorno(r)}><RotateCcw className="mr-1 h-4 w-4" /> Lançar retorno</Button>
                       )}
-                      {ehAdmin && r.status === "aberto" && r.itens.every((i) => !i.resultado) && (
+                      {pode("pneus-excluir") && r.status === "aberto" && r.itens.every((i) => !i.resultado) && (
                         <Button size="sm" variant="ghost" className="text-destructive" aria-label="Excluir romaneio" onClick={() => excluirRomaneio(r)}><Trash2 className="h-4 w-4" /></Button>
                       )}
                     </div>
@@ -648,11 +653,11 @@ export function Pneus() {
               <Input
                 value={form.marca}
                 onChange={(e) => setForm({ ...form, marca: e.target.value })}
-                readOnly={!!editing && !ehAdmin}
-                disabled={!!editing && !ehAdmin}
-                title={editing && !ehAdmin ? "Somente administradores podem alterar a marca." : undefined}
+                readOnly={!!editing && !podeMarca}
+                disabled={!!editing && !podeMarca}
+                title={editing && !podeMarca ? "Seu usuário não tem permissão para alterar a marca." : undefined}
               />
-              {editing && !ehAdmin && <p className="text-[11px] text-muted-foreground">Somente administradores podem alterar a marca.</p>}
+              {editing && !podeMarca && <p className="text-[11px] text-muted-foreground">Seu usuário não tem permissão para alterar a marca.</p>}
             </div>
             <div className="space-y-2">
               <Label>Modelo</Label>

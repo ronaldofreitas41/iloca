@@ -50,6 +50,7 @@ import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 // Funções auxiliares de formatação
 export function ContasPagar() {
@@ -137,6 +138,7 @@ export function ContasPagar() {
   }, [search, categoryFilter, statusFilter, dateFrom, dateTo, placaFilter, pageSize]);
 
   const paginatedDespesas = paginate(sortedDespesas, page, pageSize);
+  const selecao = useSelecaoLote(sortedDespesas.map((x) => x.id));
 
   const openNewDespesa = () => {
     setEditingDespesa(null);
@@ -433,9 +435,11 @@ export function ContasPagar() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
+            <BarraSelecaoLote selecao={selecao} modulo="contas_pagar" nome="conta a pagar" nomePlural="contas a pagar" urlDe={(id) => `/api/despesas/${id}`} aoConcluir={() => fetchDespesas()} />
             <Table>
               <TableHeader>
                 <TableRow className="border-border">
+                  <CabecalhoSelecao selecao={selecao} ids={paginatedDespesas.map((x) => x.id)} />
                   <SortableTableHead<Despesa> label="Nº Desp." sortKey="num_desp" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.num_desp} />
                   <SortableTableHead<Despesa> label="Descrição" sortKey="descricao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.descricao} />
                   <SortableTableHead<Despesa> label="Categoria" sortKey="categoria" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(despesa) => despesa.categoria} />
@@ -452,6 +456,7 @@ export function ContasPagar() {
               <TableBody>
                 {paginatedDespesas.map((despesa) => (
                   <TableRow key={despesa.id} className="border-border">
+                    <CelulaSelecao selecao={selecao} id={despesa.id} />
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {despesa.num_desp || "-"}
                     </TableCell>

@@ -67,6 +67,7 @@ import {
 } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const prazoTexto = (dias: number) =>
   dias < 0 ? `vencida há ${-dias} dia(s)` : dias === 0 ? "vence hoje" : `vence em ${dias} dia(s)`;
@@ -188,6 +189,7 @@ export function ComponenteAjudaMotorista() {
   }, [search, dateFrom, dateTo, pageSize]);
 
   const paginatedAjudas = paginate(sortedAjudas, page, pageSize);
+  const selecao = useSelecaoLote(sortedAjudas.map((x) => x.id));
 
   const openNewAjuda = () => {
     setEditingAjuda(null);
@@ -428,9 +430,11 @@ export function ComponenteAjudaMotorista() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="ajudas_motoristas" nome="ajuda" urlDe={(id) => `/api/ajudas-motorista/${id}`} aoConcluir={() => fetchAjudas()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginatedAjudas.map((x) => x.id)} />
                       <SortableTableHead<Ajuda_Motorista> label="Data" sortKey="data" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => ajuda.data} />
                       <SortableTableHead<Ajuda_Motorista> label="Motorista / Empresa" sortKey="motorista_empresa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.motorista} ${ajuda.empresa}`} />
                       <SortableTableHead<Ajuda_Motorista> label="Placa / Contato" sortKey="placa_contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.placa} ${ajuda.telefone}`} />
@@ -446,6 +450,7 @@ export function ComponenteAjudaMotorista() {
                   <TableBody>
                     {paginatedAjudas.map((ajuda) => (
                       <TableRow key={ajuda.id} className="border-border">
+                        <CelulaSelecao selecao={selecao} id={ajuda.id} />
                         <TableCell className="text-xs text-muted-foreground">
                           {formatDate(ajuda.data)}
                         </TableCell>

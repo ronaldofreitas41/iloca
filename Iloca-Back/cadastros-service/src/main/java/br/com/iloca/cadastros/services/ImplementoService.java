@@ -43,7 +43,7 @@ public class ImplementoService extends CrudService<Implemento, Long, ImplementoR
     @Override
     @Transactional
     public ImplementoResponseDTO criar(Sessao s, ImplementoRequestDTO r) {
-        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true);
+        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true, Parcelas.MODALIDADES_IMPLEMENTO);
         ImplementoResponseDTO salvo = super.criar(s, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, salvo.id(), parcelas);
@@ -53,7 +53,7 @@ public class ImplementoService extends CrudService<Implemento, Long, ImplementoR
     @Override
     @Transactional
     public ImplementoResponseDTO atualizar(Sessao s, Long id, ImplementoRequestDTO r) {
-        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false);
+        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false, Parcelas.MODALIDADES_IMPLEMENTO);
         ImplementoResponseDTO salvo = super.atualizar(s, id, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, id, parcelas);

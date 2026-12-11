@@ -86,6 +86,7 @@ import {
 } from "@/lib/types";
 import { StatusSelect } from "@/components/ui/status-select";
 import { compartilharWhatsApp } from "@/lib/whatsapp";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 
 const formularioInicial: ManutencaoForm = {
@@ -486,7 +487,19 @@ export function Manutencoes() {
     const ult = ultimoIntervalo(id);
     setIntervaloKm(ult.km);
     setIntervaloHr(ult.hr);
-    setForm((atual) => ({ ...atual, pkm: ult.km ? somar(atual.km, ult.km) : atual.pkm, phr: ult.hr ? somar(atual.hr, ult.hr) : atual.phr }));
+    // KM e horímetro vêm da frota (leitura atual do veículo); o usuário ainda pode corrigir.
+    const leitura = (valor: unknown) => (Number(valor) > 0 ? String(Number(valor)) : "");
+    setForm((atual) => {
+      const km = leitura(equipamento?.km_atual) || atual.km;
+      const hr = leitura(equipamento?.horimetro) || atual.hr;
+      return {
+        ...atual,
+        km,
+        hr,
+        pkm: ult.km ? somar(km, ult.km) : atual.pkm,
+        phr: ult.hr ? somar(hr, ult.hr) : atual.phr,
+      };
+    });
     alterarCampo("placa", equipamento?.placa || "");
     alterarCampo(
       "eqLbl",
@@ -603,7 +616,7 @@ export function Manutencoes() {
     if (form.tipo === "PREVENTIVA") {
       if (!form.eqId) return avisoAtencao("Na preventiva, selecione um veículo da frota para atualizar o Acompanhamento de Revisão.");
       if (!form.km && !form.hr) return avisoAtencao("Na preventiva, informe o KM ou o horímetro atual.");
-      if (!form.pkm && !form.phr) return avisoAtencao("Na preventiva, informe o intervalo ou a próxima revisão.");
+      if (!form.pkm && !form.phr) return avisoAtencao("Na preventiva, informe o intervalo de revisão (KM ou H).");
     }
 
     // o servidor recusa pedidos acima de 10 MB
@@ -724,6 +737,10 @@ export function Manutencoes() {
     );
   });
 
+  // OS finalizada não pode ser excluída (precisa reabrir antes): fica fora da seleção
+  const excluivel = (m: ManutencaoApi) => statusDaOS(m.status) !== "finalizada";
+  const selecao = useSelecaoLote(filtradas.filter(excluivel).map((m) => m.id));
+
   function renderTabela(
     titulo: string,
     registros: ManutencaoApi[],
@@ -752,6 +769,7 @@ export function Manutencoes() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <CabecalhoSelecao selecao={selecao} ids={registros.filter(excluivel).map((m) => m.id)} />
                   <SortableTableHead<ManutencaoApi> label="O.S." sortKey="osNum" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(manutencao) => manutencao.osNum} />
                   <SortableTableHead<ManutencaoApi> label="Equipamento" sortKey="eqLbl" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(manutencao) => manutencao.eqLbl} />
                   <SortableTableHead<ManutencaoApi> label="Placa" sortKey="placa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(manutencao) => manutencao.placa} />
@@ -771,6 +789,7 @@ export function Manutencoes() {
                     key={manutencao.id}
                     className="transition-colors"
                   >
+                    {excluivel(manutencao) ? <CelulaSelecao selecao={selecao} id={manutencao.id} rotulo={`OS ${manutencao.osNum ?? ""}`} /> : <TableCell className="w-10" />}
                     <TableCell className="text-xs">
                       <span className="rounded-md bg-muted px-2 py-1 font-mono text-[11px] text-muted-foreground">
                         {manutencao.osNum || "-"}
@@ -1003,6 +1022,7 @@ export function Manutencoes() {
           </Card>
 
           {/* Tabelas por status */}
+          <BarraSelecaoLote selecao={selecao} modulo="manutencao" nome="OS" nomePlural="OS" urlDe={(id) => `/api/manutencoes/${id}`} aoConcluir={async () => { await carregar(); await carregarPneus(); }} />
           {renderTabela("OS em aberto", pendentes, "abertas")}
           {renderTabela("OS finalizadas", concluidas, "concluidas")}
           {renderTabela("Outras Manutenções", outras, "outras")}
@@ -1195,14 +1215,6 @@ export function Manutencoes() {
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Intervalo de revisão H</Label>
                   <Input type="number" min="0" placeholder="Ex.: 250" value={intervaloHr} onChange={(event) => alterarIntervalo("hr", event.target.value)} className="h-10 bg-muted/20" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão KM (calculada)</Label>
-                  <Input type="number" value={form.pkm} onChange={(event) => alterarCampo("pkm", event.target.value)} className="h-10 bg-muted/20" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Próx. revisão H (calculada)</Label>
-                  <Input type="number" value={form.phr} onChange={(event) => alterarCampo("phr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
                 <PlanoNaOS
                   key={editing?.id ?? "nova"}

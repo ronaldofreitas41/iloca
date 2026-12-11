@@ -63,6 +63,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     onChange([...proximo]);
   }
 
+  /** Marcar área libera acessar e criar/editar; excluir continua sendo escolhido módulo a módulo (ou pelo acesso total). */
   function alternarGrupo(lista: string[], marcado: boolean) {
     const proximo = new Set(concedidas);
     for (const m of lista) {
@@ -92,12 +93,13 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     onChange([...proximo]);
   }
 
-  // excluir é exclusivo do usuário master: não se concede
-  const marcarTudo = () => onChange(catalogo.filter((c) => !c.endsWith(":excluir")));
+  // Libera acessar, criar/editar e excluir em todos os módulos do catálogo (que nunca inclui poderes de ADMIN).
+  const marcarTudo = () => onChange([...catalogo]);
   const somenteVer = () => onChange([...modulos]);
   const limpar = () => onChange([]);
+  const acessoTotal = catalogo.length > 0 && catalogo.every((c) => concedidas.has(c));
 
-  const celula = (modulo: string, acao: "" | ":editar" | ":excluir") => (
+  const celula = (modulo: string, acao: "" | ":editar" | ":excluir") => !catalogoSet.has(modulo + acao) ? null : (
     <input
       type="checkbox"
       className="h-4 w-4 cursor-pointer accent-[var(--color-brand,#f2531b)]"
@@ -110,6 +112,22 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
 
   return (
     <div className="space-y-3">
+      <label className={`flex items-start gap-3 rounded-xl border p-3 ${acessoTotal ? "border-primary bg-primary/5" : "border-border"} ${desabilitado ? "opacity-60" : "cursor-pointer"}`}>
+        <input
+          type="checkbox"
+          className="mt-0.5 h-4 w-4 cursor-pointer accent-[var(--color-brand,#f2531b)]"
+          checked={acessoTotal}
+          disabled={desabilitado}
+          onChange={(e) => (e.target.checked ? marcarTudo() : somenteVer())}
+        />
+        <span>
+          <span className="block text-sm font-semibold">Pode editar e excluir todas as informações</span>
+          <span className="block text-xs text-muted-foreground">
+            Libera acessar, criar/editar e excluir em todos os módulos sem ser administrador. Não dá acesso a usuários, permissões
+            nem auditoria, e toda exclusão continua pedindo a senha do usuário. Para liberar só alguns módulos, use a tabela abaixo.
+          </span>
+        </span>
+      </label>
       {!desabilitado && (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" onClick={somenteVer}>Somente visualizar</Button>
@@ -125,6 +143,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               <th className="px-3 py-2 text-left font-semibold">Módulo</th>
               <th className="w-24 px-3 py-2 text-center font-semibold">Acessar</th>
               <th className="w-24 px-3 py-2 text-center font-semibold">Criar/editar</th>
+              <th className="w-24 px-3 py-2 text-center font-semibold">Excluir</th>
             </tr>
           </thead>
           <tbody>
@@ -132,7 +151,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               const todos = grupo.modulos.every((m) => concedidas.has(m));
               return [
                 <tr key={`g-${grupo.nome}`} className="border-t border-border bg-muted/50">
-                  <td className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-foreground" colSpan={2}>{grupo.nome}</td>
+                  <td className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-foreground" colSpan={3}>{grupo.nome}</td>
                   <td className="px-3 py-2 text-right">
                     {!desabilitado && (
                       <button type="button" className="text-xs font-medium text-primary underline" onClick={() => alternarGrupo(grupo.modulos, !todos)}>
@@ -146,11 +165,12 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                     <td className="px-3 py-2 pl-6 font-medium">{rotuloDe(modulo)}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, "")}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, ":editar")}</td>
+                    <td className="px-3 py-2 text-center">{celula(modulo, ":excluir")}</td>
                   </tr>,
                   ...(modulo === "pendencias" && concedidas.has(modulo)
                     ? [
                         <tr key="blocos-pendencias" className="border-t border-border/50">
-                          <td className="px-3 py-2 pl-10" colSpan={3}>
+                          <td className="px-3 py-2 pl-10" colSpan={4}>
                             <p className="mb-2 text-xs text-muted-foreground">Liberação dos blocos (toque para liberar ou bloquear)</p>
                             <div className="flex flex-wrap gap-2">
                               {blocosPendencias.map((b) => {
@@ -168,7 +188,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                     : []),
                   ...extrasDe(modulo).map((e) => (
                     <tr key={e.chave} className="border-t border-border/50 text-xs text-muted-foreground">
-                      <td className="px-3 py-1 pl-10" colSpan={2}>{e.label}</td>
+                      <td className="px-3 py-1 pl-10" colSpan={3}>{e.label}</td>
                       <td className="px-3 py-1 text-center">
                         <input type="checkbox" className="h-4 w-4 cursor-pointer accent-[var(--color-brand,#f2531b)]" aria-label={e.label} checked={concedidas.has(e.chave)} disabled={desabilitado} onChange={(ev) => alternarExtra(modulo, e.chave, ev.target.checked)} />
                       </td>
@@ -178,10 +198,10 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               ];
             })}
             {modulos.length > 0 && grupos.length === 0 && (
-              <tr><td colSpan={3} className="px-3 py-6 text-center text-muted-foreground">Nenhum módulo encontrado.</td></tr>
+              <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Nenhum módulo encontrado.</td></tr>
             )}
             {modulos.length === 0 && (
-              <tr><td colSpan={3} className="px-3 py-6 text-center text-muted-foreground">Carregando permissões disponíveis...</td></tr>
+              <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Carregando permissões disponíveis...</td></tr>
             )}
           </tbody>
         </table>

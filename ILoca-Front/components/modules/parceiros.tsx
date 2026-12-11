@@ -38,6 +38,7 @@ import {
 } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const FORMAS_COMPRA = ["À vista", "Boleto", "Cartão de crédito", "Cartão de débito", "PIX", "Faturado"];
 const listaFormas = (texto?: string | null) => (texto || "").split(",").map((f) => f.trim()).filter(Boolean);
@@ -119,6 +120,7 @@ export function Parceiros() {
     toggleSort,
   } = useSortableData(filteredParceiros);
   const paginatedParceiros = paginate(parceirosOrdenados, page, pageSize);
+  const selecao = useSelecaoLote(parceirosOrdenados.map((x) => x.id));
 
   const openNewParceiro = () => {
     setEditingParceiro(null);
@@ -291,9 +293,11 @@ export function Parceiros() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="parceiros" nome="parceiro" urlDe={(id) => `/api/parceiros/${id}`} aoConcluir={() => fetchParceiros()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginatedParceiros.map((x) => x.id)} />
                       <SortableTableHead<Parceiro> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.nome} />
                       <SortableTableHead<Parceiro> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.cnpj} />
                       <SortableTableHead<Parceiro> label="Contato" sortKey="contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.email || item.telefone} />
@@ -307,6 +311,7 @@ export function Parceiros() {
                   <TableBody>
                     {paginatedParceiros.map((parceiro) => (
                       <TableRow key={parceiro.id} className="border-border">
+                        <CelulaSelecao selecao={selecao} id={parceiro.id} />
                         <TableCell className="font-medium text-foreground">
                           {parceiro.nome}
                         </TableCell>

@@ -58,7 +58,8 @@ import {
 } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-import { FinanciamentoForm, financiamentoInicial, payloadFinanciamento } from "@/components/ui/financiamento-form";
+import { FinanciamentoForm, MODALIDADES_IMPLEMENTO, financiamentoInicial, payloadFinanciamento } from "@/components/ui/financiamento-form";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const POSICOES_FOTO: Array<[string, string]> = [
   ["frente", "Frente"],
@@ -163,6 +164,7 @@ export function Equipamentos() {
   const { sortedItems, sortKey, sortDirection, toggleSort } = useSortableData(filtrados);
   useEffect(() => setPage(1), [search, pageSize]);
   const paginados = paginate(sortedItems, page, pageSize);
+  const selecao = useSelecaoLote(sortedItems.map((x) => x.id));
 
   function novo() {
     setEditing(null);
@@ -442,9 +444,11 @@ export function Equipamentos() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="frota" nome="veículo" urlDe={(id) => `/api/equipamentos/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginados.map((x) => x.id)} />
                       <SortableTableHead<EquipamentoApi> label="Placa / Frota" sortKey="placa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(eq) => eq.placa || eq.frota} />
                       <SortableTableHead<EquipamentoApi> label="Empresa" sortKey="empresa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(eq) => nomeEmpresa(eq.empresa_emitente_id)} />
                       <SortableTableHead<EquipamentoApi> label="Marca / Modelo" sortKey="marca_modelo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(eq) => `${eq.marca || ""} ${eq.modelo || ""}`} />
@@ -460,6 +464,7 @@ export function Equipamentos() {
                       const alertas = alertasDocumentos(eq);
                       return (
                         <TableRow key={eq.id} className="border-border">
+                          <CelulaSelecao selecao={selecao} id={eq.id} />
                           <TableCell className="font-bold text-foreground">
                             <div>{eq.placa || (eq as { serie?: string | null }).serie || "-"}</div>
                             <div className="font-mono text-xs text-muted-foreground">Frota: {eq.frota || "-"}</div>
@@ -811,7 +816,7 @@ export function Equipamentos() {
                   <Input type="date" value={implForm.data_aquisicao} onChange={(e) => setImplForm({ ...implForm, data_aquisicao: e.target.value })} />
                 </div>
               </div>
-              <FinanciamentoForm value={implFinanceiro} onChange={setImplFinanceiro} />
+              <FinanciamentoForm value={implFinanceiro} onChange={setImplFinanceiro} modalidades={MODALIDADES_IMPLEMENTO} />
             </section>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setImplDialog(false)}>Cancelar</Button>

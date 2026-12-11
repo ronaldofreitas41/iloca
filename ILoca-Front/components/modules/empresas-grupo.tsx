@@ -25,6 +25,7 @@ import {
   lerImagemComprimida,
   mensagemErro,
 } from "@/lib/utils";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const formularioInicial: EmpresaGrupoForm = {
   nome: "",
@@ -102,6 +103,7 @@ export function EmpresasGrupo() {
       );
   }, [empresas, busca]);
   const { sortedItems, sortKey, sortDirection, toggleSort } = useSortableData(filtradas);
+  const selecao = useSelecaoLote(sortedItems.map((x) => x.id));
   const editandoPrincipal = editando?.tipo === "principal";
 
   const alterar = (campo: keyof EmpresaGrupoForm, valor: string | boolean) => setForm((atual) => ({ ...atual, [campo]: valor }));
@@ -260,9 +262,11 @@ export function EmpresasGrupo() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="empresas" nome="empresa" urlDe={(id) => `/api/empresas/grupo/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <CabecalhoSelecao selecao={selecao} ids={sortedItems.map((x) => x.id)} />
                       <SortableTableHead<EmpresaGrupo> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.nome} />
                       <SortableTableHead<EmpresaGrupo> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cnpj} />
                       <SortableTableHead<EmpresaGrupo> label="CPF" sortKey="cpf" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cpf} />
@@ -275,6 +279,7 @@ export function EmpresasGrupo() {
                   <TableBody>
                     {sortedItems.map((empresa) => (
                       <TableRow key={String(empresa.id)}>
+                        <CelulaSelecao selecao={selecao} id={empresa.id} />
                         <TableCell className="font-medium">{empresa.nome}</TableCell>
                         <TableCell>{empresa.cnpj || "-"}</TableCell>
                         <TableCell>{empresa.cpf || "-"}</TableCell>

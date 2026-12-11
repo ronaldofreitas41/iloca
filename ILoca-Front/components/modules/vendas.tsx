@@ -56,6 +56,7 @@ import { gerarPdfVenda } from "@/lib/pdf/pdfVenda";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { useAutoria } from "@/lib/use-autoria";
 import type { ItemEstoqueVenda, OpcaoStatus, VendaTela, PneuVenda, VendaItemTela } from "@/lib/types";
+import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -217,6 +218,7 @@ export function Vendas() {
     sortDirection,
     toggleSort,
   } = useSortableData(filtered);
+  const selecao = useSelecaoLote(vendasOrdenadas.map((v) => v.id));
 
   // ── Recalcular totais do form ──
   function recalcularForm(items: VendaItemTela[], desconto: number) {
@@ -491,9 +493,11 @@ export function Vendas() {
               onSort={toggleSort}
             />
           </div>
+          <BarraSelecaoLote selecao={selecao} modulo="venda_avaria" nome="venda" urlDe={(id) => `/api/vendas/${id}`} aoConcluir={() => fetchVendas()} />
           <div className="bg-card rounded-lg border border-border overflow-hidden">
             {/* Cabeçalho da tabela */}
-            <div className="grid grid-cols-[90px_1fr_100px_60px_110px_130px_140px_auto] gap-2 px-4 py-2 border-b border-border bg-muted/30 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <div className="grid grid-cols-[24px_90px_1fr_100px_60px_110px_130px_140px_auto] gap-2 px-4 py-2 border-b border-border bg-muted/30 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <div><SelecionarTodos selecao={selecao} ids={vendasOrdenadas.map((v) => v.id)} semTexto /></div>
               <div>Nº</div>
               <div>Contratante/Cliente</div>
               <div>Data</div>
@@ -548,8 +552,9 @@ export function Vendas() {
                   )}
 
                   <div
-                    className={`grid grid-cols-[90px_1fr_100px_60px_110px_130px_140px_auto] gap-2 px-4 py-3 border-b border-border items-center text-sm hover:bg-muted/20 transition-colors ${isMedicao ? "bg-blue-50/30 dark:bg-blue-950/10" : ""}`}
+                    className={`grid grid-cols-[24px_90px_1fr_100px_60px_110px_130px_140px_auto] gap-2 px-4 py-3 border-b border-border items-center text-sm hover:bg-muted/20 transition-colors ${isMedicao ? "bg-blue-50/30 dark:bg-blue-950/10" : ""}`}
                   >
+                    <div><CaixaSelecao selecao={selecao} id={v.id} rotulo={`venda ${v.numero}`} /></div>
                     {/* Número */}
                     <div>
                       <span className="text-[11px] font-bold text-blue-600 bg-blue-50 dark:bg-blue-950/30 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-800 font-mono">

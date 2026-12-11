@@ -75,7 +75,7 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     @Override
     @Transactional
     public EquipamentoResponseDTO criar(Sessao s, EquipamentoRequestDTO r) {
-        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true);
+        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true, Parcelas.MODALIDADES_VEICULO);
         recusarRepetido(s.exigir("frota", Acao.EDITAR), null, r);
         EquipamentoResponseDTO salvo = super.criar(s, r);
         if (parcelas.isEmpty()) return salvo;
@@ -86,7 +86,7 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     @Override
     @Transactional
     public EquipamentoResponseDTO atualizar(Sessao s, Long id, EquipamentoRequestDTO r) {
-        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false);
+        var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false, Parcelas.MODALIDADES_VEICULO);
         Long tenant = s.exigir("frota", Acao.EDITAR);
         recusarRepetido(tenant, carregar(tenant, id), r);
         EquipamentoResponseDTO salvo = super.atualizar(s, id, r);

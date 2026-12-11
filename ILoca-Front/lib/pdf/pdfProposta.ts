@@ -421,7 +421,11 @@ export function generatePropostaPDF(
   drawParagraph(
     proposta.mobilTipo === "mh3"
       ? `Por conta da ${nomeEmpresa || "CONTRATADA"}.`
-      : `Por conta da CONTRATANTE${proposta.mobilValor ? ` — ${formatCurrency(proposta.mobilValor)}` : ""}.`,
+      : [
+          "Por conta da CONTRATANTE.",
+          proposta.mobilValor ? `Valor da mobilização: ${formatCurrency(Number(proposta.mobilValor))}.` : "",
+          proposta.desmobilValor ? `Valor da desmobilização: ${formatCurrency(Number(proposta.desmobilValor))}.` : "",
+        ].filter(Boolean).join("\n"),
     { size: 10 },
   );
 

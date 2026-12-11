@@ -60,8 +60,6 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
     public boolean pode(String recurso, Acao acao) {
         if (superAdmin()) return false;
         if (admin()) return true;
-        // exclusão é só do usuário master (administrador), para corrigir lançamento errado
-        if (acao == Acao.EXCLUIR) return false;
         return permissoes.contains(chave(recurso, acao));
     }
 
@@ -75,7 +73,7 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
                 case EXCLUIR -> "excluir registros em";
             };
             throw new ApiException(HttpStatus.FORBIDDEN, acao == Acao.EXCLUIR
-                    ? "Somente o usuário master (administrador) pode excluir registros."
+                    ? "Seu usuário não tem permissão para excluir registros neste módulo. Peça ao administrador para liberar em Permissões."
                     : "Seu usuário não tem permissão para " + verbo + " este módulo.");
         }
         return tenant;

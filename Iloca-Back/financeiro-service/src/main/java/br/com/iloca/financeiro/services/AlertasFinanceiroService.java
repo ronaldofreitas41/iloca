@@ -135,8 +135,8 @@ public class AlertasFinanceiroService {
                 auditor.registrar(s, "RECUSAR", RECURSO, a.getId(), "Ajuda recusada " + chave);
             }
             case "desfazer_ajuda" -> {
-                // desfazer apaga a conta a pagar: só o usuário master
-                if (!s.admin()) throw new ApiException(io.micronaut.http.HttpStatus.FORBIDDEN, "Somente o usuário master (administrador) pode excluir registros.");
+                // desfazer apaga a conta a pagar: exige permissão de excluir em Contas a Pagar
+                if (!s.pode("contas_pagar", Acao.EXCLUIR)) throw new ApiException(io.micronaut.http.HttpStatus.FORBIDDEN, "Seu usuário não tem permissão para excluir contas a pagar.");
                 if (!tratados.remove(r.mes())) throw ApiException.invalido("Este mês não foi confirmado.");
                 for (Despesa d : despesas.findByEmpresaIdOrderByIdDesc(tenant)) {
                     if (!chave.equals(d.getOsItemId())) continue;

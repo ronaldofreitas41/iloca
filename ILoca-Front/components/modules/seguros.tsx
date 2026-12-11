@@ -48,6 +48,7 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 import type { FormSeguro, SeguroApi } from "@/lib/types";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const OPCOES_STATUS = [
   { value: "Ativo", label: "Ativo", cor: "bg-emerald-100 text-emerald-800" },
@@ -104,6 +105,7 @@ export function ComponenteSeguros() {
   const { sortedItems, sortKey, sortDirection, toggleSort } = useSortableData(filtrados);
   useEffect(() => setPage(1), [search, pageSize]);
   const paginados = paginate(sortedItems, page, pageSize);
+  const selecao = useSelecaoLote(sortedItems.map((x) => x.id));
 
   function novo() {
     setEditing(null);
@@ -235,9 +237,11 @@ export function ComponenteSeguros() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="seguro" nome="seguro" urlDe={(id) => `/api/seguros/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginados.map((x) => x.id)} />
                       <SortableTableHead<SeguroApi> label="Nº" sortKey="numero" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(s) => s.numero} />
                       <SortableTableHead<SeguroApi> label="Seguradora" sortKey="seguradora" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(s) => s.seguradora} />
                       <SortableTableHead<SeguroApi> label="Apólice" sortKey="numero_apolice" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(s) => s.numero_apolice} />
@@ -254,6 +258,7 @@ export function ComponenteSeguros() {
                       const alerta = dias !== null && dias <= 15 && (s.status ?? "").toLowerCase() === "ativo";
                       return (
                         <TableRow key={s.id} className="border-border">
+                          <CelulaSelecao selecao={selecao} id={s.id} />
                           <TableCell className="font-mono text-xs text-muted-foreground">{s.numero || "-"}</TableCell>
                           <TableCell className="font-medium">{s.seguradora}</TableCell>
                           <TableCell>{s.numero_apolice}</TableCell>

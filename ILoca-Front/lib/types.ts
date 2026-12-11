@@ -434,6 +434,7 @@ export interface Proposta {
   obs?: string;
   mobilTipo: string;
   mobilValor: number;
+  desmobilValor?: number;
   duracao: string;
   tempoLocacao: number;
   multaTipo: string;
@@ -924,6 +925,8 @@ export type EquipamentoManutencao = {
   tipo?: string | null;
   marca?: string | null;
   modelo?: string | null;
+  km_atual?: number | string | null;
+  horimetro?: number | string | null;
 };
 
 export type ManutencaoForm = {

@@ -20,7 +20,8 @@ const ROTULOS: Record<string, string> = {
   "a-pagar": "A pagar por período",
   "a-receber": "A receber por período",
   "pagar-receber": "Pagar e receber (juntos)",
-  estoque: "Estoque",
+  estoque: "Estoque com custo",
+  "estoque-sem-custo": "Estoque sem custo",
   "pneus-estoque": "Pneus em estoque (posição atual)",
   pneus: "Pneus (entradas e saídas no período)",
   "resultado-placa": "Resultado por placa",
@@ -41,13 +42,14 @@ const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"
   clientes: "financeiro",
   parceiros: "financeiro",
   estoque: "cadastros",
+  "estoque-sem-custo": "cadastros",
   "pneus-estoque": "cadastros",
   pneus: "cadastros",
   frota: "cadastros",
   pendencias: "alertas",
 };
 // Relatórios que mostram a posição atual, sem usar o período.
-const SEM_PERIODO = new Set(["estoque", "pneus-estoque", "pendencias", "frota"]);
+const SEM_PERIODO = new Set(["estoque", "estoque-sem-custo", "pneus-estoque", "pendencias", "frota"]);
 
 function formatar(coluna: ColunaRelatorio, valor: string | number | null) {
   if (valor === null || valor === undefined || valor === "") return "-";

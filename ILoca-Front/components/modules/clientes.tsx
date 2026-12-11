@@ -35,6 +35,7 @@ import {
 } from "@/lib/utils";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 export function Clientes() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -97,6 +98,7 @@ export function Clientes() {
   }, [search, pageSize]);
 
   const paginatedClientes = paginate(sortedClientes, page, pageSize);
+  const selecao = useSelecaoLote(sortedClientes.map((x) => x.id));
 
   const openNewCliente = () => {
     setEditingCliente(null);
@@ -257,9 +259,11 @@ export function Clientes() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="clientes" nome="cliente" urlDe={(id) => `/api/clientes/${id}`} aoConcluir={() => fetchClientes()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
+                      <CabecalhoSelecao selecao={selecao} ids={paginatedClientes.map((x) => x.id)} />
                       <SortableTableHead<Cliente> label="Nome" sortKey="nome" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(cliente) => cliente.nome} />
                       <SortableTableHead<Cliente> label="CPF / CNPJ" sortKey="cpf_cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(cliente) => cliente.cpf_cnpj} />
                       <SortableTableHead<Cliente> label="Contato" sortKey="contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(cliente) => `${cliente.email} ${cliente.telefone}`} />
@@ -272,6 +276,7 @@ export function Clientes() {
                   <TableBody>
                     {paginatedClientes.map((cliente) => (
                       <TableRow key={cliente.id} className="border-border">
+                        <CelulaSelecao selecao={selecao} id={cliente.id} />
                         <TableCell className="font-medium text-foreground">
                           {cliente.nome}
                         </TableCell>

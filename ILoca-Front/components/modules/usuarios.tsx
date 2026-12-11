@@ -232,7 +232,7 @@ export function Usuarios() {
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">Você é administrador: tem acesso a todos os módulos da empresa e não pode alterar o próprio perfil, permissões ou status.</p>
           ) : (
             <>
-              <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">Excluir registros é exclusivo do usuário master (administrador), para corrigir lançamentos errados.</p>
+              <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground">A exclusão de registros sempre pede a senha do usuário. Libere "Excluir" só para quem precisa corrigir lançamentos.</p>
               <PermissoesMatriz catalogo={catalogo} valor={form.permissoes} onChange={(permissoes) => setForm({ ...form, permissoes })} />
             </>
           )}

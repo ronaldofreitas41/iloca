@@ -30,6 +30,7 @@ import type {
   FrotaContrato,
   ContratoForm,
 } from "@/lib/types";
+import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const num = (v: unknown) => Number(v) || 0;
 const valorLinha = (l: LinhaProposta) => num(l.vm) || num(l.vh) * num(l.gar);
@@ -122,6 +123,7 @@ export function Contratos() {
       [c.numero, c.contratante, c.obra, c.proposta_numero, ...c.equipamentos.map((e) => e.placa)].some((v) => String(v || "").toLowerCase().includes(termo)),
     );
   }, [contratos, busca]);
+  const selecao = useSelecaoLote(filtrados.map((x) => x.id));
 
   /** Preenche valor e horas dos equipamentos (e o total do contrato) a partir da proposta. */
   function aplicarProposta(base: ContratoForm, p: PropostaCobranca | undefined, turno: number, sobrescrever: boolean): ContratoForm {
@@ -278,9 +280,11 @@ export function Contratos() {
             <CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" />Contratos ({filtrados.length})</CardTitle></CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
+                <BarraSelecaoLote selecao={selecao} modulo="contratos" nome="contrato" urlDe={(id) => `/api/contratos/${id}`} aoConcluir={() => carregar()} />
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <CabecalhoSelecao selecao={selecao} ids={filtrados.map((x) => x.id)} />
                       <TableHead>Contrato</TableHead>
                       <TableHead>Contratante / Obra</TableHead>
                       <TableHead>Equipamentos</TableHead>
@@ -293,14 +297,15 @@ export function Contratos() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {carregando && <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">Carregando contratos...</TableCell></TableRow>}
+                    {carregando && <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Carregando contratos...</TableCell></TableRow>}
                     {!carregando && filtrados.length === 0 && (
-                      <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">Nenhum contrato. Eles são criados automaticamente quando uma proposta é aprovada.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Nenhum contrato. Eles são criados automaticamente quando uma proposta é aprovada.</TableCell></TableRow>
                     )}
                     {filtrados.map((c) => {
                       const s = situacao(c);
                       return (
                         <TableRow key={c.id}>
+                          <CelulaSelecao selecao={selecao} id={c.id} />
                           <TableCell className="whitespace-nowrap font-medium text-primary">
                             {c.numero}
                             {c.proposta_numero && <span className="block text-xs font-normal text-muted-foreground">{c.proposta_numero}</span>}
