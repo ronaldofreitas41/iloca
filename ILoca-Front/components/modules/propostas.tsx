@@ -75,6 +75,8 @@ import { generatePropostaPDF } from "@/lib/pdf/pdfProposta";
 import { REGIME_TURNOS_FRASES, SEGURO_CONDICOES_FRASES, frasesDoGrupo, garantiaDoTurno, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
+import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
+import { PlacaInput } from "@/components/ui/placa-input";
 
 const initialFormData: Omit<Proposta, "id"> = {
   empresaId: "",
@@ -103,6 +105,7 @@ const initialFormData: Omit<Proposta, "id"> = {
   mobilTipo: "contratante",
   mobilValor: 0,
   desmobilValor: 0,
+  placa: "",
   duracao: "12",
   tempoLocacao: 1,
   multaTipo: "com_multa",
@@ -164,7 +167,9 @@ function SelecaoFrases({
   /** Frases salvas no banco para este grupo: aparecem com caixa de seleção para usar (ou não) nesta proposta. */
   catalogo?: CatalogoFrases;
 }) {
-  const [salvarNoBanco, setSalvarNoBanco] = useState(true);
+  // sempre começa desmarcado; só quem tem "propostas:dizeres" pode marcar (o servidor confere de novo)
+  const [salvarNoBanco, setSalvarNoBanco] = useState(false);
+  const podeDizeres = usuarioPode(usuarioLogado(), "propostas:dizeres");
   const [editando, setEditando] = useState<number | null>(null);
   const [textoEdicao, setTextoEdicao] = useState("");
   const [novoTexto, setNovoTexto] = useState("");
@@ -187,8 +192,9 @@ function SelecaoFrases({
     const novo = novoTexto.trim();
     if (!novo) return;
     editavel?.onFrases([...frases, novo]);
-    if (catalogo && salvarNoBanco && !catalogo.itens.some((i) => i.texto.trim() === novo)) void catalogo.salvar(novo);
+    if (catalogo && podeDizeres && salvarNoBanco && !catalogo.itens.some((i) => i.texto.trim() === novo)) void catalogo.salvar(novo);
     setNovoTexto("");
+    setSalvarNoBanco(false);
   };
   const alternar = (frase: string, incluir: boolean) => {
     const novo = new Set(fora);
@@ -256,10 +262,16 @@ function SelecaoFrases({
           <Textarea
             value={novoTexto}
             onChange={(e) => setNovoTexto(e.target.value)}
+            // texto digitado sem clicar em "Adicionar item" entra ao sair do campo (ex.: ao clicar em Salvar proposta);
+            // indo para a caixa "Salvar este item" ou para o botão ao lado, espera o clique deles
+            onBlur={(e) => {
+              if (e.relatedTarget && e.currentTarget.parentElement?.contains(e.relatedTarget)) return;
+              adicionar();
+            }}
             placeholder="Digite um item para incluir nesta proposta..."
             className="min-h-16 text-xs leading-5"
           />
-          {catalogo && (
+          {catalogo && podeDizeres && (
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <input type="checkbox" className="h-3.5 w-3.5" checked={salvarNoBanco} onChange={(e) => setSalvarNoBanco(e.target.checked)} />
               Salvar este item para reaproveitar em outras propostas
@@ -296,13 +308,13 @@ function SelecaoFrases({
                     aria-label={`Usar nesta proposta: ${item.texto.slice(0, 60)}`}
                   />
                   <span className="flex-1 text-xs leading-5">{item.texto}</span>
-                  <button
+                  {podeDizeres && <button
                     type="button"
                     className="shrink-0 text-xs font-medium text-destructive"
                     onClick={() => confirm("Excluir esta frase salva do banco? As propostas que já a usam não mudam.") && void catalogo.excluir(item.id)}
                   >
                     Excluir do banco
-                  </button>
+                  </button>}
                 </li>
               );
             })}
@@ -571,6 +583,7 @@ export function Propostas() {
       mobilTipo: proposta.mobilTipo || "contratante",
       mobilValor: proposta.mobilValor ?? 0,
       desmobilValor: proposta.desmobilValor ?? 0,
+      placa: proposta.placa || "",
       duracao: proposta.duracao || "",
       tempoLocacao: proposta.tempoLocacao ?? 1,
       multaTipo: proposta.multaTipo || "com_multa",
@@ -1009,6 +1022,7 @@ export function Propostas() {
               { rotulo: "Cobrança", valor: consultando.cobrancaModo === "hora" ? "Por hora trabalhada" : "Valor fechado (mensal)" },
               { rotulo: "Valor fechado", valor: consultando.valorFechado ? formatCurrency(Number(consultando.valorFechado)) : "" },
               { rotulo: "Mobilização", valor: consultando.mobilValor ? formatCurrency(Number(consultando.mobilValor)) : "" },
+              { rotulo: "Placa", valor: consultando.placa || "" },
               { rotulo: "Desmobilização", valor: consultando.desmobilValor ? formatCurrency(Number(consultando.desmobilValor)) : "" },
               { rotulo: "Duração", valor: consultando.duracao },
               { rotulo: "Tempo de locação", valor: consultando.tempoLocacao },
@@ -1223,7 +1237,36 @@ export function Propostas() {
               <p className="mb-4 text-xs font-bold uppercase tracking-wider text-primary">
                 Informações do Equipamento / Veículo
               </p>
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+                <div className="space-y-2">
+                  <Label htmlFor="placa-proposta" className="text-foreground">
+                    Placa
+                  </Label>
+                  <PlacaInput
+                    id="placa-proposta"
+                    value={formData.placa || ""}
+                    options={equipamentos.map((e) => e.placa || "").filter(Boolean)}
+                    onValueChange={(placa) =>
+                      setFormData((atual) => {
+                        // placa da frota: completa tipo, modelo, ano, KM e horímetro que estiverem vazios
+                        const eq = equipamentos.find((e) => (e.placa || "").toUpperCase() === placa.toUpperCase());
+                        if (!eq) return { ...atual, placa };
+                        const vazio = (v: unknown) => v == null || String(v).trim() === "" || String(v) === "0";
+                        return {
+                          ...atual,
+                          placa,
+                          veiculo: vazio(atual.veiculo) ? eq.tipo_equipamento || eq.tipo || "" : atual.veiculo,
+                          modelo: vazio(atual.modelo) ? [eq.marca, eq.modelo].filter(Boolean).join(" ") : atual.modelo,
+                          ano: vazio(atual.ano) ? String(eq.ano ?? "") : atual.ano,
+                          km: vazio(atual.km) && eq.km_atual != null ? String(eq.km_atual) : atual.km,
+                          horimetro: vazio(atual.horimetro) && eq.horimetro != null ? String(eq.horimetro) : atual.horimetro,
+                        };
+                      })
+                    }
+                    placeholder="Selecione ou digite a placa"
+                    className="bg-input border-border"
+                  />
+                </div>
                 <div className="space-y-2">
                   <Label htmlFor="tipo_equipamento" className="text-foreground">
                     Tipo de Equipamento

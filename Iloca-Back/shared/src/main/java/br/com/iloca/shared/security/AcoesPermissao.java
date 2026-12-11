@@ -16,6 +16,8 @@ public final class AcoesPermissao {
     public static final String PNEUS_RETORNO_ESTOQUE = "pneus:retorno_estoque";
     public static final String MANUTENCAO_REABRIR = "manutencao:reabrir";
     public static final String CORRETORES_VALORES = "corretores:valores";
+    /** Salvar/excluir frases (dizeres) no banco para reaproveitar em outras propostas. */
+    public static final String PROPOSTAS_DIZERES = "propostas:dizeres";
 
     /** Relatórios: um interruptor por tipo ("rel:faturamento", "rel:estoque"...). */
     public static final List<String> RELATORIOS = List.of(
@@ -35,6 +37,7 @@ public final class AcoesPermissao {
         mapa.put("pneus", List.of(PNEUS_CADASTRAR, PNEUS_ROMANEIO, PNEUS_INUTILIZAR, PNEUS_RETORNO_ESTOQUE));
         mapa.put("manutencao", List.of(MANUTENCAO_REABRIR));
         mapa.put("corretores", List.of(CORRETORES_VALORES));
+        mapa.put("propostas", List.of(PROPOSTAS_DIZERES));
         mapa.put("relatorios", RELATORIOS.stream().map(AcoesPermissao::relatorio).toList());
         return mapa;
     }

@@ -55,4 +55,5 @@ public record PropostaResponseDTO(
         @JsonProperty("clausula") String clausula,
         @JsonProperty("emitenteCnpj") String emitenteCnpj,
         @JsonProperty("emitenteCidade") String emitenteCidade,
-        @JsonProperty("desmobilValor") BigDecimal desmobilValor) {}
+        @JsonProperty("desmobilValor") BigDecimal desmobilValor,
+        @JsonProperty("placa") String placa) {}

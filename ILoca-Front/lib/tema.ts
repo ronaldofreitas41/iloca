@@ -25,5 +25,6 @@ export function alternarTema() {
 }
 
 export function useTemaEscuro() {
-  return useSyncExternalStore(assinar, estaEscuro, () => false);
+  // no servidor o padrão é escuro (o claro só depois de o usuário trocar)
+  return useSyncExternalStore(assinar, estaEscuro, () => true);
 }

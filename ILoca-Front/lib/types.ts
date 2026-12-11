@@ -439,6 +439,8 @@ export interface Proposta {
   mobilTipo: string;
   mobilValor: number;
   desmobilValor?: number;
+  /** placa do equipamento oferecido (opcional) */
+  placa?: string | null;
   duracao: string;
   tempoLocacao: number;
   multaTipo: string;
@@ -1259,6 +1261,7 @@ export type EmpresaOption = {
 
 export type EquipamentoOption = {
   id: string | number;
+  placa?: string | null;
   tipo_equipamento?: string;
   tipo?: string | null;
   marca?: string | null;

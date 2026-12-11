@@ -3,6 +3,7 @@
 -- equivalentes ao que já podia fazer:
 --   pneus:editar          -> pneus:cadastrar, pneus:romaneio, pneus:inutilizar, pneus:retorno_estoque
 --   ajudas_motoristas(*)  -> corretores(*) e corretores:valores (ver R$, telefone e dados de pagamento)
+--   propostas:editar      -> propostas:dizeres (salvar/excluir frases para reaproveitar)
 --   relatorios            -> rel:<tipo> de todos os relatórios
 -- Depois disso o ADMIN ajusta em Permissões. Vale no próximo login do usuário.
 -- Produção: aplicar manualmente no schema do iam-service (FLYWAY_ENABLED=false). Pode rodar mais de uma vez.
@@ -18,6 +19,7 @@ $$ LANGUAGE sql IMMUTABLE;
 UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'pneus:editar',
     ARRAY['pneus:cadastrar', 'pneus:romaneio', 'pneus:inutilizar', 'pneus:retorno_estoque']);
 UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'ajudas_motoristas', ARRAY['corretores', 'corretores:valores']);
+UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'propostas:editar', ARRAY['propostas:dizeres']);
 UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'ajudas_motoristas:editar', ARRAY['corretores:editar']);
 UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'ajudas_motoristas:excluir', ARRAY['corretores:excluir']);
 UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'relatorios', ARRAY[
@@ -28,6 +30,7 @@ UPDATE usuarios SET permissoes = pg_temp.conceder(permissoes, 'relatorios', ARRA
 UPDATE perfis SET permissoes = pg_temp.conceder(permissoes, 'pneus:editar',
     ARRAY['pneus:cadastrar', 'pneus:romaneio', 'pneus:inutilizar', 'pneus:retorno_estoque']);
 UPDATE perfis SET permissoes = pg_temp.conceder(permissoes, 'ajudas_motoristas', ARRAY['corretores', 'corretores:valores']);
+UPDATE perfis SET permissoes = pg_temp.conceder(permissoes, 'propostas:editar', ARRAY['propostas:dizeres']);
 UPDATE perfis SET permissoes = pg_temp.conceder(permissoes, 'ajudas_motoristas:editar', ARRAY['corretores:editar']);
 UPDATE perfis SET permissoes = pg_temp.conceder(permissoes, 'ajudas_motoristas:excluir', ARRAY['corretores:excluir']);
 UPDATE perfis SET permissoes = pg_temp.conceder(permissoes, 'relatorios', ARRAY[

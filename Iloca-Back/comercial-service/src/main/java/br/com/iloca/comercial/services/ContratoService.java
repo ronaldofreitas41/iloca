@@ -218,6 +218,8 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
             e.setContratoId(salvo.getId());
             e.setTipo(p.getVeiculo());
             e.setModelo(p.getModelo());
+            // a placa da proposta só identifica o equipamento quando é um só
+            if (quantidade == 1) e.setPlaca(p.getPlaca());
             e.setValor(valor);
             e.setHoras(horas);
             e.setValorHora(valorHora);

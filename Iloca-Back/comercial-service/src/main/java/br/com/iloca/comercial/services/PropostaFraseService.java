@@ -7,6 +7,8 @@ import br.com.iloca.comercial.repositories.PropostaFraseRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
@@ -18,6 +20,12 @@ public class PropostaFraseService extends CrudService<PropostaFrase, Long, Propo
     public PropostaFraseService(PropostaFraseRepository repository, Auditor auditor) {
         super(repository, auditor, "propostas");
 
+    }
+
+    /** Ver as frases salvas é livre a quem acessa propostas; salvar ou excluir exige "propostas:dizeres". */
+    @Override
+    protected void exigirExtra(Sessao sessao, Acao acao) {
+        if (acao != Acao.VER) sessao.exigirAcao(AcoesPermissao.PROPOSTAS_DIZERES, "alterar os dizeres salvos das propostas");
     }
 
     @Override

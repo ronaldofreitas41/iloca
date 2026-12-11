@@ -322,6 +322,9 @@ export const permissoesExtras: Record<
     { chave: "pneus:inutilizar", label: "Saída por inutilização" },
     { chave: "pneus:retorno_estoque", label: "Voltar pneu para o estoque" },
   ],
+  propostas: [
+    { chave: "propostas:dizeres", label: "Alterar dizeres salvos (frases para reaproveitar)" },
+  ],
   corretores: [
     { chave: "corretores:valores", label: "Ver valores (R$), telefone e dados de pagamento" },
   ],

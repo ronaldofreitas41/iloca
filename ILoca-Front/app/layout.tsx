@@ -31,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="pt-BR" className={`bg-background ${inter.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`dark bg-background ${inter.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
         <script
           type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'}

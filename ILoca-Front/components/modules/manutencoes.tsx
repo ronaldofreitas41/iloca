@@ -487,11 +487,23 @@ export function Manutencoes() {
     const ult = ultimoIntervalo(id);
     setIntervaloKm(ult.km);
     setIntervaloHr(ult.hr);
-    // KM e horímetro vêm da frota (leitura atual do veículo); o usuário ainda pode corrigir.
-    const leitura = (valor: unknown) => (Number(valor) > 0 ? String(Number(valor)) : "");
+    // KM e horímetro vêm da frota (leitura atual do veículo). Se a frota estiver desatualizada,
+    // vale a maior leitura já lançada em OS desta placa. O usuário ainda pode corrigir.
+    const numero = (valor: unknown) => {
+      if (valor == null || valor === "") return 0;
+      if (typeof valor === "number") return valor;
+      const s = String(valor).trim();
+      const n = Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const daPlaca = manutencoes.filter((m) => String(m.eqId) === id);
+    const maior = (frota: unknown, campo: "km" | "hr") =>
+      Math.max(numero(frota), ...daPlaca.map((m) => numero(m[campo])));
+    const leitura = (valor: number) => (valor > 0 ? String(valor) : "");
     setForm((atual) => {
-      const km = leitura(equipamento?.km_atual) || atual.km;
-      const hr = leitura(equipamento?.horimetro) || atual.hr;
+      // trocar de placa não pode manter a leitura do veículo anterior
+      const km = leitura(maior(equipamento?.km_atual, "km"));
+      const hr = leitura(maior(equipamento?.horimetro, "hr"));
       return {
         ...atual,
         km,
