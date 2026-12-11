@@ -567,7 +567,7 @@ export function ComponenteEstoque() {
                               {formatCurrency(item.custo_unitario)}
                             </TableCell>
                             <TableCell className="text-purple-600 font-medium">
-                              {item.finalidade === "uso" ? "Uso da empresa" : formatCurrency(precoVenda)}
+                              {item.finalidade === "uso" ? "Interno" : formatCurrency(precoVenda)}
                             </TableCell>
                             <TableCell className="text-emerald-600 font-semibold">
                               {formatCurrency(totalItem)}
@@ -995,18 +995,33 @@ export function ComponenteEstoque() {
             </div>
 
             <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
-              <label className="flex items-center gap-2 font-medium">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={ehUso}
-                  onChange={(e) => setFormData({ ...formData, finalidade: e.target.checked ? "uso" : "venda" })}
-                />
-                Item para uso da empresa (não será vendido)
-              </label>
+              <div className="space-y-2">
+                <Label>Finalidade do item</Label>
+                {/* no banco "uso" = Interno (uso da empresa, não é vendido) */}
+                <div role="radiogroup" aria-label="Finalidade do item" className="grid grid-cols-2 gap-2 sm:max-w-sm">
+                  {([
+                    { valor: "venda", rotulo: "Venda" },
+                    { valor: "uso", rotulo: "Interno" },
+                  ] as const).map((opcao) => {
+                    const ativo = (opcao.valor === "uso") === ehUso;
+                    return (
+                      <button
+                        key={opcao.valor}
+                        type="button"
+                        role="radio"
+                        aria-checked={ativo}
+                        onClick={() => setFormData({ ...formData, finalidade: opcao.valor })}
+                        className={`h-10 rounded-md border text-sm font-semibold transition-colors ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border bg-input text-muted-foreground hover:text-foreground"}`}
+                      >
+                        {opcao.rotulo}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <p className="text-xs text-muted-foreground">
                 {ehUso
-                  ? "Uso: informe o custo unitário e a margem de perda; o valor de custo da empresa é calculado."
+                  ? "Interno: informe o custo unitário e a margem de perda; o valor de custo da empresa é calculado."
                   : "Venda: informe o custo e a margem de venda; o valor de venda é calculado."}
                 {" "}Preencha dois dos três campos e o terceiro é calculado; qualquer um pode ser editado.
               </p>

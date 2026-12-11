@@ -68,7 +68,7 @@ public class RelatorioCadastrosService {
     private Relatorio estoque(Long t, boolean comCusto) {
         List<Map<String, Object>> linhas = new ArrayList<>();
         for (Map<String, Object> i : jdbc.linhas("""
-                SELECT codigo, descricao, categoria, quantidade, estoque_minimo, custo_unitario FROM estoque
+                SELECT codigo, descricao, categoria, finalidade, quantidade, estoque_minimo, custo_unitario FROM estoque
                 WHERE empresa_id = ? AND COALESCE(lower(ativo::text), 'true') NOT IN ('false', 'f', '0')
                 ORDER BY descricao""", t)) {
             double qtd = numero(i.get("quantidade"));
@@ -78,6 +78,7 @@ public class RelatorioCadastrosService {
             l.put("codigo", txt(i.get("codigo")));
             l.put("descricao", txt(i.get("descricao")));
             l.put("categoria", txt(i.get("categoria")));
+            l.put("finalidade", "uso".equalsIgnoreCase(txt(i.get("finalidade"))) ? "Interno" : "Venda");
             l.put("quantidade", qtd);
             l.put("minimo", numero(i.get("estoque_minimo")));
             if (comCusto) {
@@ -87,7 +88,7 @@ public class RelatorioCadastrosService {
             linhas.add(l);
         }
         List<Coluna> colunas = new ArrayList<>(List.of(col("codigo", "Código"), col("descricao", "Descrição"),
-                col("categoria", "Categoria"), col("quantidade", "Qtd", "numero"), col("minimo", "Mínimo", "numero")));
+                col("categoria", "Categoria"), col("finalidade", "Finalidade"), col("quantidade", "Qtd", "numero"), col("minimo", "Mínimo", "numero")));
         if (!comCusto)
             return montar("Estoque sem custo (posição atual)", colunas, linhas, List.of("quantidade"));
         colunas.add(col("custo", "Custo un.", "moeda"));
