@@ -70,4 +70,8 @@ public class AjudaMotorista extends TenantEntity {
 
     @Column(name = "recorrente")
     private Integer recorrente;
+
+    /** "motorista" ou "corretor": cada um tem a sua permissão. */
+    @Column(name = "tipo", length = 20)
+    private String tipo = "motorista";
 }

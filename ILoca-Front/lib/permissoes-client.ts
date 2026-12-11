@@ -19,6 +19,9 @@ export function usuarioLogado(): Usuario | null {
 function chaveDoServidor(chave: string) {
   const m = chave.match(/^([a-z_]+)-(criar|editar|inutilizar|romaneio|excluir)$/);
   if (!m) return chave;
+  if (m[1] === "pneus" && m[2] !== "editar" && m[2] !== "excluir") {
+    return { criar: "pneus:cadastrar", inutilizar: "pneus:inutilizar", romaneio: "pneus:romaneio" }[m[2]] ?? chave;
+  }
   return `${m[1]}:${m[2] === "excluir" ? "excluir" : "editar"}`;
 }
 

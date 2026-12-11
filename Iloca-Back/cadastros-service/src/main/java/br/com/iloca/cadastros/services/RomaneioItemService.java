@@ -7,6 +7,8 @@ import br.com.iloca.cadastros.repositories.RomaneioItemRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
@@ -23,6 +25,12 @@ public class RomaneioItemService extends CrudService<RomaneioItem, Long, Romanei
         super(repository, auditor, "pneus");
         this.repoRomaneio = repoRomaneio;
         this.repoPneu = repoPneu;
+    }
+
+    /** Romaneio de reforma (ver, lançar, retorno) exige "pneus:romaneio", além do módulo pneus. */
+    @Override
+    protected void exigirExtra(Sessao sessao, Acao acao) {
+        sessao.exigirAcao(AcoesPermissao.PNEUS_ROMANEIO, "ver ou lançar romaneios de reforma de pneus");
     }
 
     @Override

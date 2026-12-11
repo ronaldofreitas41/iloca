@@ -2,7 +2,10 @@ package br.com.iloca.cadastros.controllers;
 
 import br.com.iloca.cadastros.common.pneu.PneuRequestDTO;
 import br.com.iloca.cadastros.common.pneu.PneuResponseDTO;
+import br.com.iloca.cadastros.services.PneuMovimentoService;
 import br.com.iloca.cadastros.services.PneuService;
+import io.micronaut.serde.annotation.Serdeable;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import br.com.iloca.shared.crud.Pagina;
 import br.com.iloca.shared.security.Sessao;
 import io.micronaut.http.annotation.*;
@@ -16,9 +19,26 @@ import io.micronaut.http.HttpStatus;
 public class PneuController {
 
     private final PneuService service;
+    private final PneuMovimentoService movimentos;
 
-    public PneuController(PneuService service) {
+    public PneuController(PneuService service, PneuMovimentoService movimentos) {
         this.service = service;
+        this.movimentos = movimentos;
+    }
+
+    @Serdeable
+    public record Motivo(@JsonProperty("motivo") String motivo) {}
+
+    /** Saída por inutilização (exige "pneus:inutilizar"). */
+    @Post("/{id}/inutilizar")
+    public PneuResponseDTO inutilizar(Authentication auth, @PathVariable String id, @Body Motivo body) {
+        return movimentos.inutilizar(Sessao.de(auth), id, body == null ? null : body.motivo());
+    }
+
+    /** Volta para o estoque pneu instalado ou em romaneio aberto (exige "pneus:retorno_estoque"). */
+    @Post("/{id}/voltar-estoque")
+    public PneuResponseDTO voltarEstoque(Authentication auth, @PathVariable String id) {
+        return movimentos.voltarEstoque(Sessao.de(auth), id);
     }
 
     @Get

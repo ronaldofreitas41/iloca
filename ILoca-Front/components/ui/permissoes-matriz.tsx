@@ -43,9 +43,27 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     return ordem.filter((g) => mapa.has(g)).map((g) => ({ nome: g, modulos: mapa.get(g) as string[] }));
   }, [modulos, busca]);
 
-  /** Ações específicas além de acessar/editar/excluir (ex.: reabrir OS, cada relatório). */
-  const extrasDe = (modulo: string) =>
-    (permissoesExtras[modulo] ?? []).filter((e) => catalogoSet.has(e.chave) && !e.chave.endsWith(":editar") && !e.chave.endsWith(":excluir"));
+  /**
+   * Ações específicas além de acessar/editar/excluir, tiradas do catálogo do servidor (ex.: "pneus:romaneio",
+   * "manutencao:reabrir", "rel:faturamento" no módulo relatórios). O nome vem de permissoesExtras.
+   */
+  const extrasPorModulo = useMemo(() => {
+    const nomes = new Map(Object.values(permissoesExtras).flat().map((e) => [e.chave, e.label]));
+    const mapa = new Map<string, { chave: string; label: string }[]>();
+    for (const chave of catalogo) {
+      if (!chave.includes(":") || chave.endsWith(":editar") || chave.endsWith(":excluir")) continue;
+      const modulo = chave.startsWith("rel:") ? "relatorios" : chave.split(":")[0];
+      mapa.set(modulo, [...(mapa.get(modulo) ?? []), { chave, label: nomes.get(chave) ?? chave.split(":")[1].replace(/[_-]/g, " ") }]);
+    }
+    return mapa;
+  }, [catalogo]);
+  const extrasDe = (modulo: string) => extrasPorModulo.get(modulo) ?? [];
+  const semModulo = (proximo: Set<string>, modulo: string) => {
+    proximo.delete(modulo);
+    proximo.delete(`${modulo}:editar`);
+    proximo.delete(`${modulo}:excluir`);
+    for (const e of extrasDe(modulo)) proximo.delete(e.chave);
+  };
 
   function alternarExtra(modulo: string, chave: string, marcado: boolean) {
     const proximo = new Set(concedidas);
@@ -69,9 +87,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     for (const m of lista) {
       if (marcado) proximo.add(m);
       else {
-        proximo.delete(m);
-        proximo.delete(`${m}:editar`);
-        proximo.delete(`${m}:excluir`);
+        semModulo(proximo, m);
       }
     }
     onChange([...proximo]);
@@ -85,10 +101,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
       proximo.add(modulo); // editar/excluir pressupõe poder acessar
     } else {
       proximo.delete(chave);
-      if (acao === "") {
-        proximo.delete(`${modulo}:editar`);
-        proximo.delete(`${modulo}:excluir`);
-      }
+      if (acao === "") semModulo(proximo, modulo);
     }
     onChange([...proximo]);
   }

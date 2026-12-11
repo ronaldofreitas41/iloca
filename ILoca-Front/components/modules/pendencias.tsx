@@ -371,9 +371,9 @@ export function Pendencias() {
               return (
                 <li key={chave} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${vencido(a.diasParaVencer) ? FUNDO_VENCIDO : ""}`}>
                   <span>
-                    <strong>{a.motorista}</strong> {a.empresa ? `· ${a.empresa}` : ""} {a.placa ? `· ${a.placa}` : ""}
+                    <strong>{a.motorista}</strong> {a.tipo === "corretor" ? "(corretor) " : ""}{a.empresa ? `· ${a.empresa}` : ""} {a.placa ? `· ${a.placa}` : ""}
                     <span className="block text-xs text-muted-foreground">
-                      {formatCurrency(a.valor)} — vencimento {formatDate(a.vencimento)} ({prazo(a.diasParaVencer)})
+                      {a.valor == null ? "valor oculto" : formatCurrency(a.valor)} — vencimento {formatDate(a.vencimento)} ({prazo(a.diasParaVencer)})
                     </span>
                   </span>
                   <span className="flex gap-2">

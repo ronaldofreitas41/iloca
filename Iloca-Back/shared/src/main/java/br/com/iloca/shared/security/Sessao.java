@@ -63,6 +63,24 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
         return permissoes.contains(chave(recurso, acao));
     }
 
+    /**
+     * Ação específica de um módulo (ex.: "pneus:romaneio", "corretores:valores", "rel:faturamento").
+     * ADMIN pode todas; os demais só as concedidas em Permissões.
+     */
+    public boolean podeAcao(String chave) {
+        if (superAdmin()) return false;
+        return admin() || permissoes.contains(chave);
+    }
+
+    /** Valida a ação específica no backend e devolve o tenant da sessão. */
+    public Long exigirAcao(String chave, String oQue) {
+        Long tenant = tenant();
+        if (!podeAcao(chave)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Seu usuário não tem permissão para " + oQue + ". Peça ao administrador para liberar em Permissões.");
+        }
+        return tenant;
+    }
+
     /** Valida a permissão no backend e devolve o tenant da sessão. */
     public Long exigir(String recurso, Acao acao) {
         Long tenant = tenant();

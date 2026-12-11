@@ -28,7 +28,8 @@ public interface FinanceiroClient {
             @JsonProperty("motorista") String motorista,
             @JsonProperty("empresa") String empresa,
             @JsonProperty("placa") String placa,
-            @JsonProperty("valor") Double valor) {}
+            @JsonProperty("valor") Double valor,
+            @JsonProperty("tipo") String tipo) {}
 
     @Serdeable
     record AcaoAjuda(

@@ -140,7 +140,8 @@ export function Pneus() {
     try {
       const [p, r, pend] = await Promise.all([
         fetch("/api/pneus", { credentials: "include" }).then((x) => x.json()),
-        fetch("/api/romaneios", { credentials: "include" }).then((x) => x.json()),
+        // sem "pneus:romaneio" o servidor recusa: a tela segue sem a lista de romaneios
+        fetch("/api/romaneios", { credentials: "include" }).then((x) => (x.ok ? x.json() : { data: [] })),
         fetch("/api/pneu-pendencias", { credentials: "include" }).then((x) => x.json()),
       ]);
       setPneus(Array.isArray(p) ? p : p.data || []);
@@ -370,9 +371,10 @@ export function Pneus() {
   const pendenciasAbertas = pendencias.filter((p) => p.status === "pendente");
   const romaneiosAbertos = romaneios.filter((r) => r.status === "aberto");
 
+  // a aba de romaneios só aparece para quem tem "pneus:romaneio"
   const abas: [AbaPneus, string, number][] = [
     ["estoque", "Pneus", pneus.length],
-    ["romaneios", "Romaneios de reforma", romaneiosAbertos.length],
+    ...(pode("pneus:romaneio") ? [["romaneios", "Romaneios de reforma", romaneiosAbertos.length] as [AbaPneus, string, number]] : []),
     ["pendencias", "Entradas pendentes", pendenciasAbertas.length],
   ];
 
@@ -407,12 +409,12 @@ export function Pneus() {
             <h1 className="whitespace-nowrap text-lg font-bold text-foreground">Pneus</h1>
           </div>
           <div className="flex gap-2">
-            {pode("pneus-romaneio") && (
+            {(pode("pneus:editar") && pode("pneus:romaneio")) && (
               <Button variant="outline" className="h-9 text-sm" onClick={abrirRomaneio}>
                 <Printer className="mr-1 h-4 w-4" /> Saída para reformadora
               </Button>
             )}
-            {pode("pneus-criar") && (
+            {(pode("pneus:editar") && pode("pneus:cadastrar")) && (
               <Button onClick={abrirNovo} className="h-9 rounded-md bg-primary text-sm font-bold text-white hover:bg-primary/90">
                 <Plus className="mr-1 h-4 w-4" /> Novo pneu
               </Button>
@@ -538,12 +540,12 @@ export function Pneus() {
                                   <Edit className="h-4 w-4" />
                                 </Button>
                               )}
-                              {pode("pneus-editar") && (situacaoExibida === "reforma" || p.situacao === "instalado") && (
+                              {pode("pneus:editar") && pode("pneus:retorno_estoque") && (situacaoExibida === "reforma" || p.situacao === "instalado") && (
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600" title="Voltar para o estoque" onClick={() => voltarAoEstoque(p)}>
                                   <RotateCcw className="h-4 w-4" />
                                 </Button>
                               )}
-                              {pode("pneus-inutilizar") && p.situacao === "estoque" && !pneusEmRomaneio.has(p.id) && (
+                              {(pode("pneus:editar") && pode("pneus:inutilizar")) && p.situacao === "estoque" && !pneusEmRomaneio.has(p.id) && (
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600" title="Saída por inutilização" onClick={() => { setInutilizando(p); setMotivo(""); }}>
                                   <Ban className="h-4 w-4" />
                                 </Button>
@@ -567,7 +569,7 @@ export function Pneus() {
             </>
           )}
 
-          {aba === "romaneios" && (
+          {aba === "romaneios" && pode("pneus:romaneio") && (
             <div className="space-y-3">
               {romaneios.length === 0 && <p className="py-8 text-center text-muted-foreground">Nenhum romaneio criado.</p>}
               {romaneios.map((r) => (
@@ -584,7 +586,7 @@ export function Pneus() {
                         {r.status === "aberto" ? "Aguardando retorno" : "Retornado"}
                       </span>
                       <Button size="sm" variant="outline" onClick={() => imprimirRomaneio(r)}><Printer className="mr-1 h-4 w-4" /> Imprimir</Button>
-                      {pode("pneus-romaneio") && r.status === "aberto" && (
+                      {(pode("pneus:editar") && pode("pneus:romaneio")) && r.status === "aberto" && (
                         <Button size="sm" onClick={() => abrirRetorno(r)}><RotateCcw className="mr-1 h-4 w-4" /> Lançar retorno</Button>
                       )}
                       {pode("pneus-excluir") && r.status === "aberto" && r.itens.every((i) => !i.resultado) && (
@@ -620,7 +622,7 @@ export function Pneus() {
                   <span className="text-sm">
                     <strong>{p.os_num}</strong> — placa {p.placa} — saiu o pneu Nº {pneus.find((x) => x.id === p.pneu_saida_id)?.numero ?? p.pneu_saida_id}
                   </span>
-                  {pode("pneus-criar") && (
+                  {(pode("pneus:editar") && pode("pneus:cadastrar")) && (
                     <Button size="sm" onClick={() => abrirEntrada(p)}><Plus className="mr-1 h-4 w-4" /> Cadastrar entrada</Button>
                   )}
                 </div>

@@ -95,11 +95,10 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: ArrowDownRight,
         },
         {
-          href: "/ajuda-motoristas",
+          href: "/corretores",
           label: "Corretores",
-          resource: "ajudas_motoristas",
+          resource: "corretores",
           icon: CircleQuestionMark,
-          atalho: true,
         },
         { href: "/seguro", label: "Seguro", resource: "seguro", icon: Lock },
         // {
@@ -170,7 +169,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
         },
         {
           href: "/ajuda-motoristas",
-          label: "Motorista/Corretores",
+          label: "Ajuda de motorista",
           resource: "ajudas_motoristas",
           icon: CircleQuestionMark,
         },
@@ -282,19 +281,20 @@ export const modulosPermissoes = navGroups.flatMap((group) =>
 export const blocosPendencias = [
   { chave: "pendencias:bloq_manuais", label: "Pendências cadastradas" },
   { chave: "pendencias:bloq_medicoes", label: "Medições a gerar" },
-  { chave: "pendencias:bloq_ajudas", label: "Motoristas/Corretores a confirmar" },
+  { chave: "pendencias:bloq_ajudas", label: "Ajudas de motorista/corretor a confirmar" },
   { chave: "pendencias:bloq_revisoes", label: "Revisões vencidas" },
   { chave: "pendencias:bloq_romaneios", label: "Romaneios de reforma" },
 ];
 
-/** Ações específicas de um módulo (chaves já aplicadas no servidor). Substituem Editar/Excluir genéricos na tela de permissões. */
+/**
+ * Nomes das ações específicas de cada módulo (as chaves vêm do catálogo do servidor, que também as confere).
+ * Aparecem na tela de Permissões abaixo do módulo; editar/excluir ficam nas colunas da tabela.
+ */
 export const permissoesExtras: Record<
   string,
   { chave: string; label: string }[]
 > = {
   manutencao: [
-    { chave: "manutencao:editar", label: "Criar/editar OS" },
-    { chave: "manutencao:excluir", label: "Excluir OS" },
     { chave: "manutencao:reabrir", label: "Reabrir OS finalizada" },
   ],
   // Um interruptor por relatório (chave "rel:<tipo>"): cada usuário só gera os relatórios liberados.
@@ -317,11 +317,13 @@ export const permissoesExtras: Record<
     { chave: "rel:frota", label: "Frota (posição atual)" },
   ],
   pneus: [
-    { chave: "pneus-criar", label: "Criar" },
-    { chave: "pneus-editar", label: "Editar" },
-    { chave: "pneus-inutilizar", label: "Inutilizar (saída)" },
-    { chave: "pneus-romaneio", label: "Romaneio de reforma" },
-    { chave: "pneus-excluir", label: "Excluir" },
+    { chave: "pneus:cadastrar", label: "Cadastrar pneu (entrada)" },
+    { chave: "pneus:romaneio", label: "Ver e lançar romaneios de reforma" },
+    { chave: "pneus:inutilizar", label: "Saída por inutilização" },
+    { chave: "pneus:retorno_estoque", label: "Voltar pneu para o estoque" },
+  ],
+  corretores: [
+    { chave: "corretores:valores", label: "Ver valores (R$), telefone e dados de pagamento" },
   ],
 };
 

@@ -35,6 +35,8 @@ public class RelatorioOperacaoService {
 
     public Relatorio gerar(Sessao s, String tipo, String inicio, String fim) {
         Long tenant = s.exigir("relatorios", Acao.VER);
+        // cada relatório tem o seu interruptor em Permissões ("rel:<tipo>")
+        s.exigirAcao(br.com.iloca.shared.security.AcoesPermissao.relatorio(String.valueOf(tipo)), "gerar este relatório");
         Periodo p = Relatorios.periodo(inicio, fim);
         return switch (tipo == null ? "" : tipo) {
             case "faturamento" -> faturamento(tenant, p);

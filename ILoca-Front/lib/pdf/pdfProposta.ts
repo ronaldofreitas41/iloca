@@ -6,6 +6,7 @@ import { corEmpresaRgb } from "@/lib/pdf/cores";
 import {
   filtrarFrases,
   frasesDoGrupo,
+  garantiaDoTurno,
   linhasDoTexto,
   montarClausulaPrazo,
   tituloProposta,
@@ -361,7 +362,8 @@ export function generatePropostaPDF(
   sectionTitle("Valores");
 
   const allLines = proposta.linhas || [];
-  const hourlyLines = allLines.filter((item) => Number(item.vh) || Number(item.gar) || Number(item.vm));
+  // a garantia já vem preenchida (200 h / 300 h): só entra a linha do turno que tem valor
+  const hourlyLines = allLines.filter((item) => Number(item.vh) || Number(item.vm));
   const valueLines = proposta.cobrancaModo === "hora"
     ? hourlyLines.length ? hourlyLines : allLines.slice(0, 1)
     : allLines.slice(0, 1);
@@ -369,13 +371,13 @@ export function generatePropostaPDF(
     ? valueLines.map((item) => [
         proposta.cobrancaModo === "hora" ? formatCurrency(item.vh) : "-",
         String(proposta.cobrancaModo === "hora" ? item.turno : proposta.turnoFechado || 1),
-        proposta.cobrancaModo === "hora" && Number(item.gar)
-          ? `${Number(item.gar).toLocaleString("pt-BR")} HR`
-          : "-",
+        proposta.cobrancaModo === "hora"
+          ? Number(item.gar) ? `${Number(item.gar).toLocaleString("pt-BR")} HR` : "-"
+          : garantiaDoTurno(proposta.turnoFechado) ? `${garantiaDoTurno(proposta.turnoFechado).toLocaleString("pt-BR")} HR` : "-",
         formatCurrency(proposta.cobrancaModo === "hora" ? item.vm : proposta.valorFechado),
         value(proposta.franquia),
       ])
-    : [["-", String(proposta.turnoFechado || 1), "-", formatCurrency(proposta.valorFechado), value(proposta.franquia)]];
+    : [["-", String(proposta.turnoFechado || 1), garantiaDoTurno(proposta.turnoFechado) ? `${garantiaDoTurno(proposta.turnoFechado).toLocaleString("pt-BR")} HR` : "-", formatCurrency(proposta.valorFechado), value(proposta.franquia)]];
 
   autoTable(doc, {
     startY: currentY,

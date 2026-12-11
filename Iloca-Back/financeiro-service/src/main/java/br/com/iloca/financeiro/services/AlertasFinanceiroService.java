@@ -50,7 +50,9 @@ public class AlertasFinanceiroService {
             @JsonProperty("motorista") String motorista,
             @JsonProperty("empresa") String empresa,
             @JsonProperty("placa") String placa,
-            @JsonProperty("valor") BigDecimal valor) {}
+            /** nulo quando o usuário não pode ver os valores deste corretor */
+            @JsonProperty("valor") BigDecimal valor,
+            @JsonProperty("tipo") String tipo) {}
 
     @Serdeable
     public record AcaoAjuda(
@@ -72,12 +74,15 @@ public class AlertasFinanceiroService {
 
     @Transactional
     public List<Ajuda> listar(Sessao s) {
-        Long tenant = s.exigir(RECURSO, Acao.VER);
+        // motoristas e corretores têm permissões próprias: cada um vê só os tipos liberados
+        if (!s.pode(RECURSO, Acao.VER) && !s.pode(AjudaMotoristaService.CORRETORES, Acao.VER)) s.exigir(RECURSO, Acao.VER);
+        Long tenant = s.tenant();
         LocalDate hoje = Hoje.data();
         LocalDate limite = hoje.plusDays(DIAS_ANTECEDENCIA);
         List<Ajuda> saida = new ArrayList<>();
         for (AjudaMotorista a : ajudas.findByEmpresaIdOrderByIdDesc(tenant)) {
             if (!Integer.valueOf(1).equals(a.getRecorrente()) || a.getData() == null) continue;
+            if (!AjudaMotoristaService.podeVer(s, a)) continue;
             Set<String> tratados = tratados(a);
             LocalDate base = a.getData().toLocalDate();
             YearMonth ym = YearMonth.from(base);
@@ -86,7 +91,9 @@ public class AlertasFinanceiroService {
                 if (venc.isAfter(limite)) break;
                 if (tratados.contains(ym.toString())) continue;
                 saida.add(new Ajuda(String.valueOf(a.getId()), ym.toString(), venc, ChronoUnit.DAYS.between(hoje, venc),
-                        a.getMotorista(), a.getEmpresa(), a.getPlaca(), a.getValor()));
+                        a.getMotorista(), a.getEmpresa(), a.getPlaca(),
+                        AjudaMotoristaService.valoresVisiveis(s, a) ? a.getValor() : null,
+                        a.getTipo() == null ? AjudaMotoristaService.MOTORISTA : a.getTipo()));
                 break; // um alerta por ajuda: os meses seguintes aparecem depois que este for tratado
             }
         }
@@ -96,10 +103,11 @@ public class AlertasFinanceiroService {
 
     @Transactional
     public Ok executar(Sessao s, AcaoAjuda r) {
-        Long tenant = s.exigir(RECURSO, Acao.EDITAR);
+        Long tenant = s.tenant();
         Long id = Conv.longo(r.ajudaId(), "ajudaId");
         if (id == null || r.mes() == null || !r.mes().matches("\\d{4}-\\d{2}")) throw ApiException.invalido("Informe a ajuda e o mês.");
         AjudaMotorista a = ajudas.findByIdAndEmpresaId(id, tenant).orElseThrow(() -> ApiException.naoEncontrado("Ajuda de custo não encontrada."));
+        s.exigir(AjudaMotoristaService.recursoDo(a), Acao.EDITAR);
         String acao = r.acao() == null ? "" : r.acao().trim();
         Set<String> tratados = tratados(a);
         String chave = "AJ" + a.getId() + ":" + r.mes();

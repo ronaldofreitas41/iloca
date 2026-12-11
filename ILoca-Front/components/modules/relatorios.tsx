@@ -1,5 +1,6 @@
 "use client";
 
+import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Menu, Printer, RefreshCw, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -81,9 +82,12 @@ export function Relatorios() {
     (async () => {
       try {
         const respostaEmpresas = await fetch("/api/empresas/emitentes");
-        const lista = Object.keys(ORIGEM);
+        // só os relatórios liberados em Permissões ("rel:<tipo>"); o servidor confere de novo
+        const usuario = usuarioLogado();
+        const lista = Object.keys(ORIGEM).filter((t) => usuarioPode(usuario, `rel:${t}`));
         setTipos(lista);
         setTipo((atual) => atual || lista[0] || "");
+        if (lista.length === 0) setErro("Nenhum relatório liberado para o seu usuário. Peça ao administrador em Permissões.");
         const dadosEmpresas = await respostaEmpresas.json();
         setEmpresas(Array.isArray(dadosEmpresas) ? dadosEmpresas : dadosEmpresas.data || []);
       } catch (e) {

@@ -1,0 +1,41 @@
+package br.com.iloca.shared.security;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Ações específicas que o ADMIN pode liberar além de acessar / criar-editar / excluir de cada módulo.
+ * Usadas pelo catálogo de permissões (iam) e conferidas nos serviços com {@link Sessao#exigirAcao}.
+ */
+public final class AcoesPermissao {
+
+    public static final String PNEUS_CADASTRAR = "pneus:cadastrar";
+    public static final String PNEUS_ROMANEIO = "pneus:romaneio";
+    public static final String PNEUS_INUTILIZAR = "pneus:inutilizar";
+    public static final String PNEUS_RETORNO_ESTOQUE = "pneus:retorno_estoque";
+    public static final String MANUTENCAO_REABRIR = "manutencao:reabrir";
+    public static final String CORRETORES_VALORES = "corretores:valores";
+
+    /** Relatórios: um interruptor por tipo ("rel:faturamento", "rel:estoque"...). */
+    public static final List<String> RELATORIOS = List.of(
+            "faturamento", "lucro-empresa", "lucro-parceiros", "a-pagar", "a-receber", "pagar-receber",
+            "estoque", "estoque-sem-custo", "pneus-estoque", "pneus", "resultado-placa", "despesa-placa",
+            "clientes", "parceiros", "pendencias", "frota");
+
+    private AcoesPermissao() {}
+
+    public static String relatorio(String tipo) {
+        return "rel:" + tipo;
+    }
+
+    /** Módulo -> ações específicas dele, na ordem em que aparecem na tela de permissões. */
+    public static Map<String, List<String>> porModulo() {
+        Map<String, List<String>> mapa = new LinkedHashMap<>();
+        mapa.put("pneus", List.of(PNEUS_CADASTRAR, PNEUS_ROMANEIO, PNEUS_INUTILIZAR, PNEUS_RETORNO_ESTOQUE));
+        mapa.put("manutencao", List.of(MANUTENCAO_REABRIR));
+        mapa.put("corretores", List.of(CORRETORES_VALORES));
+        mapa.put("relatorios", RELATORIOS.stream().map(AcoesPermissao::relatorio).toList());
+        return mapa;
+    }
+}

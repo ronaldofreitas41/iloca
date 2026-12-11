@@ -21,6 +21,7 @@ import java.util.List;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
@@ -86,6 +87,7 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
     public RomaneioResponseDTO atualizar(Sessao sessao, Long id, RomaneioRequestDTO r) {
         if (r.itens() == null) return super.atualizar(sessao, id, r);
         Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
+        exigirExtra(sessao, Acao.EDITAR);
         Romaneio romaneio = carregar(tenant, id);
         if (!"aberto".equals(romaneio.getStatus())) throw ApiException.invalido("Este romaneio já teve o retorno concluído.");
         if (r.itens().isEmpty()) throw ApiException.invalido("Informe o resultado de ao menos um pneu.");
@@ -141,6 +143,12 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
         historico.setUsuario(sessao.nome());
         historico.setRomaneioId(romaneio.getId());
         repoHistorico.save(historico);
+    }
+
+    /** Romaneio de reforma (ver, lançar, retorno) exige "pneus:romaneio", além do módulo pneus. */
+    @Override
+    protected void exigirExtra(Sessao sessao, Acao acao) {
+        sessao.exigirAcao(AcoesPermissao.PNEUS_ROMANEIO, "ver ou lançar romaneios de reforma de pneus");
     }
 
     @Override

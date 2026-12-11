@@ -72,9 +72,15 @@ import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } fro
 const prazoTexto = (dias: number) =>
   dias < 0 ? `vencida há ${-dias} dia(s)` : dias === 0 ? "vence hoje" : `vence em ${dias} dia(s)`;
 
-export function ComponenteAjudaMotorista() {
+/** Mesma tela para ajudas de motorista e de corretores; cada tipo tem a sua permissão ("ajudas_motoristas" / "corretores"). */
+export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motorista" | "corretor" }) {
+  const corretor = tipo === "corretor";
+  const modulo = corretor ? "corretores" : "ajudas_motoristas";
+  const rotuloPessoa = corretor ? "Corretor" : "Motorista";
   const [ajudas, setAjudas] = useState<Ajuda_Motorista[]>([]);
-  const { autoria } = useAutoria("ajudas_motoristas", ajudas);
+  const { autoria } = useAutoria(modulo, ajudas);
+  // na edição dá para mover o lançamento entre Motoristas e Corretores (exige permissão nos dois)
+  const [tipoForm, setTipoForm] = useState<"motorista" | "corretor">(tipo);
   const [search, setSearch] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -99,7 +105,7 @@ export function ComponenteAjudaMotorista() {
       const res = await fetch("/api/pendencias", { credentials: "include" });
       if (!res.ok) return;
       const dados = await res.json();
-      setPendentes(Array.isArray(dados.ajudas) ? dados.ajudas : []);
+      setPendentes(Array.isArray(dados.ajudas) ? dados.ajudas.filter((a: OcorrenciaPendente) => (a.tipo ?? "motorista") === tipo) : []);
     } catch (error) {
       console.error("Erro ao carregar pendências de ajuda:", error);
     }
@@ -134,7 +140,8 @@ export function ComponenteAjudaMotorista() {
     try {
       const res = await fetch("/api/ajudas-motorista");
       const responseData = await res.json();
-      setAjudas(responseData.data || responseData || []);
+      const lista: Ajuda_Motorista[] = Array.isArray(responseData) ? responseData : responseData.data || [];
+      setAjudas(lista.filter((a) => (a.tipo ?? "motorista") === tipo));
     } catch (error) {
       console.error("Erro ao carregar ajudas de motorista:", error);
     }
@@ -193,6 +200,7 @@ export function ComponenteAjudaMotorista() {
 
   const openNewAjuda = () => {
     setEditingAjuda(null);
+    setTipoForm(tipo);
     setFormData({
       empresa: "",
       motorista: "",
@@ -212,6 +220,7 @@ export function ComponenteAjudaMotorista() {
 
   const openEditAjuda = (ajuda: any) => {
     setEditingAjuda(ajuda);
+    setTipoForm(ajuda.tipo === "corretor" ? "corretor" : "motorista");
     setFormData({
       empresa: ajuda.empresa || "",
       motorista: ajuda.motorista || "",
@@ -230,14 +239,20 @@ export function ComponenteAjudaMotorista() {
     setDialogOpen(true);
   };
 
+  // editando corretor sem "corretores:valores": valor, telefone e PIX vêm vazios do servidor e ficam bloqueados
+  const valoresOcultos = editingAjuda?.valores_visiveis === false;
+
   const handleSave = async () => {
     if (salvandoRef.current) return;
-    if (!formData.motorista?.trim()) return avisoAtencao("Informe o motorista.");
-    if (!(Number(formData.valor) > 0)) return avisoAtencao("Informe o valor da ajuda.");
+    if (!formData.motorista?.trim()) return avisoAtencao(`Informe o ${rotuloPessoa.toLowerCase()}.`);
+    if (!valoresOcultos && !(Number(formData.valor) > 0)) return avisoAtencao("Informe o valor da ajuda.");
     if (!formData.data) return avisoAtencao("Informe a data de vencimento da ajuda.");
+    const { telefone, valor, pix, ...semValores } = formData;
     const payload = {
-      ...formData,
-      valor: Number(formData.valor) || 0,
+      ...semValores,
+      // sem permissão de ver os valores do corretor, a tela não os manda (o servidor também ignora)
+      ...(valoresOcultos ? {} : { telefone, pix, valor: Number(valor) || 0 }),
+      tipo: tipoForm,
       recorrente: formData.recorrente ? 1 : 0,
       data: normalizarDataParaApi(formData.data),
     };
@@ -335,7 +350,7 @@ export function ComponenteAjudaMotorista() {
             </button>
 
             <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Motorista/Corretores
+              {corretor ? "Corretores" : "Ajuda de motorista"}
             </h1>
           </div>
 
@@ -373,9 +388,9 @@ export function ComponenteAjudaMotorista() {
                   return (
                     <li key={chave} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-slate-900">
                       <span>
-                        <strong>{item.motorista || "Motorista"}</strong>
+                        <strong>{item.motorista || rotuloPessoa}</strong>
                         {item.empresa ? ` · ${item.empresa}` : ""}
-                        {item.placa ? ` · ${item.placa}` : ""} — {formatCurrency(item.valor)} —{" "}
+                        {item.placa ? ` · ${item.placa}` : ""} — {item.valor == null ? "valor oculto" : formatCurrency(item.valor)} —{" "}
                         <span className={item.diasParaVencer < 0 ? "font-semibold text-red-600" : ""}>
                           {formatDate(item.vencimento)} ({prazoTexto(item.diasParaVencer)})
                         </span>
@@ -397,7 +412,7 @@ export function ComponenteAjudaMotorista() {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Buscar por motorista, empresa, placa, telefone ou chave PIX..."
+                    placeholder={`Buscar por ${rotuloPessoa.toLowerCase()}, empresa, placa, telefone ou chave PIX...`}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="pl-9 bg-input border-border"
@@ -430,13 +445,13 @@ export function ComponenteAjudaMotorista() {
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
-                <BarraSelecaoLote selecao={selecao} modulo="ajudas_motoristas" nome="ajuda" urlDe={(id) => `/api/ajudas-motorista/${id}`} aoConcluir={() => fetchAjudas()} />
+                <BarraSelecaoLote selecao={selecao} modulo={modulo} nome="ajuda" urlDe={(id) => `/api/ajudas-motorista/${id}`} aoConcluir={() => fetchAjudas()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
                       <CabecalhoSelecao selecao={selecao} ids={paginatedAjudas.map((x) => x.id)} />
                       <SortableTableHead<Ajuda_Motorista> label="Data" sortKey="data" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => ajuda.data} />
-                      <SortableTableHead<Ajuda_Motorista> label="Motorista / Empresa" sortKey="motorista_empresa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.motorista} ${ajuda.empresa}`} />
+                      <SortableTableHead<Ajuda_Motorista> label={`${rotuloPessoa} / Empresa`} sortKey="motorista_empresa" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.motorista} ${ajuda.empresa}`} />
                       <SortableTableHead<Ajuda_Motorista> label="Placa / Contato" sortKey="placa_contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.placa} ${ajuda.telefone}`} />
                       <SortableTableHead<Ajuda_Motorista> label="Forma Pagto / PIX" sortKey="pagamento_pix" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => `${ajuda.forma_pagamento} ${ajuda.pix}`} />
                       <SortableTableHead<Ajuda_Motorista> label="Valor" sortKey="valor" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(ajuda) => Number(ajuda.valor) || 0} />
@@ -462,18 +477,18 @@ export function ComponenteAjudaMotorista() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <div className="font-mono">{ajuda.placa || "-"}</div>
-                          <div>{ajuda.telefone ? formatPhone(ajuda.telefone) : "-"}</div>
+                          <div>{ajuda.valores_visiveis === false ? "Oculto" : ajuda.telefone ? formatPhone(ajuda.telefone) : "-"}</div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           <div className="font-semibold">
                             {ajuda.forma_pagamento}
                           </div>
                           <div className="font-mono text-muted-foreground/80">
-                            {ajuda.pix || "-"}
+                            {ajuda.valores_visiveis === false ? "Oculto" : ajuda.pix || "-"}
                           </div>
                         </TableCell>
                         <TableCell className="font-medium text-primary">
-                          {formatCurrency(Number(ajuda.valor))}
+                          {ajuda.valores_visiveis === false ? "Oculto" : formatCurrency(Number(ajuda.valor))}
                         </TableCell>
                         <TableCell className="text-center">
                           <span
@@ -548,14 +563,14 @@ export function ComponenteAjudaMotorista() {
           {visualizando && (
             <dl className="grid grid-cols-2 gap-3 text-sm">
               {[
-                ["Motorista", visualizando.motorista],
+                [rotuloPessoa, visualizando.motorista],
                 ["Empresa", visualizando.empresa],
                 ["Placa", visualizando.placa],
-                ["Telefone", visualizando.telefone ? formatPhone(visualizando.telefone) : visualizando.telefone],
+                ["Telefone", visualizando.valores_visiveis === false ? "Oculto" : visualizando.telefone ? formatPhone(visualizando.telefone) : visualizando.telefone],
                 ["Data / vencimento", formatDate(visualizando.data)],
-                ["Valor", formatCurrency(Number(visualizando.valor) || 0)],
+                ["Valor", visualizando.valores_visiveis === false ? "Oculto" : formatCurrency(Number(visualizando.valor) || 0)],
                 ["Forma de pagamento", visualizando.forma_pagamento],
-                ["Chave PIX", visualizando.pix],
+                ["Chave PIX", visualizando.valores_visiveis === false ? "Oculto" : visualizando.pix],
                 ["Recorrente", visualizando.recorrente ? "Sim (todo mês)" : "Não"],
                 ["Confirmado por", visualizando.confirma_user],
               ].map(([rotulo, valor]) => (
@@ -601,15 +616,34 @@ export function ComponenteAjudaMotorista() {
             <DialogDescription>
               {editingAjuda
                 ? "Edite as informações do registro de ajuda de custo."
-                : "Preencha os campos para registrar uma nova ajuda de custo para motorista."}
+                : `Preencha os campos para registrar uma nova ajuda de custo para ${corretor ? "corretor" : "motorista"}.`}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4 max-h-[70vh] overflow-y-auto px-1">
+            {editingAjuda && (
+              <div className="space-y-2">
+                <Label htmlFor="tipo-ajuda" className="text-foreground">Tipo</Label>
+                <select
+                  id="tipo-ajuda"
+                  value={tipoForm}
+                  onChange={(e) => setTipoForm(e.target.value === "corretor" ? "corretor" : "motorista")}
+                  className="h-9 w-full rounded-md border border-border bg-input px-3 text-sm"
+                >
+                  <option value="motorista">Motorista</option>
+                  <option value="corretor">Corretor</option>
+                </select>
+                {tipoForm !== tipo && (
+                  <p className="text-xs text-muted-foreground">
+                    Ao salvar, o lançamento passa para {tipoForm === "corretor" ? "Corretores" : "Ajuda de motorista"} e sai desta lista.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="motorista" className="text-foreground">
-                  Motorista
+                  {rotuloPessoa}
                 </Label>
                 <NomeCadastroInput id="motorista" fontes={["funcionarios"]} value={formData.motorista} onChange={(v) => setFormData({ ...formData, motorista: v })} className="bg-input border-border" aviso="Motorista não encontrado no cadastro de funcionários." />
               </div>
@@ -641,6 +675,7 @@ export function ComponenteAjudaMotorista() {
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="telefone"
+                    disabled={valoresOcultos}
                     value={formData.telefone}
                     onChange={(e) =>
                       setFormData({
@@ -648,7 +683,7 @@ export function ComponenteAjudaMotorista() {
                         telefone: formatPhone(e.target.value),
                       })
                     }
-                    placeholder="(00) 00000-0000"
+                    placeholder={valoresOcultos ? "Oculto (sem permissão)" : "(00) 00000-0000"}
                     className="pl-9 bg-input border-border"
                   />
                 </div>
@@ -678,6 +713,8 @@ export function ComponenteAjudaMotorista() {
                   <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <InputMoeda
                     id="valor"
+                    disabled={valoresOcultos}
+                    placeholder={valoresOcultos ? "Oculto (sem permissão)" : undefined}
                     value={formData.valor}
                     onValueChange={(v) => setFormData({ ...formData, valor: v })
                     }
@@ -734,13 +771,17 @@ export function ComponenteAjudaMotorista() {
                 <Label htmlFor="pix" className="text-foreground">
                   Chave PIX
                 </Label>
-                <ChavePixInput
-                  key={editingAjuda?.id ?? "novo"}
-                  id="pix"
-                  value={formData.pix}
-                  onValueChange={(pix) => setFormData((atual) => ({ ...atual, pix }))}
-                  className="bg-input border-border"
-                />
+                {valoresOcultos ? (
+                  <Input id="pix" disabled placeholder="Oculto (sem permissão)" className="bg-input border-border" />
+                ) : (
+                  <ChavePixInput
+                    key={editingAjuda?.id ?? "novo"}
+                    id="pix"
+                    value={formData.pix}
+                    onValueChange={(pix) => setFormData((atual) => ({ ...atual, pix }))}
+                    className="bg-input border-border"
+                  />
+                )}
               </div>
             </div>
 

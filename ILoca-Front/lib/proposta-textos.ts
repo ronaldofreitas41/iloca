@@ -69,6 +69,11 @@ A MESMA REGRA SE APLICA À DEVOLUÇÃO PARCIAL OU REDUÇÃO DA QUANTIDADE DE EQU
 }
 
 /** Cláusulas do regime de turnos e medição (cada uma pode ser incluída ou não na proposta). */
+/** Garantia de horas por quantidade de turnos: 1 turno = 200 h, 2 turnos = 300 h (3 turnos: informar). */
+export const GARANTIA_HORAS_TURNOS: Record<number, number> = { 1: 200, 2: 300 };
+
+export const garantiaDoTurno = (turnos?: number | null) => GARANTIA_HORAS_TURNOS[Number(turnos) || 1] ?? 0;
+
 export const REGIME_TURNOS_FRASES = [
   "1. GARANTIA MÍNIMA POR REGIME: 1 (UM) TURNO = 15 HORAS MÍNIMAS/MÊS; 2 (DOIS) TURNOS = 26 HORAS MÍNIMAS/MÊS. O VALOR DA GARANTIA MÍNIMA É FIXO E DEVIDO INTEGRALMENTE, INDEPENDENTEMENTE DA UTILIZAÇÃO EFETIVA DO EQUIPAMENTO.",
   "2. DEFINIÇÃO DE TURNO: TURNO É O BLOCO ÚNICO DE JORNADA DIÁRIA DE OPERAÇÃO, DIURNO OU NOTURNO, À ESCOLHA DA CONTRATANTE. A OPERAÇÃO EXCLUSIVAMENTE DIURNA OU EXCLUSIVAMENTE NOTURNA CARACTERIZA 1 (UM) TURNO.",

@@ -2,6 +2,7 @@ package br.com.iloca.iam.auth;
 
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.BlocosPendencias;
 import br.com.iloca.shared.security.Sessao;
 
@@ -13,13 +14,14 @@ import java.util.Set;
 /**
  * Catálogo dos módulos que o ADMIN pode liberar. Cada módulo tem três chaves:
  * "modulo" (acessar), "modulo:editar" (criar/alterar) e "modulo:excluir".
+ * Alguns módulos têm ainda ações específicas (AcoesPermissao), ex.: "pneus:romaneio", "corretores:valores".
  * Não existe chave de administração aqui: ninguém ganha poder de ADMIN por permissão.
  */
 public final class PermissoesCatalogo {
 
     public static final List<String> MODULOS = List.of(
             "acomp_revisao", "ajuda", "ajudas_motoristas", "checklist", "clientes", "configuracoes",
-            "contas_pagar", "contas_receber", "contas_vencidas", "contratos", "dashboard", "empresas", "estoque",
+            "contas_pagar", "contas_receber", "contas_vencidas", "contratos", "corretores", "dashboard", "empresas", "estoque",
             "fluxo", "frota", "funcionarios", "lista_compras", "manutencao", "medicoes", "mobilizacao", "nf_e", "parceiros",
             "pendencias", "pneus", "prejuizos", "propostas", "relatorios", "seguro", "tratativas", "venda_avaria");
 
@@ -31,6 +33,7 @@ public final class PermissoesCatalogo {
             todas.add(Sessao.chave(m, Acao.VER));
             todas.add(Sessao.chave(m, Acao.EDITAR));
             todas.add(Sessao.chave(m, Acao.EXCLUIR));
+            todas.addAll(AcoesPermissao.porModulo().getOrDefault(m, List.of()));
         }
         return todas;
     }
@@ -39,6 +42,8 @@ public final class PermissoesCatalogo {
     public static List<String> padrao() {
         List<String> padrao = new ArrayList<>(MODULOS);
         padrao.remove("empresas");
+        // relatórios continuam liberados para quem usa o padrão (antes não havia interruptor por relatório)
+        AcoesPermissao.RELATORIOS.forEach(r -> padrao.add(AcoesPermissao.relatorio(r)));
         return padrao;
     }
 

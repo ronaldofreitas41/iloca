@@ -71,7 +71,7 @@ public class PendenciaService {
         boolean verSeguro = s.pode("seguro", Acao.VER);
         boolean verPneus = s.pode("pneus", Acao.VER);
         boolean verRevisao = s.pode("acomp_revisao", Acao.VER) && BlocosPendencias.liberado(s, "revisoes");
-        boolean verAjudas = s.pode("ajudas_motoristas", Acao.VER) && BlocosPendencias.liberado(s, "ajudas");
+        boolean verAjudas = (s.pode("ajudas_motoristas", Acao.VER) || s.pode("corretores", Acao.VER)) && BlocosPendencias.liberado(s, "ajudas");
         boolean verMedicoes = s.pode("medicoes", Acao.VER) && BlocosPendencias.liberado(s, "medicoes");
 
         CompletableFuture<List<PendenciasDTO.Contrato>> contratos = buscar("contratos", verContratos, List.of(), () -> comercial.contratos(authorization));

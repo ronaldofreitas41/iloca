@@ -9,7 +9,10 @@ import br.com.iloca.operacao.repositories.RevisaoRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
+import io.micronaut.transaction.annotation.Transactional;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
 import br.com.iloca.shared.util.Json;
@@ -107,6 +110,24 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         entidade.setId(Ids.novo());
         sincronizarAcompanhamento(entidade);
         plano.registrarDaOs(sessao, entidade, r.planoItens());
+    }
+
+    /** Mesma regra da tela: estes status contam como OS finalizada. */
+    private static boolean finalizada(String status) {
+        if (status == null) return false;
+        String s = status.trim().toLowerCase();
+        return s.equals("finalizada") || s.equals("pago") || s.equals("concluido") || s.equals("concluída") || s.equals("concluida");
+    }
+
+    /** Reabrir OS finalizada (voltar o status para aberta) exige "manutencao:reabrir". */
+    @Override
+    @Transactional
+    public ManutencaoResponseDTO atualizar(Sessao sessao, String id, ManutencaoRequestDTO r) {
+        if (r.status() != null && !finalizada(r.status())) {
+            Manutencao atual = carregar(sessao.exigir(recurso(), Acao.EDITAR), id);
+            if (finalizada(atual.getStatus())) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_REABRIR, "reabrir OS finalizada");
+        }
+        return super.atualizar(sessao, id, r);
     }
 
     @Override

@@ -7,7 +7,9 @@ import br.com.iloca.cadastros.repositories.PneuRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
+import io.micronaut.transaction.annotation.Transactional;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
 import br.com.iloca.shared.sequence.SequenciaService;
@@ -21,6 +23,22 @@ public class PneuService extends CrudService<Pneu, String, PneuRequestDTO, PneuR
     public PneuService(PneuRepository repository, Auditor auditor, SequenciaService sequencias) {
         super(repository, auditor, "pneus");
         this.sequencias = sequencias;
+    }
+
+    /** Cadastrar pneu (inclusive a entrada da troca na OS) exige "pneus:cadastrar", além de criar/editar. */
+    @Override
+    @Transactional
+    public PneuResponseDTO criar(Sessao sessao, PneuRequestDTO r) {
+        sessao.exigirAcao(AcoesPermissao.PNEUS_CADASTRAR, "cadastrar pneus");
+        return super.criar(sessao, r);
+    }
+
+    /** Inutilizar tem rota e permissão próprias: a edição comum não troca a situação para inutilizado. */
+    @Override
+    @Transactional
+    public PneuResponseDTO atualizar(Sessao sessao, String id, PneuRequestDTO r) {
+        if ("inutilizado".equals(r.situacao())) sessao.exigirAcao(AcoesPermissao.PNEUS_INUTILIZAR, "inutilizar pneus");
+        return super.atualizar(sessao, id, r);
     }
 
     @Override

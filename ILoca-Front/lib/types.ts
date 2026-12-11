@@ -127,6 +127,10 @@ export interface Ajuda_Motorista {
   confirma_user: string;
   meses_tratados?: string | null;
   despesa_id: string;
+  /** "motorista" ou "corretor": cada um tem a sua permissão */
+  tipo?: "motorista" | "corretor";
+  /** false: o usuário não pode ver valor, telefone e dados de pagamento deste corretor (vêm vazios) */
+  valores_visiveis?: boolean;
 }
 
 export interface ContasBancarias {
@@ -677,7 +681,9 @@ export type OcorrenciaPendente = {
   motorista?: string | null;
   empresa?: string | null;
   placa?: string | null;
-  valor: number;
+  /** nulo quando o usuário não pode ver os valores do corretor */
+  valor: number | null;
+  tipo?: "motorista" | "corretor";
 };
 
 // ---------- components/modules/auditoria.tsx ----------
@@ -1115,7 +1121,7 @@ export type MobilizacaoForm = Omit<Mobilizacao, "id">;
 
 // ---------- components/modules/pendencias.tsx ----------
 
-export type AjudaPendente = { ajudaId: string; mes: string; vencimento: string; diasParaVencer: number; motorista?: string | null; empresa?: string | null; placa?: string | null; valor: number };
+export type AjudaPendente = { ajudaId: string; mes: string; vencimento: string; diasParaVencer: number; motorista?: string | null; empresa?: string | null; placa?: string | null; valor: number | null; tipo?: "motorista" | "corretor" };
 
 export type DocumentoAVencer = { equipamentoId: string; placa?: string | null; documento: string; vencimento: string; diasParaVencer: number };
 

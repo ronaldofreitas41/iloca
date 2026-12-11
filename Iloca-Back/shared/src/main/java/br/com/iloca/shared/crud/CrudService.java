@@ -50,20 +50,32 @@ public abstract class CrudService<E extends TenantEntity, ID, REQ, RES> {
 
     protected void antesDeExcluir(E entidade, Sessao sessao) {}
 
+    /**
+     * Permissão extra além da do módulo (ex.: romaneio exige "pneus:romaneio"). Chamada em toda operação,
+     * depois da checagem do módulo; recuse com {@link Sessao#exigirAcao}.
+     */
+    protected void exigirExtra(Sessao sessao, Acao acao) {}
+
+    private Long exigir(Sessao sessao, Acao acao) {
+        Long tenant = sessao.exigir(recurso, acao);
+        exigirExtra(sessao, acao);
+        return tenant;
+    }
+
     @Transactional
     public List<RES> listar(Sessao sessao) {
-        Long tenant = sessao.exigir(recurso, Acao.VER);
+        Long tenant = exigir(sessao, Acao.VER);
         return repository.findByEmpresaIdOrderByIdDesc(tenant).stream().map(this::responder).toList();
     }
 
     @Transactional
     public RES buscar(Sessao sessao, ID id) {
-        return responder(carregar(sessao.exigir(recurso, Acao.VER), id));
+        return responder(carregar(exigir(sessao, Acao.VER), id));
     }
 
     @Transactional
     public RES criar(Sessao sessao, REQ request) {
-        Long tenant = sessao.exigir(recurso, Acao.EDITAR);
+        Long tenant = exigir(sessao, Acao.EDITAR);
         E entidade = nova();
         entidade.setEmpresaId(tenant);
         aplicar(entidade, request);
@@ -75,7 +87,7 @@ public abstract class CrudService<E extends TenantEntity, ID, REQ, RES> {
 
     @Transactional
     public RES atualizar(Sessao sessao, ID id, REQ request) {
-        E entidade = carregar(sessao.exigir(recurso, Acao.EDITAR), id);
+        E entidade = carregar(exigir(sessao, Acao.EDITAR), id);
         aplicar(entidade, request);
         antesDeAtualizar(entidade, request, sessao);
         E salva = repository.update(entidade);
@@ -85,7 +97,7 @@ public abstract class CrudService<E extends TenantEntity, ID, REQ, RES> {
 
     @Transactional
     public void excluir(Sessao sessao, ID id) {
-        Long tenant = sessao.exigir(recurso, Acao.EXCLUIR);
+        Long tenant = exigir(sessao, Acao.EXCLUIR);
         E entidade = carregar(tenant, id);
         antesDeExcluir(entidade, sessao);
         String resumo = resumo(entidade);

@@ -38,6 +38,8 @@ public class RelatorioCadastrosService {
 
     public Relatorio gerar(Sessao s, String tipo, String inicio, String fim) {
         Long tenant = s.exigir("relatorios", Acao.VER);
+        // cada relatório tem o seu interruptor em Permissões ("rel:<tipo>")
+        s.exigirAcao(br.com.iloca.shared.security.AcoesPermissao.relatorio(String.valueOf(tipo)), "gerar este relatório");
         return switch (tipo == null ? "" : tipo) {
             case "estoque" -> estoque(tenant, true);
             case "estoque-sem-custo" -> estoque(tenant, false);
@@ -48,21 +50,36 @@ public class RelatorioCadastrosService {
         };
     }
 
+    /** Número vindo do banco: tabelas migradas do sistema antigo podem trazer texto ("12,5") em vez de numérico. */
+    private static double numero(Object v) {
+        if (v instanceof Number n) return n.doubleValue();
+        if (v == null) return 0;
+        try {
+            String s = v.toString().trim();
+            // "1.234,56" (formato BR) vira 1234.56; "12.5" fica como está
+            if (s.contains(",")) s = s.replace(".", "").replace(",", ".");
+            return s.isEmpty() ? 0 : Double.parseDouble(s);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** Estoque (posição atual). Sem custo: só quantidades, os valores nem saem do servidor. */
     private Relatorio estoque(Long t, boolean comCusto) {
         List<Map<String, Object>> linhas = new ArrayList<>();
         for (Map<String, Object> i : jdbc.linhas("""
                 SELECT codigo, descricao, categoria, quantidade, estoque_minimo, custo_unitario FROM estoque
-                WHERE empresa_id = ? AND ativo IS NOT FALSE ORDER BY descricao""", t)) {
-            double qtd = i.get("quantidade") instanceof Number n ? n.doubleValue() : 0;
-            double custo = i.get("custo_unitario") instanceof Number n ? n.doubleValue() : 0;
+                WHERE empresa_id = ? AND COALESCE(lower(ativo::text), 'true') NOT IN ('false', 'f', '0')
+                ORDER BY descricao""", t)) {
+            double qtd = numero(i.get("quantidade"));
+            double custo = numero(i.get("custo_unitario"));
             Map<String, Object> l = new LinkedHashMap<>();
             l.put("empresa", GERAL);
             l.put("codigo", txt(i.get("codigo")));
             l.put("descricao", txt(i.get("descricao")));
             l.put("categoria", txt(i.get("categoria")));
             l.put("quantidade", qtd);
-            l.put("minimo", i.get("estoque_minimo") instanceof Number n ? n.doubleValue() : 0);
+            l.put("minimo", numero(i.get("estoque_minimo")));
             if (comCusto) {
                 l.put("custo", custo);
                 l.put("total", arredondar(qtd * custo));

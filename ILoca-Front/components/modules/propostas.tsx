@@ -72,7 +72,7 @@ import {
 
 import { RESPONSABILIDADES_PADRAO, SEGURO_PADRAO } from "@/lib/common";
 import { generatePropostaPDF } from "@/lib/pdf/pdfProposta";
-import { REGIME_TURNOS_FRASES, SEGURO_CONDICOES_FRASES, frasesDoGrupo, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
+import { REGIME_TURNOS_FRASES, SEGURO_CONDICOES_FRASES, frasesDoGrupo, garantiaDoTurno, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 
@@ -93,8 +93,9 @@ const initialFormData: Omit<Proposta, "id"> = {
   horimetro: "0",
   mostrarKmHr: false,
   linhas: [
-    { turno: 1, vh: 0, gar: 0, vm: 0 },
-    { turno: 2, vh: 0, gar: 0, vm: 0 },
+    // garantia padrão: 1 turno = 200 h, 2 turnos = 300 h
+    { turno: 1, vh: 0, gar: 200, vm: 0 },
+    { turno: 2, vh: 0, gar: 300, vm: 0 },
     { turno: 3, vh: 0, gar: 0, vm: 0 },
   ],
   franquia: "",
@@ -1075,7 +1076,6 @@ export function Propostas() {
                       emitente: empresa?.nome || empresa?.razao_social || "",
                       emitenteCnpj: "",
                       emitenteCidade: "",
-                      email: empresa?.email || "",
                     }));
                   }}
                 >
@@ -1113,21 +1113,6 @@ export function Propostas() {
                   </div>
                 </div>
               )}
-              <div className="mt-4 space-y-2">
-                <Label htmlFor="email" className="text-foreground">
-                  E-mail do cliente
-                </Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(event) =>
-                    setFormData({ ...formData, email: event.target.value })
-                  }
-                  placeholder="cliente@empresa.com.br"
-                  className="bg-input border-border"
-                />
-              </div>
             </div>
 
             {/*Empresa Solicitante*/}
@@ -1154,6 +1139,21 @@ export function Propostas() {
                       setFormData({ ...formData, obra: event.target.value })
                     }
                     placeholder="Mina Brucutu"
+                    className="bg-input border-border"
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="email" className="text-foreground">
+                    E-mail do cliente
+                  </Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    value={formData.email}
+                    onChange={(event) =>
+                      setFormData({ ...formData, email: event.target.value })
+                    }
+                    placeholder="cliente@empresa.com.br"
                     className="bg-input border-border"
                   />
                 </div>
@@ -1418,6 +1418,11 @@ export function Propostas() {
                         <SelectItem value="3">3 turnos</SelectItem>
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground">
+                      {garantiaDoTurno(formData.turnoFechado)
+                        ? `Garantia: ${garantiaDoTurno(formData.turnoFechado)} horas/mês (1 turno = 200 h, 2 turnos = 300 h).`
+                        : "3 turnos: a garantia de horas vai pelas observações."}
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="valorFechado">
