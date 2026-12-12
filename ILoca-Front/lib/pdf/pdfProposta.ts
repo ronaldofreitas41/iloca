@@ -280,8 +280,8 @@ export function generatePropostaPDF(
       field("Veículo / Equipamento", proposta.veiculo, margin + half + 5, top + 41, half - 10);
       separador(top + 51);
       field("Modelo", proposta.modelo, margin + 5, top + 58, half - 10);
-      field("Ano", proposta.ano, margin + half + 5, top + 58, half / 2 - 10);
-      field("Placa", proposta.placa || "-", margin + half + half / 2 + 5, top + 58, half / 2 - 10);
+      field("Placa", proposta.placa || "-", margin + half + 5, top + 58, half / 2 - 10);
+      field("Ano", proposta.ano, margin + half + half / 2 + 5, top + 58, half / 2 - 10);
     } else {
       field("Data", formatDate(proposta.data), margin + 5, top + 7, col - 10);
       field("Validade da proposta", formatDate(proposta.validade), margin + col + 5, top + 7, col - 10);
@@ -293,8 +293,8 @@ export function generatePropostaPDF(
       field("Veículo / Equipamento", proposta.veiculo, margin + half + 5, top + 24, half - 10);
       separador(top + 34);
       field("Modelo", proposta.modelo, margin + 5, top + 41, half - 10);
-      field("Ano", proposta.ano, margin + half + 5, top + 41, half / 2 - 10);
-      field("Placa", proposta.placa || "-", margin + half + half / 2 + 5, top + 41, half / 2 - 10);
+      field("Placa", proposta.placa || "-", margin + half + 5, top + 41, half / 2 - 10);
+      field("Ano", proposta.ano, margin + half + half / 2 + 5, top + 41, half / 2 - 10);
     }
     currentY += height + 8;
   };

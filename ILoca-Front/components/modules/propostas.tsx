@@ -258,21 +258,24 @@ function SelecaoFrases({
         })}
       </ul>
       {editavel && (
-        <div className="space-y-1.5 border-t border-border pt-2">
+        <div
+          className="space-y-1.5 border-t border-border pt-2"
+          // texto digitado sem clicar em "Adicionar item" entra quando o foco sai deste bloco (ex.: ao clicar em
+          // Salvar proposta), venha ele do campo de texto ou da caixa "Salvar este item" — e é gravado no banco se ela estiver marcada
+          onBlur={(e) => {
+            if (e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return;
+            adicionar();
+          }}
+        >
           <Textarea
             value={novoTexto}
             onChange={(e) => setNovoTexto(e.target.value)}
-            // texto digitado sem clicar em "Adicionar item" entra ao sair do campo (ex.: ao clicar em Salvar proposta);
-            // indo para a caixa "Salvar este item" ou para o botão ao lado, espera o clique deles
-            onBlur={(e) => {
-              if (e.relatedTarget && e.currentTarget.parentElement?.contains(e.relatedTarget)) return;
-              adicionar();
-            }}
             placeholder="Digite um item para incluir nesta proposta..."
             className="min-h-16 text-xs leading-5"
           />
           {catalogo && podeDizeres && (
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            // o clique na caixa (ou no texto dela) não tira o foco do campo: senão o item entraria antes de a caixa ser marcada
+            <label className="flex items-center gap-2 text-xs text-muted-foreground" onMouseDown={(e) => e.preventDefault()}>
               <input type="checkbox" className="h-3.5 w-3.5" checked={salvarNoBanco} onChange={(e) => setSalvarNoBanco(e.target.checked)} />
               Salvar este item para reaproveitar em outras propostas
             </label>
@@ -544,7 +547,8 @@ export function Propostas() {
 
   const openEditProposta = (proposta: Proposta) => {
     setEditingProposta(proposta);
-    setInformacaoManual(!proposta.empresaId);
+    // manual só quando a proposta foi salva com um emitente digitado; sem empresa e sem emitente, não exige o nome ao salvar
+    setInformacaoManual(!proposta.empresaId && Boolean(proposta.emitente?.trim()));
     setResponsabilidadeTipo(
       proposta.resp === "Por conta da MH3 Rental." ? "mh3" : "contratante",
     );
@@ -1142,21 +1146,6 @@ export function Propostas() {
                   <NomeCadastroInput id="contratante" fontes={["clientes"]} value={formData.contratante} onChange={(v) => setFormData({ ...formData, contratante: v })} placeholder="Nome da empresa ou pessoa" className="bg-input border-border" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="obra" className="text-foreground">
-                    Obra
-                  </Label>
-                  <Input
-                    id="obra"
-                    type="text"
-                    value={formData.obra}
-                    onChange={(event) =>
-                      setFormData({ ...formData, obra: event.target.value })
-                    }
-                    placeholder="Mina Brucutu"
-                    className="bg-input border-border"
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
                   <Label htmlFor="email" className="text-foreground">
                     E-mail do cliente
                   </Label>
@@ -1168,6 +1157,21 @@ export function Propostas() {
                       setFormData({ ...formData, email: event.target.value })
                     }
                     placeholder="cliente@empresa.com.br"
+                    className="bg-input border-border"
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="obra" className="text-foreground">
+                    Obra
+                  </Label>
+                  <Input
+                    id="obra"
+                    type="text"
+                    value={formData.obra}
+                    onChange={(event) =>
+                      setFormData({ ...formData, obra: event.target.value })
+                    }
+                    placeholder="Mina Brucutu"
                     className="bg-input border-border"
                   />
                 </div>
@@ -1239,6 +1243,34 @@ export function Propostas() {
               </p>
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
                 <div className="space-y-2">
+                  <Label htmlFor="tipo_equipamento" className="text-foreground">
+                    Tipo de Equipamento
+                  </Label>
+                  <Input
+                    id="tipo_equipamento"
+                    placeholder="Ex: Caminhão, Empilhadeira, Escavadeira"
+                    value={formData.veiculo || ""}
+                    onChange={(e) =>
+                      setFormData({ ...formData, veiculo: e.target.value })
+                    }
+                    className="bg-input border-border"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="modelo" className="text-foreground">
+                    Marca / Modelo
+                  </Label>
+                  <Input
+                    id="modelo"
+                    placeholder="Marca e modelo do equipamento"
+                    value={formData.modelo}
+                    onChange={(e) =>
+                      setFormData({ ...formData, modelo: e.target.value })
+                    }
+                    className="bg-input border-border"
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label htmlFor="placa-proposta" className="text-foreground">
                     Placa
                   </Label>
@@ -1264,34 +1296,6 @@ export function Propostas() {
                       })
                     }
                     placeholder="Selecione ou digite a placa"
-                    className="bg-input border-border"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="tipo_equipamento" className="text-foreground">
-                    Tipo de Equipamento
-                  </Label>
-                  <Input
-                    id="tipo_equipamento"
-                    placeholder="Ex: Caminhão, Empilhadeira, Escavadeira"
-                    value={formData.veiculo || ""}
-                    onChange={(e) =>
-                      setFormData({ ...formData, veiculo: e.target.value })
-                    }
-                    className="bg-input border-border"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="modelo" className="text-foreground">
-                    Marca / Modelo
-                  </Label>
-                  <Input
-                    id="modelo"
-                    placeholder="Marca e modelo do equipamento"
-                    value={formData.modelo}
-                    onChange={(e) =>
-                      setFormData({ ...formData, modelo: e.target.value })
-                    }
                     className="bg-input border-border"
                   />
                 </div>
