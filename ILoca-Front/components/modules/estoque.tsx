@@ -37,13 +37,11 @@ import {
   Eye,
   Menu,
   X,
-  FileSpreadsheet,
   Package,
   DollarSign,
   MapPin,
   FileText,
   AlertTriangle,
-  Minus,
   Edit,
   Trash2,
   ArrowLeftRight,
@@ -344,22 +342,6 @@ export function ComponenteEstoque() {
     }
   };
 
-  const handleAdjustQuantity = async (item: Estoque, delta: number) => {
-    if (delta < 0 && Number(item.quantidade) <= 0) return avisoAtencao("O item não tem saldo em estoque.");
-    try {
-      await chamarApi("/api/estoque/movimentacoes", "POST", {
-        codigo: item.codigo,
-        tipo: delta > 0 ? "entrada" : "saida",
-        quantidade: Math.abs(delta),
-        motivo: "Ajuste rápido pela lista do estoque",
-      });
-    } catch (erro) {
-      avisoErro(mensagemErro(erro, "Não foi possível alterar a quantidade."));
-    }
-
-    await fetchEstoque();
-  };
-
   return (
     <div className="min-h-screen bg-[#f4f6f9] text-gray-800 dark:bg-background dark:text-foreground">
       {/* Sidebar Desktop */}
@@ -418,14 +400,6 @@ export function ComponenteEstoque() {
 
           <div className="flex items-center gap-2">
             <PortalNfe />
-            <Button
-              variant="outline"
-              size="sm"
-              className="hidden text-xs text-gray-600 sm:flex border-gray-300"
-            >
-              <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" />
-              Relatório
-            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -605,24 +579,6 @@ export function ComponenteEstoque() {
                                   onClick={() => abrirMovimentacao(item)}
                                 >
                                   <ArrowLeftRight className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
-                                  title="Adicionar Qtd"
-                                  onClick={() => handleAdjustQuantity(item, 1)}
-                                >
-                                  <Plus className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300"
-                                  title="Remover Qtd"
-                                  onClick={() => handleAdjustQuantity(item, -1)}
-                                >
-                                  <Minus className="h-3.5 w-3.5" />
                                 </Button>
                                 <Button
                                   variant="ghost"
