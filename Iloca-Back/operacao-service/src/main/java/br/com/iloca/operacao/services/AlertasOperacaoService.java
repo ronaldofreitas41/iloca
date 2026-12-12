@@ -91,9 +91,14 @@ public class AlertasOperacaoService {
     public List<Revisao> revisoes(Sessao s) {
         Long tenant = s.exigir("acomp_revisao", Acao.VER);
         List<Revisao> saida = new ArrayList<>();
+        var itensPlano = plano.calculados(tenant);
+        // veículo com plano: o plano prevalece e alerta item a item (abaixo); o acompanhamento dele não alerta de novo
+        java.util.Set<String> comPlano = new java.util.HashSet<>();
+        itensPlano.forEach(i -> comPlano.add(String.valueOf(i.equipamentoId())));
         for (Map<String, Object> r : jdbc.linhas("""
                 SELECT id, equipamento_id, tipo, km_proxima, horas_proxima, status, observacoes FROM revisoes
                 WHERE empresa_id = ? ORDER BY id DESC""", tenant)) {
+            if (r.get("equipamento_id") != null && comPlano.contains(String.valueOf(r.get("equipamento_id")))) continue;
             Object obs = r.get("observacoes") == null ? null : json.paraObjeto(String.valueOf(r.get("observacoes")));
             Double kmAtual = null;
             Double hrAtual = null;
@@ -111,7 +116,7 @@ public class AlertasOperacaoService {
                     (String) r.get("tipo"), faltaKm, faltaHr, identificacao));
         }
         // itens vencidos do plano de manutenção entram no mesmo bloco
-        for (var i : plano.calculados(tenant)) {
+        for (var i : itensPlano) {
             if (!i.vencido()) continue;
             saida.add(new Revisao("plano-" + i.id(), String.valueOf(i.equipamentoId()), i.nome(),
                     i.faltaKm() == null ? null : i.faltaKm().doubleValue(), i.faltaHr() == null ? null : i.faltaHr().doubleValue(), null));

@@ -652,7 +652,10 @@ export function Propostas() {
       validade: normalizarDataParaApi(formData.validade),
       resp: formData.resp,
       seguro: seguroIncluido ? formData.seguro || SEGURO_PADRAO : "",
-      clausula: clausulaCustomizada ? clausulaTexto : null,
+      // "" e {} (e não null) para que "voltar ao padrão" também seja gravado: o servidor ignora campos null
+      clausula: clausulaCustomizada ? clausulaTexto : "",
+      frasesPersonalizadas: formData.frasesPersonalizadas ?? {},
+      frasesExcluidas: formData.frasesExcluidas ?? [],
     };
 
     try {

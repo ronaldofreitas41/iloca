@@ -527,8 +527,8 @@ export default function AcompRevisaoPage() {
               </div>
               <div className="flex flex-col gap-2 md:items-end">
                 <p className="text-sm text-muted-foreground">
-                  A base de cálculo é a última OS preventiva + os intervalos
-                  informados.
+                  Frota: a próxima revisão vem do Plano de Manutenção do veículo
+                  (base no maior KM/horímetro lançado em OS preventiva).
                 </p>
                 <SortableListControls
                   options={[
@@ -825,7 +825,8 @@ export default function AcompRevisaoPage() {
               <p className="text-sm font-semibold">Intervalo configurado</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 O vencimento será a última revisão + intervalo. O primeiro
-                limite atingido gera o alerta.
+                limite atingido gera o alerta. Na frota, o intervalo vem do
+                Plano de Manutenção do veículo.
               </p>
             </div>
             <div className="space-y-2">

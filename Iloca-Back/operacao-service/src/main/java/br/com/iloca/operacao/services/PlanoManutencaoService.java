@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -147,8 +148,9 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
         String os = null;
         for (PlanoExecucao x : feitas.stream().filter(x -> x.getItemId().equals(i.getId()))
                 .sorted(Comparator.comparing(PlanoExecucao::getData).thenComparing(PlanoExecucao::getId)).toList()) {
-            if (x.getKm() != null) km = x.getKm();
-            if (x.getHr() != null) hr = x.getHr();
+            // base = último e MAIOR lançamento: uma OS com leitura menor (lançada fora de ordem) não recua a base
+            km = maior(km, x.getKm());
+            hr = maior(hr, x.getHr());
             data = x.getData();
             os = x.getOsNum();
         }
@@ -169,7 +171,31 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
                 i.getBaseKm(), i.getBaseHr(), km, hr, data, os, faltaKm, faltaHr, vencido);
     }
 
+    /** Próxima revisão do veículo pelo plano: o item que vence primeiro, em KM e em horas (null = sem item naquela unidade). */
+    public record Proxima(BigDecimal km, BigDecimal hr) {}
+
+    /** Por veículo (só os que têm plano): o menor "base + intervalo" entre os itens. */
+    Map<Long, Proxima> proximas(Long tenant) {
+        Map<Long, Proxima> mapa = new HashMap<>();
+        for (PlanoItemResponseDTO i : calculados(tenant)) {
+            Proxima p = new Proxima(soma(i.ultimaKm(), i.intervaloKm()), soma(i.ultimaHr(), i.intervaloHr()));
+            mapa.merge(i.equipamentoId(), p, (a, b) -> new Proxima(menor(a.km(), b.km()), menor(a.hr(), b.hr())));
+        }
+        return mapa;
+    }
+
+    private static BigDecimal soma(BigDecimal base, BigDecimal intervalo) {
+        return base == null || !positivo(intervalo) ? null : base.add(intervalo);
+    }
+
+    private static BigDecimal menor(BigDecimal a, BigDecimal b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.compareTo(b) <= 0 ? a : b;
+    }
+
     private static BigDecimal maior(BigDecimal atual, Object lido) {
+        if (lido == null) return atual;
         try {
             BigDecimal n = new BigDecimal(String.valueOf(lido).trim());
             return atual == null || n.compareTo(atual) > 0 ? n : atual;

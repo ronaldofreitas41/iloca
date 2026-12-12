@@ -112,7 +112,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         <DialogHeader>
           <DialogTitle>Plano de manutenção — {veiculo?.nome}</DialogTitle>
           <DialogDescription>
-            O alerta usa a leitura do Acompanhamento de Revisão. A base de cada item é a última OS em que ele foi marcado; antes disso, o KM/horímetro inicial.
+            O alerta usa a leitura do Acompanhamento de Revisão. A base de cada item é o maior KM/horímetro das OS em que ele foi marcado; antes disso, o KM/horímetro inicial do cadastro da frota. A próxima revisão da OS e do Acompanhamento vem deste plano.
           </DialogDescription>
         </DialogHeader>
 

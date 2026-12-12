@@ -7,17 +7,28 @@ import br.com.iloca.operacao.repositories.RevisaoRepository;
 import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
+import br.com.iloca.shared.util.Json;
+import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Singleton
 public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO, RevisaoResponseDTO> {
 
+    private final PlanoManutencaoService plano;
+    private final Json json;
 
-    public RevisaoService(RevisaoRepository repository, Auditor auditor) {
+    public RevisaoService(RevisaoRepository repository, Auditor auditor, PlanoManutencaoService plano, Json json) {
         super(repository, auditor, "acomp_revisao");
-
+        this.plano = plano;
+        this.json = json;
     }
 
     @Override
@@ -54,6 +65,44 @@ public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO
                 entidade.getStatus(),
                 entidade.getObservacoes(),
                 entidade.getCriadoEm());
+    }
+
+    /** Na listagem, a próxima revisão dos veículos com plano vem do plano, calculada agora (uma consulta só). */
+    @Override
+    @Transactional
+    public List<RevisaoResponseDTO> listar(Sessao sessao) {
+        List<RevisaoResponseDTO> lista = super.listar(sessao);
+        Map<Long, PlanoManutencaoService.Proxima> proximas = plano.proximas(sessao.exigir(recurso(), Acao.VER));
+        return lista.stream().map(r -> comPlano(r, proximas)).toList();
+    }
+
+    @Override
+    @Transactional
+    public RevisaoResponseDTO buscar(Sessao sessao, Long id) {
+        RevisaoResponseDTO r = super.buscar(sessao, id);
+        return comPlano(r, plano.proximas(sessao.exigir(recurso(), Acao.VER)));
+    }
+
+    /**
+     * Veículo da frota com plano de manutenção: o plano prevalece. Próxima revisão = item que vence primeiro,
+     * intervalo = próxima - base, e o status gravado é ignorado (o vencimento sai da conta), para que um
+     * "vencida" antigo não continue alertando depois da preventiva.
+     */
+    private RevisaoResponseDTO comPlano(RevisaoResponseDTO r, Map<Long, PlanoManutencaoService.Proxima> proximas) {
+        PlanoManutencaoService.Proxima p = r.equipamentoId() == null ? null : proximas.get(r.equipamentoId());
+        if (p == null) return r;
+        Map<String, Object> dados = new LinkedHashMap<>();
+        if (json.paraObjeto(r.observacoes()) instanceof Map<?, ?> atual) atual.forEach((k, v) -> dados.put(String.valueOf(k), v));
+        dados.put("intervaloKm", diferenca(r.kmAtual(), p.km()));
+        dados.put("intervaloHr", diferenca(r.horasAtual(), p.hr()));
+        return new RevisaoResponseDTO(r.id(), r.equipamentoId(), r.tipo(), r.kmAtual(), p.km(), r.horasAtual(), p.hr(),
+                r.dataRealizacao(), r.dataProxima(), "em_dia", json.paraTexto(dados), r.criadoEm());
+    }
+
+    private static String diferenca(BigDecimal base, BigDecimal proxima) {
+        if (base == null || proxima == null) return "";
+        BigDecimal dif = proxima.subtract(base);
+        return dif.signum() > 0 ? dif.stripTrailingZeros().toPlainString() : "";
     }
 
     @Override

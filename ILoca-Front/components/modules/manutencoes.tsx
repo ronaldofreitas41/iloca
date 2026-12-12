@@ -266,44 +266,9 @@ export function Manutencoes() {
       .catch((error) => console.error("Erro ao carregar dados da OS:", error));
   }, [carregar]);
 
-  // Intervalo da revisão: o sistema soma à leitura atual e informa a próxima revisão na OS e no Acomp. Revisão.
-  const [intervaloKm, setIntervaloKm] = useState("");
-  const [intervaloHr, setIntervaloHr] = useState("");
-
-  const somar = (leitura: string, intervalo: string) =>
-    leitura !== "" && Number(intervalo) > 0 ? String(Number(leitura) + Number(intervalo)) : "";
-
   function alterarCampo(campo: keyof ManutencaoForm, valor: string) {
-    setForm((atual) => {
-      const novo = { ...atual, [campo]: valor };
-      if (campo === "km" && intervaloKm) novo.pkm = somar(valor, intervaloKm);
-      if (campo === "hr" && intervaloHr) novo.phr = somar(valor, intervaloHr);
-      return novo;
-    });
+    setForm((atual) => ({ ...atual, [campo]: valor }));
   }
-
-  function alterarIntervalo(tipo: "km" | "hr", valor: string) {
-    if (tipo === "km") {
-      setIntervaloKm(valor);
-      setForm((atual) => ({ ...atual, pkm: somar(atual.km, valor) }));
-    } else {
-      setIntervaloHr(valor);
-      setForm((atual) => ({ ...atual, phr: somar(atual.hr, valor) }));
-    }
-  }
-
-  /** Último intervalo usado em preventiva desta placa (próxima - atual), para já vir preenchido. */
-  function ultimoIntervalo(eqId: string) {
-    const ultima = [...manutencoes]
-      .filter((m) => String(m.eqId) === eqId && String(m.tipo || "").toUpperCase().includes("PREVENTIVA"))
-      .sort((a, b) => String(b.en || "").localeCompare(String(a.en || "")))
-      .find((m) => Number(m.pkm) > Number(m.km) || Number(m.phr) > Number(m.hr));
-    if (!ultima) return { km: "", hr: "" };
-    const dKm = Number(ultima.pkm) - Number(ultima.km);
-    const dHr = Number(ultima.phr) - Number(ultima.hr);
-    return { km: dKm > 0 ? String(dKm) : "", hr: dHr > 0 ? String(dHr) : "" };
-  }
-
 
   async function novaManutencao() {
     if (equipamentos.length === 0) {
@@ -315,8 +280,6 @@ export function Manutencoes() {
     }
 
     setEditing(null);
-    setIntervaloKm("");
-    setIntervaloHr("");
     setAbaAtiva("geral");
     setChecklistSelecionado("");
     setEstoqueSelecionado("");
@@ -384,11 +347,6 @@ export function Manutencoes() {
     const equipamento = equipamentos.find(
       (item) => String(item.id) === String(dados.eqId) || item.placa === dados.placa
     );
-
-    const dKm = Number(dados.pkm) - Number(dados.km);
-    const dHr = Number(dados.phr) - Number(dados.hr);
-    setIntervaloKm(dKm > 0 ? String(dKm) : "");
-    setIntervaloHr(dHr > 0 ? String(dHr) : "");
 
     setForm({
       osNum: dados.osNum || "",
@@ -484,9 +442,6 @@ export function Manutencoes() {
     const equipamento = equipamentos.find((item) => String(item.id) === id);
 
     alterarCampo("eqId", id);
-    const ult = ultimoIntervalo(id);
-    setIntervaloKm(ult.km);
-    setIntervaloHr(ult.hr);
     // KM e horímetro vêm da frota (leitura atual do veículo). Se a frota estiver desatualizada,
     // vale a maior leitura já lançada em OS desta placa. O usuário ainda pode corrigir.
     const numero = (valor: unknown) => {
@@ -508,8 +463,9 @@ export function Manutencoes() {
         ...atual,
         km,
         hr,
-        pkm: ult.km ? somar(km, ult.km) : atual.pkm,
-        phr: ult.hr ? somar(hr, ult.hr) : atual.phr,
+        // a próxima revisão vem do plano de manutenção do veículo, calculada pelo servidor ao salvar
+        pkm: "",
+        phr: "",
       };
     });
     alterarCampo("placa", equipamento?.placa || "");
@@ -628,7 +584,6 @@ export function Manutencoes() {
     if (form.tipo === "PREVENTIVA") {
       if (!form.eqId) return avisoAtencao("Na preventiva, selecione um veículo da frota para atualizar o Acompanhamento de Revisão.");
       if (!form.km && !form.hr) return avisoAtencao("Na preventiva, informe o KM ou o horímetro atual.");
-      if (!form.pkm && !form.phr) return avisoAtencao("Na preventiva, informe o intervalo de revisão (KM ou H).");
     }
 
     // o servidor recusa pedidos acima de 10 MB
@@ -1220,14 +1175,6 @@ export function Manutencoes() {
                   <Input type="number" value={form.hr} onChange={(event) => alterarCampo("hr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Intervalo de revisão KM</Label>
-                  <Input type="number" min="0" placeholder="Ex.: 10000" value={intervaloKm} onChange={(event) => alterarIntervalo("km", event.target.value)} className="h-10 bg-muted/20" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Intervalo de revisão H</Label>
-                  <Input type="number" min="0" placeholder="Ex.: 250" value={intervaloHr} onChange={(event) => alterarIntervalo("hr", event.target.value)} className="h-10 bg-muted/20" />
-                </div>
                 <PlanoNaOS
                   key={editing?.id ?? "nova"}
                   equipamentoId={form.eqId}
@@ -1236,7 +1183,7 @@ export function Manutencoes() {
                   onChange={(ids) => setForm((atual) => ({ ...atual, planoItens: ids }))}
                 />
                 <p className="col-span-full text-[11px] text-muted-foreground">
-                  Em manutenção PREVENTIVA, a próxima revisão aparece na OS e o Acompanhamento de Revisão da placa é gerado/atualizado automaticamente.
+                  Em manutenção PREVENTIVA, a próxima revisão vem do Plano de Manutenção do veículo (base: maior KM/horímetro já lançado) e o Acompanhamento de Revisão da placa é atualizado automaticamente.
                 </p>
 
                 <div className="space-y-1.5">

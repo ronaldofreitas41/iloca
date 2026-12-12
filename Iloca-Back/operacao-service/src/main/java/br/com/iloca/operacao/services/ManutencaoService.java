@@ -108,8 +108,35 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     @Override
     protected void antesDeCriar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());
-        sincronizarAcompanhamento(entidade);
         plano.registrarDaOs(sessao, entidade, r.planoItens());
+        proximaDoPlano(entidade);
+        sincronizarAcompanhamento(entidade);
+    }
+
+    /**
+     * Na preventiva, quem define a próxima revisão é o plano de manutenção do veículo (o item que vence primeiro),
+     * já contando os itens marcados nesta OS. Veículo sem plano: mantém o que veio na OS.
+     */
+    private void proximaDoPlano(Manutencao m) {
+        if (!preventiva(m)) return;
+        Long equipamentoId = equipamento(m);
+        if (equipamentoId == null) return;
+        PlanoManutencaoService.Proxima p = plano.proximas(m.getEmpresaId()).get(equipamentoId);
+        if (p == null) return;
+        m.setPkm(p.km());
+        m.setPhr(p.hr());
+    }
+
+    private static boolean preventiva(Manutencao m) {
+        return m.getTipo() != null && m.getTipo().toUpperCase().contains("PREVENTIVA");
+    }
+
+    private static Long equipamento(Manutencao m) {
+        try {
+            return Long.valueOf(m.getEqId());
+        } catch (RuntimeException e) {
+            return null; // placa sem equipamento cadastrado
+        }
     }
 
     /** Mesma regra da tela: estes status contam como OS finalizada. */
@@ -132,8 +159,9 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
 
     @Override
     protected void antesDeAtualizar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
-        sincronizarAcompanhamento(entidade);
         plano.registrarDaOs(sessao, entidade, r.planoItens());
+        proximaDoPlano(entidade);
+        sincronizarAcompanhamento(entidade);
     }
 
     @Override
@@ -147,13 +175,9 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
      * Os dados de contato (motorista/responsável) e as leituras atuais são preservados.
      */
     private void sincronizarAcompanhamento(Manutencao m) {
-        if (m.getTipo() == null || !m.getTipo().toUpperCase().contains("PREVENTIVA")) return;
-        Long equipamentoId;
-        try {
-            equipamentoId = Long.valueOf(m.getEqId());
-        } catch (RuntimeException e) {
-            return; // placa sem equipamento cadastrado: não há o que acompanhar
-        }
+        if (!preventiva(m)) return;
+        Long equipamentoId = equipamento(m);
+        if (equipamentoId == null) return; // placa sem equipamento cadastrado: não há o que acompanhar
         if (m.getKm() == null && m.getHr() == null) return;
 
         // todos os acompanhamentos do veículo: os da frota e os antigos feitos com a placa digitada
@@ -195,35 +219,34 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
             }
         }
 
-        boolean mesmaOs = m.getOsNum() != null && m.getOsNum().equals(dados.get("ultimaOs"));
         boolean contatoDepois = revisao.getDataRealizacao() != null && revisao.getDataRealizacao().isAfter(data);
-        leitura(dados, "kmAtual", m.getKm(), m.getPkm(), mesmaOs, contatoDepois);
-        leitura(dados, "hrAtual", m.getHr(), m.getPhr(), mesmaOs, contatoDepois);
+        leitura(dados, "kmAtual", m.getKm());
+        leitura(dados, "hrAtual", m.getHr());
+
+        // base da revisão = último e maior lançamento (a 1ª vez, a leitura da OS; o KM inicial da frota fica no plano)
+        BigDecimal baseKm = maior(revisao.getKmAtual(), m.getKm());
+        BigDecimal baseHr = maior(revisao.getHorasAtual(), m.getHr());
 
         dados.put("origem", "frota");
         dados.put("ultimaOs", m.getOsNum() == null ? "" : m.getOsNum());
         dados.put("ultimaOsData", data.toString());
         dados.put("placaManual", "");
-        dados.put("intervaloKm", intervalo(m.getKm(), m.getPkm()));
-        dados.put("intervaloHr", intervalo(m.getHr(), m.getPhr()));
+        dados.put("intervaloKm", intervalo(baseKm, m.getPkm()));
+        dados.put("intervaloHr", intervalo(baseHr, m.getPhr()));
 
         revisao.setEquipamentoId(equipamentoId);
         if (!contatoDepois) revisao.setDataRealizacao(data);
-        revisao.setKmAtual(m.getKm());
+        revisao.setKmAtual(baseKm);
         revisao.setKmProxima(m.getPkm());
-        revisao.setHorasAtual(m.getHr());
+        revisao.setHorasAtual(baseHr);
         revisao.setHorasProxima(m.getPhr());
         revisao.setStatus("em_dia");
         revisao.setObservacoes(json.paraTexto(dados));
         return true;
     }
 
-    /**
-     * A leitura atual passa a ser a da OS. Só se mantém uma leitura maior quando ela é posterior à preventiva
-     * (contato feito depois, ou a mesma OS sendo salva de novo com a leitura ainda dentro do prazo).
-     */
-    private static void leitura(Map<String, Object> dados, String chave, BigDecimal daOs, BigDecimal proxima,
-                                boolean mesmaOs, boolean contatoDepois) {
+    /** Leitura atual = a maior entre a já registrada (contato/OS anterior) e a da OS: nunca recua. */
+    private static void leitura(Map<String, Object> dados, String chave, BigDecimal daOs) {
         if (daOs == null) return;
         BigDecimal atual;
         try {
@@ -231,9 +254,13 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         } catch (NumberFormatException e) {
             atual = null;
         }
-        boolean manter = atual != null && atual.compareTo(daOs) > 0
-                && (contatoDepois || (mesmaOs && (proxima == null || atual.compareTo(proxima) < 0)));
-        if (!manter) dados.put(chave, daOs.stripTrailingZeros().toPlainString());
+        if (atual == null || daOs.compareTo(atual) > 0) dados.put(chave, daOs.stripTrailingZeros().toPlainString());
+    }
+
+    private static BigDecimal maior(BigDecimal a, BigDecimal b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return a.compareTo(b) >= 0 ? a : b;
     }
 
     private static String chavePlaca(String placa) {
