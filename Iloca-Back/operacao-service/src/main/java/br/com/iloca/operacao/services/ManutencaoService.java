@@ -32,10 +32,12 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     private final RevisaoRepository revisoes;
 
     private final PlanoManutencaoService plano;
+    private final ManutencaoRepository manutencoes;
 
     public ManutencaoService(ManutencaoRepository repository, Auditor auditor, Json json, RevisaoRepository revisoes,
                              PlanoManutencaoService plano) {
         super(repository, auditor, "manutencao");
+        this.manutencoes = repository;
         this.plano = plano;
         this.json = json;
         this.revisoes = revisoes;
@@ -70,8 +72,23 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         if (r.fotos() != null) entidade.setFotos(json.paraTexto(r.fotos()));
     }
 
+    /**
+     * A listagem não leva as fotos (base64, dezenas de MB no total): estourava a memória do servidor ao montar a
+     * resposta. As fotos vêm no detalhe (GET /manutencoes/{id}), que a tela usa para editar, visualizar e gerar o PDF.
+     */
+    @Override
+    @Transactional
+    public List<ManutencaoResponseDTO> listar(Sessao sessao) {
+        Long tenant = sessao.exigir(recurso(), Acao.VER);
+        return manutencoes.findByEmpresaIdOrderByIdDesc(tenant).stream().map(m -> responder(m, false)).toList();
+    }
+
     @Override
     protected ManutencaoResponseDTO responder(Manutencao entidade) {
+        return responder(entidade, true);
+    }
+
+    private ManutencaoResponseDTO responder(Manutencao entidade, boolean comFotos) {
         return new ManutencaoResponseDTO(entidade.getId(),
                 json.paraObjeto(entidade.getPneus()),
                 entidade.getOsNum(),
@@ -92,7 +109,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
                 entidade.getOb(),
                 json.paraObjeto(entidade.getLancs()),
                 json.paraObjeto(entidade.getChecklist()),
-                json.paraObjeto(entidade.getFotos()));
+                comFotos ? json.paraObjeto(entidade.getFotos()) : null);
     }
 
     @Override
