@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
-import { avisoErro, chamarApi, dataCurta, deleteRegistro, mensagemErro } from "@/lib/utils";
+import { avisoAtencao, avisoErro, avisoSucesso, chamarApi, dataCurta, deleteRegistro, mensagemErro } from "@/lib/utils";
 import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 type Item = {
@@ -24,6 +24,10 @@ type Item = {
   faltaKm?: number | null;
   faltaHr?: number | null;
   vencido: boolean;
+  adiado?: boolean;
+  adiadoAte?: string | null;
+  adiadoPor?: string | null;
+  adiavel?: boolean;
 };
 type Execucao = { itemId: number; nome: string; osId: string; osNum?: string | null; data: string; km?: number | null; hr?: number | null; usuario?: string | null };
 type Veiculo = { id: string | number; nome: string; km?: number | string | null; hr?: number | string | null };
@@ -76,7 +80,22 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
   const usuario = veiculo ? usuarioLogado() : null;
   const podeEditar = usuarioPode(usuario, "manutencao:editar");
   const podeExcluir = usuarioPode(usuario, "manutencao:excluir");
+  const podeAdiar = usuarioPode(usuario, "manutencao:adiar_plano");
   const selecao = useSelecaoLote(itens.map((i) => i.id));
+
+  async function adiar(item: Item) {
+    const resposta = window.prompt(`Adiar o aviso de "${item.nome}" por quantos dias? (1 a 30)`, "30");
+    if (resposta === null) return;
+    const dias = Number(resposta);
+    if (!Number.isInteger(dias) || dias < 1 || dias > 30) return avisoAtencao("Informe de 1 a 30 dias.");
+    try {
+      await chamarApi(`/api/plano-manutencao/${item.id}/adiar`, "POST", { dias });
+      avisoSucesso(`Aviso adiado por ${dias} dia(s). Ele volta depois desse prazo.`);
+      await carregar();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível adiar o aviso."));
+    }
+  }
 
   async function salvar() {
     setSalvando(true);
@@ -112,7 +131,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         <DialogHeader>
           <DialogTitle>Plano de manutenção — {veiculo?.nome}</DialogTitle>
           <DialogDescription>
-            O alerta usa a leitura do Acompanhamento de Revisão. A base de cada item é o maior KM/horímetro das OS em que ele foi marcado; antes disso, o KM/horímetro inicial do cadastro da frota. A próxima revisão da OS e do Acompanhamento vem deste plano.
+            O alerta usa a leitura do Acompanhamento de Revisão. A base de cada item é o maior KM/horímetro entre o cadastro da frota e as OS em que ele foi feito; uma OS preventiva reinicia todos os itens automaticamente. Itens vencidos (exceto a revisão preventiva) podem ter o aviso adiado por até 30 dias, renovável.
           </DialogDescription>
         </DialogHeader>
 
@@ -121,7 +140,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         <ul className="divide-y divide-border rounded-md border border-border">
           {itens.length === 0 && <li className="p-4 text-sm text-muted-foreground">Nenhum item no plano.</li>}
           {itens.map((item) => (
-            <li key={item.id} className={`flex flex-wrap items-center justify-between gap-2 p-3 text-sm ${item.vencido ? "bg-red-100 text-red-900" : ""}`}>
+            <li key={item.id} className={`flex flex-wrap items-center justify-between gap-2 p-3 text-sm ${item.vencido && !item.adiado ? "bg-red-100 text-red-900" : item.adiado ? "bg-amber-100 text-amber-900" : ""}`}>
               <span className="flex items-start gap-2">
                 {podeExcluir && <CaixaSelecao selecao={selecao} id={item.id} rotulo={item.nome} className="mt-0.5" />}
                 <span>
@@ -133,12 +152,23 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
                   {item.ultimaData ? ` (${item.ultimaOs || "OS"} em ${dataCurta(item.ultimaData, "")})` : " (inicial)"}
                 </span>
                 <span className="block text-xs font-semibold">
-                  {item.vencido ? "VENCIDO — " : ""}
+                  {item.vencido ? (item.adiado ? "VENCIDO (aviso adiado) — " : "VENCIDO — ") : ""}
                   {[situacao(item.faltaKm, "km"), situacao(item.faltaHr, "h")].filter(Boolean).join(" · ")}
                 </span>
+                {item.adiado && (
+                  <span className="block text-xs">
+                    Adiado até {dataCurta(item.adiadoAte, "")}{item.adiadoPor ? ` por ${item.adiadoPor}` : ""}
+                  </span>
+                )}
+                {item.vencido && item.adiavel === false && (
+                  <span className="block text-xs">Revisão preventiva não pode ser adiada: sai da pendência quando a OS for lançada.</span>
+                )}
                 </span>
               </span>
               <span className="flex gap-1">
+                {podeAdiar && item.vencido && item.adiavel !== false && (
+                  <Button size="sm" variant="outline" onClick={() => adiar(item)}>{item.adiado ? "Renovar adiamento" : "Adiar aviso"}</Button>
+                )}
                 {podeEditar && (
                   <Button size="icon" variant="ghost" aria-label="Editar item" onClick={() => {
                     setEditando(item.id);
@@ -197,7 +227,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
 }
 
 /** Na OS: marca os itens do plano que estão sendo feitos; eles viram a nova base ao salvar. */
-export function PlanoNaOS({ equipamentoId, osId, marcados, onChange }: { equipamentoId: string; osId?: string; marcados?: string[]; onChange: (ids: string[]) => void }) {
+export function PlanoNaOS({ equipamentoId, osId, marcados, onChange, preventiva }: { equipamentoId: string; osId?: string; marcados?: string[]; onChange: (ids: string[]) => void; preventiva?: boolean }) {
   const [itens, setItens] = useState<Item[]>([]);
 
   useEffect(() => {
@@ -224,6 +254,13 @@ export function PlanoNaOS({ equipamentoId, osId, marcados, onChange }: { equipam
   }, [equipamentoId, osId]);
 
   if (!itens.length) return null;
+  if (preventiva) {
+    return (
+      <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground sm:col-span-2">
+        Plano de manutenção: na PREVENTIVA nada precisa ser marcado. Ao salvar, o sistema reinicia todos os itens do plano ({itens.length}) a partir do KM/horímetro desta OS.
+      </p>
+    );
+  }
   const selecionados = marcados ?? [];
   return (
     <fieldset className="space-y-2 rounded-lg border border-border p-3 sm:col-span-2">

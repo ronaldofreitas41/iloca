@@ -69,13 +69,51 @@ A MESMA REGRA SE APLICA À DEVOLUÇÃO PARCIAL OU REDUÇÃO DA QUANTIDADE DE EQU
 }
 
 /** Cláusulas do regime de turnos e medição (cada uma pode ser incluída ou não na proposta). */
-/** Garantia de horas por quantidade de turnos: 1 turno = 200 h, 2 turnos = 300 h (3 turnos: informar). */
-export const GARANTIA_HORAS_TURNOS: Record<number, number> = { 1: 200, 2: 300 };
+/** Garantia padrão de horas por quantidade de turnos: 1 turno = 200 h, 2 turnos = 300 h, 3 turnos = 400 h. */
+export const GARANTIA_HORAS_TURNOS: Record<number, number> = { 1: 200, 2: 300, 3: 400 };
 
 export const garantiaDoTurno = (turnos?: number | null) => GARANTIA_HORAS_TURNOS[Number(turnos) || 1] ?? 0;
 
-export const REGIME_TURNOS_FRASES = [
-  "1. GARANTIA MÍNIMA POR REGIME: 1 (UM) TURNO = 15 HORAS MÍNIMAS/MÊS; 2 (DOIS) TURNOS = 26 HORAS MÍNIMAS/MÊS. O VALOR DA GARANTIA MÍNIMA É FIXO E DEVIDO INTEGRALMENTE, INDEPENDENTEMENTE DA UTILIZAÇÃO EFETIVA DO EQUIPAMENTO.",
+/** Garantia de horas de cada turno oferecido na proposta, como foi preenchida (pode ser 180 h, 250 h etc.). */
+export type GarantiaTurno = { turno: number; horas: number };
+
+type DadosGarantia = {
+  cobrancaModo?: string | null;
+  turnoFechado?: number | null;
+  linhas?: { turno: number; vh?: number | string | null; vm?: number | string | null; gar?: number | string | null }[] | null;
+};
+
+/** Mesma regra do quadro de valores do PDF: por hora, só os turnos com valor; fechado, o turno escolhido. */
+export function garantiasDaProposta(p: DadosGarantia): GarantiaTurno[] {
+  if (p.cobrancaModo === "hora") {
+    const todas = p.linhas ?? [];
+    const comValor = todas.filter((l) => Number(l.vh) || Number(l.vm));
+    return (comValor.length ? comValor : todas.slice(0, 1))
+      .map((l) => ({ turno: Number(l.turno), horas: Number(l.gar) || 0 }))
+      .filter((g) => g.horas > 0);
+  }
+  const turno = Number(p.turnoFechado) || 1;
+  const horas = garantiaDoTurno(turno);
+  return horas > 0 ? [{ turno, horas }] : [];
+}
+
+const TURNO_EXTENSO: Record<number, string> = { 1: "1 (UM) TURNO", 2: "2 (DOIS) TURNOS", 3: "3 (TRÊS) TURNOS" };
+
+/** Cláusula 1 do regime: acompanha as garantias preenchidas na proposta. */
+export function clausulaGarantiaRegime(garantias: GarantiaTurno[]) {
+  const lista = garantias
+    .map((g) => `${TURNO_EXTENSO[g.turno] ?? `${g.turno} TURNO(S)`} = ${g.horas.toLocaleString("pt-BR")} HORAS MÍNIMAS/MÊS`)
+    .join("; ");
+  const base = lista ? `${lista}.` : "CONFORME A GARANTIA INDICADA NO QUADRO DE VALORES.";
+  return `1. GARANTIA MÍNIMA POR REGIME: ${base} O VALOR DA GARANTIA MÍNIMA É FIXO E DEVIDO INTEGRALMENTE, INDEPENDENTEMENTE DA UTILIZAÇÃO EFETIVA DO EQUIPAMENTO.`;
+}
+
+const INICIO_GARANTIA = "1. GARANTIA MÍNIMA POR REGIME";
+
+/** Frases padrão do regime de turnos, com a cláusula 1 montada pelas garantias da proposta. */
+export const regimeTurnosFrases = (garantias: GarantiaTurno[] = []) => [clausulaGarantiaRegime(garantias), ...REGIME_TURNOS_RESTANTE];
+
+const REGIME_TURNOS_RESTANTE = [
   "2. DEFINIÇÃO DE TURNO: TURNO É O BLOCO ÚNICO DE JORNADA DIÁRIA DE OPERAÇÃO, DIURNO OU NOTURNO, À ESCOLHA DA CONTRATANTE. A OPERAÇÃO EXCLUSIVAMENTE DIURNA OU EXCLUSIVAMENTE NOTURNA CARACTERIZA 1 (UM) TURNO.",
   "3. CARACTERIZAÇÃO DE 2 (DOIS) TURNOS: A OPERAÇÃO HABITUAL DO EQUIPAMENTO EM AMBOS OS PERÍODOS - DIURNO E NOTURNO - CARACTERIZA REGIME DE 2 (DOIS) TURNOS, INDEPENDENTEMENTE DO TOTAL DE HORAS DO HORÍMETRO. CONSTATADA A OPERAÇÃO EM 2 (DOIS) TURNOS, A GARANTIA MÍNIMA DAQUELE MÊS PASSA AUTOMATICAMENTE A SER A DO REGIME DE 2 (DOIS) TURNOS, SEM NECESSIDADE DE ADITIVO.",
   "4. TOLERÂNCIA: OPERAÇÕES PONTUAIS E NÃO HABITUAIS FORA DO TURNO CONTRATADO, PARA CONCLUSÃO DE SERVIÇO OU EMERGÊNCIA, NÃO CARACTERIZAM MUDANÇA DE REGIME.",
@@ -85,6 +123,9 @@ export const REGIME_TURNOS_FRASES = [
   "8. RASTREADOR: A CONTRATANTE DECLARA CIÊNCIA DE QUE O EQUIPAMENTO POSSUI SISTEMA DE RASTREAMENTO/MONITORAMENTO INSTALADO, VEDADA SUA REMOÇÃO, DESLIGAMENTO OU VIOLAÇÃO. A INOPERÂNCIA DO RASTREADOR POR ATO DA CONTRATANTE, OU A INOPERÂNCIA/ADULTERAÇÃO DO HORÍMETRO, IMPLICA PRESUNÇÃO DE OPERAÇÃO EM 2 (DOIS) TURNOS E ADOÇÃO DA CARGA HORÁRIA MÁXIMA NO PERÍODO SEM REGISTRO.",
   "9. PARALISAÇÃO E DESCONTO POR INDISPONIBILIDADE: EM CASO DE PARALISAÇÃO DO EQUIPAMENTO POR DEFEITO TÉCNICO, A CONTRATANTE DEVERÁ COMUNICAR IMEDIATAMENTE A CONTRATADA, REGISTRANDO O HORÁRIO DA OCORRÊNCIA. EVENTUAL DESCONTO NA MEDIÇÃO SERÁ CALCULADO COM BASE NO PERÍODO EFETIVO DE PARALISAÇÃO, CONTADO A PARTIR DO HORÁRIO DA COMUNICAÇÃO FORMAL ATÉ O HORÁRIO DE EFETIVA NORMALIZAÇÃO DO EQUIPAMENTO PELA CONTRATADA. NÃO HAVENDO COMUNICAÇÃO FORMAL DO HORÁRIO DE PARALISAÇÃO, PREVALECERÁ, PARA FINS DE CÁLCULO DO DESCONTO, O HORÁRIO DE ATENDIMENTO REGISTRADO PELA CONTRATADA.",
 ];
+
+/** Versão sem garantias preenchidas (cláusula 1 genérica). */
+export const REGIME_TURNOS_FRASES = regimeTurnosFrases();
 
 /** Condições que acompanham o seguro (cada uma pode ser incluída ou não). */
 export const SEGURO_CONDICOES_FRASES = [
@@ -98,8 +139,9 @@ export const SEGURO_CONDICOES_FRASES = [
 export function frasesDoGrupo(
   grupo: keyof FrasesPersonalizadas,
   personalizadas?: FrasesPersonalizadas | null,
+  garantias: GarantiaTurno[] = [],
 ): string[] {
-  const padrao = grupo === "regime" ? REGIME_TURNOS_FRASES : SEGURO_CONDICOES_FRASES;
+  const padrao = grupo === "regime" ? regimeTurnosFrases(garantias) : SEGURO_CONDICOES_FRASES;
   const lista = personalizadas?.[grupo];
   return Array.isArray(lista) ? lista.filter((f) => typeof f === "string" && f.trim()) : padrao;
 }
@@ -111,7 +153,9 @@ export const linhasDoTexto = (texto?: string | null) =>
 /** Remove as frases que o usuário desmarcou na proposta. */
 export const filtrarFrases = (frases: string[], excluidas?: string[] | null) => {
   const fora = new Set((excluidas ?? []).map((f) => f.trim()));
-  return frases.filter((frase) => !fora.has(frase.trim()));
+  // a cláusula da garantia muda com os valores preenchidos: a exclusão vale pelo começo dela
+  const garantiaExcluida = [...fora].some((f) => f.startsWith(INICIO_GARANTIA));
+  return frases.filter((frase) => !fora.has(frase.trim()) && !(garantiaExcluida && frase.startsWith(INICIO_GARANTIA)));
 };
 
 /** Título do PDF: "PROPOSTA Nº 00012 — CAMINHÃO PIPA". */

@@ -164,7 +164,7 @@ export function Landing() {
   const a = AREAS[area];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white text-navy">
+    <div className="il-landing min-h-screen overflow-x-hidden bg-white text-navy">
       {/* NAV */}
       <header className={`fixed inset-x-0 top-0 z-50 transition-all ${rolou || menu ? "border-b border-border bg-white/85 shadow-sm backdrop-blur-lg" : "bg-transparent"}`}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">

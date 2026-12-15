@@ -72,7 +72,7 @@ import {
 
 import { RESPONSABILIDADES_PADRAO, SEGURO_PADRAO } from "@/lib/common";
 import { generatePropostaPDF } from "@/lib/pdf/pdfProposta";
-import { REGIME_TURNOS_FRASES, SEGURO_CONDICOES_FRASES, frasesDoGrupo, garantiaDoTurno, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
+import { SEGURO_CONDICOES_FRASES, frasesDoGrupo, garantiaDoTurno, garantiasDaProposta, regimeTurnosFrases, linhasDoTexto, montarClausulaPrazo } from "@/lib/proposta-textos";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
@@ -95,10 +95,10 @@ const initialFormData: Omit<Proposta, "id"> = {
   horimetro: "0",
   mostrarKmHr: false,
   linhas: [
-    // garantia padrão: 1 turno = 200 h, 2 turnos = 300 h
+    // garantia padrão: 1 turno = 200 h, 2 turnos = 300 h, 3 turnos = 400 h (editável por proposta)
     { turno: 1, vh: 0, gar: 200, vm: 0 },
     { turno: 2, vh: 0, gar: 300, vm: 0 },
-    { turno: 3, vh: 0, gar: 0, vm: 0 },
+    { turno: 3, vh: 0, gar: 400, vm: 0 },
   ],
   franquia: "",
   obs: "",
@@ -345,7 +345,7 @@ export function Propostas() {
 
   /** Permite editar/incluir/remover frases de um grupo fixo só nesta proposta (null volta ao padrão). */
   const editavelGrupo = (grupo: "regime" | "seguro") => ({
-    padrao: grupo === "regime" ? REGIME_TURNOS_FRASES : SEGURO_CONDICOES_FRASES,
+    padrao: grupo === "regime" ? regimeTurnosFrases(garantiasDaProposta(formData)) : SEGURO_CONDICOES_FRASES,
     personalizada: Array.isArray(formData.frasesPersonalizadas?.[grupo]),
     onFrases: (lista: string[] | null) =>
       setFormData((atual) => {
@@ -1470,8 +1470,8 @@ export function Propostas() {
                     </Select>
                     <p className="text-xs text-muted-foreground">
                       {garantiaDoTurno(formData.turnoFechado)
-                        ? `Garantia: ${garantiaDoTurno(formData.turnoFechado)} horas/mês (1 turno = 200 h, 2 turnos = 300 h).`
-                        : "3 turnos: a garantia de horas vai pelas observações."}
+                        ? `Garantia: ${garantiaDoTurno(formData.turnoFechado)} horas/mês (padrão: 1 turno = 200 h, 2 = 300 h, 3 = 400 h).`
+                        : "Informe a garantia de horas nas observações."}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -1859,7 +1859,7 @@ export function Propostas() {
 
               <SelecaoFrases
                 titulo="Regime de turnos e medição (cláusula por cláusula)"
-                frases={frasesDoGrupo("regime", formData.frasesPersonalizadas)}
+                frases={frasesDoGrupo("regime", formData.frasesPersonalizadas, garantiasDaProposta(formData))}
                 excluidas={formData.frasesExcluidas ?? []}
                 onChange={(lista) => setFormData((atual) => ({ ...atual, frasesExcluidas: lista }))}
                 editavel={editavelGrupo("regime")}

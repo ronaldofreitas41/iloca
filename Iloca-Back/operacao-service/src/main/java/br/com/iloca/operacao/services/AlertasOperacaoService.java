@@ -117,7 +117,7 @@ public class AlertasOperacaoService {
         }
         // itens vencidos do plano de manutenção entram no mesmo bloco
         for (var i : itensPlano) {
-            if (!i.vencido()) continue;
+            if (!i.vencido() || i.adiado()) continue;
             saida.add(new Revisao("plano-" + i.id(), String.valueOf(i.equipamentoId()), i.nome(),
                     i.faltaKm() == null ? null : i.faltaKm().doubleValue(), i.faltaHr() == null ? null : i.faltaHr().doubleValue(), null));
         }

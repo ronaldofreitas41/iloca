@@ -1179,6 +1179,7 @@ export function Manutencoes() {
                   key={editing?.id ?? "nova"}
                   equipamentoId={form.eqId}
                   osId={editing?.id}
+                  preventiva={form.tipo === "PREVENTIVA"}
                   marcados={form.planoItens}
                   onChange={(ids) => setForm((atual) => ({ ...atual, planoItens: ids }))}
                 />

@@ -296,6 +296,7 @@ export const permissoesExtras: Record<
 > = {
   manutencao: [
     { chave: "manutencao:reabrir", label: "Reabrir OS finalizada" },
+    { chave: "manutencao:adiar_plano", label: "Adiar aviso do plano de manutenção (até 30 dias)" },
   ],
   // Um interruptor por relatório (chave "rel:<tipo>"): cada usuário só gera os relatórios liberados.
   relatorios: [
@@ -318,7 +319,8 @@ export const permissoesExtras: Record<
   ],
   pneus: [
     { chave: "pneus:cadastrar", label: "Cadastrar pneu (entrada)" },
-    { chave: "pneus:romaneio", label: "Ver e lançar romaneios de reforma" },
+    { chave: "pneus:romaneio", label: "Ver romaneios e dar saída para reforma" },
+    { chave: "pneus:romaneio_retorno", label: "Lançar retorno da reforma" },
     { chave: "pneus:inutilizar", label: "Saída por inutilização" },
     { chave: "pneus:retorno_estoque", label: "Voltar pneu para o estoque" },
   ],

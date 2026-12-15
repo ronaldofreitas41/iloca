@@ -586,7 +586,7 @@ export function Pneus() {
                         {r.status === "aberto" ? "Aguardando retorno" : "Retornado"}
                       </span>
                       <Button size="sm" variant="outline" onClick={() => imprimirRomaneio(r)}><Printer className="mr-1 h-4 w-4" /> Imprimir</Button>
-                      {(pode("pneus:editar") && pode("pneus:romaneio")) && r.status === "aberto" && (
+                      {(pode("pneus:editar") && pode("pneus:romaneio_retorno")) && r.status === "aberto" && (
                         <Button size="sm" onClick={() => abrirRetorno(r)}><RotateCcw className="mr-1 h-4 w-4" /> Lançar retorno</Button>
                       )}
                       {pode("pneus-excluir") && r.status === "aberto" && r.itens.every((i) => !i.resultado) && (

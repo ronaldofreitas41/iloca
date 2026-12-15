@@ -39,6 +39,16 @@ public class PlanoItem extends TenantEntity {
     @Column(name = "base_hr", precision = 12, scale = 2)
     private BigDecimal baseHr;
 
+    /** Aviso adiado até esta data (não vale para a revisão preventiva). */
+    @Column(name = "adiado_ate")
+    private java.time.LocalDate adiadoAte;
+
+    @Column(name = "adiado_por", length = 150)
+    private String adiadoPor;
+
+    @Column(name = "adiado_em")
+    private LocalDateTime adiadoEm;
+
     @Column(name = "criado_em")
     private LocalDateTime criadoEm = LocalDateTime.now();
 }

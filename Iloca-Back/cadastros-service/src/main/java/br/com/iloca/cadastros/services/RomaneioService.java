@@ -88,6 +88,7 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
         if (r.itens() == null) return super.atualizar(sessao, id, r);
         Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
         exigirExtra(sessao, Acao.EDITAR);
+        sessao.exigirAcao(AcoesPermissao.PNEUS_ROMANEIO_RETORNO, "lançar o retorno de romaneios de reforma");
         Romaneio romaneio = carregar(tenant, id);
         if (!"aberto".equals(romaneio.getStatus())) throw ApiException.invalido("Este romaneio já teve o retorno concluído.");
         if (r.itens().isEmpty()) throw ApiException.invalido("Informe o resultado de ao menos um pneu.");

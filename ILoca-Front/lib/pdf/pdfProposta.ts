@@ -7,6 +7,7 @@ import {
   filtrarFrases,
   frasesDoGrupo,
   garantiaDoTurno,
+  garantiasDaProposta,
   linhasDoTexto,
   montarClausulaPrazo,
   tituloProposta,
@@ -412,7 +413,7 @@ export function generatePropostaPDF(
   });
   currentY = (doc as any).lastAutoTable.finalY + 8;
 
-  const regime = filtrarFrases(frasesDoGrupo("regime", proposta.frasesPersonalizadas), proposta.frasesExcluidas);
+  const regime = filtrarFrases(frasesDoGrupo("regime", proposta.frasesPersonalizadas, garantiasDaProposta(proposta)), proposta.frasesExcluidas);
   if (regime.length) sectionTitle("Regime de turnos e medição");
   for (const clause of regime) drawParagraph(clause, { size: 8.8, gap: 4 });
 

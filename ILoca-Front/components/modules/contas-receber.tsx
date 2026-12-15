@@ -306,50 +306,50 @@ export function ContasReceber() {
           </div>
         </header>
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
-      {/* Filters */}
-      <Card className="bg-card border-border">
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por lançamento, descrição, contratante/parceiro ou competência..."
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                className="pl-9 bg-input border-border"
-              />
-            </div>
-            <Input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="sm:w-44 bg-input border-border"
-            />
-            <Input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="sm:w-44 bg-input border-border"
-            />
-              <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-                <SelectTrigger className="sm:w-44 bg-input border-border">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="abertas">Em aberto</SelectItem>
-                  <SelectItem value="todas">Todas</SelectItem>
-                  <SelectItem value="pendente">Pendentes</SelectItem>
-                  <SelectItem value="remarcado">Remarcadas</SelectItem>
-                  <SelectItem value="pago">Recebidas</SelectItem>
-                  <SelectItem value="atrasado">Atrasadas</SelectItem>
-                  <SelectItem value="renegociado">Renegociadas</SelectItem>
-                  <SelectItem value="cancelado">Canceladas</SelectItem>
-                </SelectContent>
-              </Select>
-            <PageSizeSelect pageSize={pageSize} onChange={setPageSize} />
-          </div>
-        </CardContent>
-      </Card>
+          {/* Filters */}
+          <Card className="bg-card border-border">
+            <CardContent className="pt-6">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar por lançamento, descrição, contratante/parceiro ou competência..."
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                    className="pl-9 bg-input border-border"
+                  />
+                </div>
+                <Input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="sm:w-44 bg-input border-border"
+                />
+                <Input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="sm:w-44 bg-input border-border"
+                />
+                <Select value={filtroStatus} onValueChange={setFiltroStatus}>
+                  <SelectTrigger className="sm:w-44 bg-input border-border">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="abertas">Em aberto</SelectItem>
+                    <SelectItem value="todas">Todas</SelectItem>
+                    <SelectItem value="pendente">Pendentes</SelectItem>
+                    <SelectItem value="remarcado">Remarcadas</SelectItem>
+                    <SelectItem value="pago">Recebidas</SelectItem>
+                    <SelectItem value="atrasado">Atrasadas</SelectItem>
+                    <SelectItem value="renegociado">Renegociadas</SelectItem>
+                    <SelectItem value="cancelado">Canceladas</SelectItem>
+                  </SelectContent>
+                </Select>
+                <PageSizeSelect pageSize={pageSize} onChange={setPageSize} />
+              </div>
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

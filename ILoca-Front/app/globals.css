@@ -445,6 +445,43 @@
   .dark .border-purple-300 {
     border-color: rgb(168 85 247 / 0.4);
   }
+
+  /* Landing (/): usa o azul marinho como cor de texto, que some no fundo escuro. */
+  .dark .il-landing {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  .dark .il-landing .text-navy,
+  .dark .il-landing .hover\:text-navy:hover {
+    color: var(--foreground);
+  }
+  .dark .il-landing .text-navy\/70 {
+    color: rgb(231 237 247 / 0.8);
+  }
+  .dark .il-landing .text-navy\/30 {
+    color: var(--muted-foreground);
+  }
+  .dark .il-landing .bg-navy {
+    background-color: var(--navy-2);
+  }
+  .dark .il-landing .bg-navy\/10,
+  .dark .il-landing .bg-navy\/15 {
+    background-color: rgb(231 237 247 / 0.16);
+  }
+  .dark .il-landing .border-input {
+    border-color: #3d5680;
+  }
+  .dark .il-landing .hover\:border-navy:hover {
+    border-color: var(--foreground);
+  }
+  /* Laranja mais claro para texto: o --primary continua nos botões, com texto branco. */
+  .dark .il-landing .text-primary,
+  .dark .il-landing .hover\:text-primary:hover {
+    color: #ff7a45;
+  }
+  .dark .il-landing .group:hover .group-hover\:text-white {
+    color: #fff;
+  }
 }
 
 /* Preenchimento automático do navegador: mantém o fundo e a cor do texto do próprio campo.

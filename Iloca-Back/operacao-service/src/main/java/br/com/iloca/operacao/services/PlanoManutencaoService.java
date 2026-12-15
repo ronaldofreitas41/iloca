@@ -13,14 +13,18 @@ import br.com.iloca.shared.crud.CrudService;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Conv;
+import br.com.iloca.shared.util.Hoje;
 import br.com.iloca.shared.util.Json;
 import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -37,6 +41,8 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
     private final PlanoExecucaoRepository execucoes;
     private final RevisaoRepository revisoes;
     private final Json json;
+    private final Auditor auditor;
+    static final int MAX_DIAS_ADIAMENTO = 30;
 
     public PlanoManutencaoService(PlanoItemRepository itens, Auditor auditor, PlanoExecucaoRepository execucoes,
                                   RevisaoRepository revisoes, Json json) {
@@ -45,6 +51,7 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
         this.execucoes = execucoes;
         this.revisoes = revisoes;
         this.json = json;
+        this.auditor = auditor;
     }
 
     @Override
@@ -167,8 +174,42 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
         BigDecimal faltaKm = falta(km, i.getIntervaloKm(), atualKm);
         BigDecimal faltaHr = falta(hr, i.getIntervaloHr(), atualHr);
         boolean vencido = (faltaKm != null && faltaKm.signum() <= 0) || (faltaHr != null && faltaHr.signum() <= 0);
+        boolean adiavel = !ehPreventiva(i.getNome());
+        // adiado: aviso vencido, item adiável e prazo em curso (no dia do prazo o aviso volta)
+        boolean adiado = vencido && adiavel && i.getAdiadoAte() != null && Hoje.data().isBefore(i.getAdiadoAte());
         return new PlanoItemResponseDTO(i.getId(), i.getEquipamentoId(), i.getNome(), i.getIntervaloKm(), i.getIntervaloHr(),
-                i.getBaseKm(), i.getBaseHr(), km, hr, data, os, faltaKm, faltaHr, vencido);
+                i.getBaseKm(), i.getBaseHr(), km, hr, data, os, faltaKm, faltaHr, vencido,
+                adiado, adiado ? i.getAdiadoAte() : null, adiado ? i.getAdiadoPor() : null, adiavel);
+    }
+
+    /** A revisão preventiva nunca é adiada: a pendência só sai quando a OS for lançada. */
+    static boolean ehPreventiva(String nome) {
+        if (nome == null) return false;
+        String limpo = Normalizer.normalize(nome, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase();
+        return limpo.contains("preventiva");
+    }
+
+    /** Adia o aviso de um item vencido por 1 a 30 dias; pode ser renovado depois (ou antes de o prazo acabar). */
+    @Transactional
+    public PlanoItemResponseDTO adiar(Sessao s, Long id, Object diasBruto) {
+        Long tenant = s.exigirAcao(AcoesPermissao.MANUTENCAO_ADIAR_PLANO, "adiar avisos do plano de manutenção");
+        s.exigir(recurso(), Acao.VER);
+        PlanoItem item = carregar(tenant, id);
+        if (ehPreventiva(item.getNome())) {
+            throw ApiException.invalido("A revisão preventiva não pode ser adiada: o aviso só sai quando a OS for lançada.");
+        }
+        Integer dias = Conv.inteiro(diasBruto, "dias");
+        if (dias == null || dias < 1 || dias > MAX_DIAS_ADIAMENTO) {
+            throw ApiException.invalido("Informe de 1 a " + MAX_DIAS_ADIAMENTO + " dias para adiar.");
+        }
+        boolean vencido = calculados(tenant).stream().anyMatch(c -> c.id().equals(id) && c.vencido());
+        if (!vencido) throw ApiException.invalido("Este item ainda não venceu: não há aviso para adiar.");
+        item.setAdiadoAte(Hoje.data().plusDays(dias));
+        item.setAdiadoPor(s.nome());
+        item.setAdiadoEm(LocalDateTime.now());
+        itens.update(item);
+        auditor.registrar(s, "ADIAR", recurso(), id, "Aviso \"" + item.getNome() + "\" adiado por " + dias + " dia(s)");
+        return responder(item);
     }
 
     /** Próxima revisão do veículo pelo plano: o item que vence primeiro, em KM e em horas (null = sem item naquela unidade). */
@@ -178,6 +219,7 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
     Map<Long, Proxima> proximas(Long tenant) {
         Map<Long, Proxima> mapa = new HashMap<>();
         for (PlanoItemResponseDTO i : calculados(tenant)) {
+            if (i.adiado()) continue; // item adiado não puxa a próxima revisão
             Proxima p = new Proxima(soma(i.ultimaKm(), i.intervaloKm()), soma(i.ultimaHr(), i.intervaloHr()));
             mapa.merge(i.equipamentoId(), p, (a, b) -> new Proxima(menor(a.km(), b.km()), menor(a.hr(), b.hr())));
         }
@@ -210,10 +252,18 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
 
     /** Grava no histórico os itens marcados na OS; os desmarcados saem. Roda dentro da transação da OS. */
     void registrarDaOs(Sessao sessao, Manutencao os, Object marcados) {
-        if (!(marcados instanceof List<?> lista)) return;
         Long tenant = os.getEmpresaId();
+        boolean preventiva = os.getTipo() != null && os.getTipo().toUpperCase().contains("PREVENTIVA");
         Set<Long> ids = new HashSet<>();
-        for (Object o : lista) ids.add(Conv.longo(o, "item do plano"));
+        if (preventiva) {
+            // preventiva não pede marcação: todo item do veículo com leitura na OS é dado como feito
+            for (PlanoItem item : itens.findByEmpresaIdOrderByIdDesc(tenant)) {
+                if (String.valueOf(item.getEquipamentoId()).equals(os.getEqId())) ids.add(item.getId());
+            }
+        } else {
+            if (!(marcados instanceof List<?> lista)) return;
+            for (Object o : lista) ids.add(Conv.longo(o, "item do plano"));
+        }
         removerDaOs(tenant, os.getId());
         for (Long id : ids) {
             PlanoItem item = carregar(tenant, id);
@@ -223,7 +273,12 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
             boolean temKm = positivo(item.getIntervaloKm()) && os.getKm() != null;
             boolean temHr = positivo(item.getIntervaloHr()) && os.getHr() != null;
             if (!temKm && !temHr) {
+                if (preventiva) continue; // sem leitura para este item (ex.: item em horas e OS só com KM)
                 throw ApiException.invalido("Informe o KM/horímetro da OS para o item \"" + item.getNome() + "\".");
+            }
+            if (item.getAdiadoAte() != null) {
+                item.setAdiadoAte(null); // feito: o adiamento acabou
+                itens.update(item);
             }
             PlanoExecucao x = new PlanoExecucao();
             x.setEmpresaId(tenant);

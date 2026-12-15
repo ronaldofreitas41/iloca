@@ -44,6 +44,11 @@ public class PlanoManutencaoController {
         return service.atualizar(Sessao.de(auth), id, body);
     }
 
+    @Post("/{id}/adiar")
+    public PlanoItemResponseDTO adiar(Authentication auth, @PathVariable Long id, @Body br.com.iloca.operacao.common.plano.AdiarPlanoRequestDTO body) {
+        return service.adiar(Sessao.de(auth), id, body.dias());
+    }
+
     @Delete("/{id}")
     public Mensagem excluir(Authentication auth, @PathVariable Long id) {
         service.excluir(Sessao.de(auth), id);

@@ -21,4 +21,8 @@ public record PlanoItemResponseDTO(
         @JsonProperty("ultimaOs") String ultimaOs,
         @JsonProperty("faltaKm") BigDecimal faltaKm,
         @JsonProperty("faltaHr") BigDecimal faltaHr,
-        @JsonProperty("vencido") boolean vencido) {}
+        @JsonProperty("vencido") boolean vencido,
+        @JsonProperty("adiado") boolean adiado,
+        @JsonProperty("adiadoAte") LocalDate adiadoAte,
+        @JsonProperty("adiadoPor") String adiadoPor,
+        @JsonProperty("adiavel") boolean adiavel) {}
