@@ -9,7 +9,7 @@ import {
 import { Dado, Logo } from "@/components/brand/logo";
 import { Contador, Reveal } from "./reveal";
 
-const CONTATO = process.env.NEXT_PUBLIC_WHATSAPP_URL || "#contato";
+const CONTATO = process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/5531998134855";
 
 const SEGMENTOS = ["Veículos", "Máquinas pesadas", "Andaimes e escoramento", "Equipamentos para eventos", "Ferramentas", "Containers e banheiros"];
 
