@@ -1468,7 +1468,7 @@ export type InputMoedaProps = Omit<React.ComponentProps<"input">, "value" | "onC
 
 // ---------- components/ui/nome-cadastro-input.tsx ----------
 
-export type FonteCadastro = "clientes" | "parceiros" | "funcionarios";
+export type FonteCadastro = "clientes" | "parceiros" | "fornecedores" | "funcionarios";
 
 export type NomeCadastroInputProps = {
   value: string;

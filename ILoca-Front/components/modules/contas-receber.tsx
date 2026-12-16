@@ -494,7 +494,7 @@ export function ContasReceber() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="manual-cliente">Cliente / pagador *</Label>
-                <NomeCadastroInput id="manual-cliente" fontes={["clientes", "parceiros"]} value={manual.cliente} onChange={(v) => alterarManual("cliente", v)} className="bg-input border-border" aviso="Nome fora do cadastro: será lançado como digitado." />
+                <NomeCadastroInput id="manual-cliente" fontes={["clientes"]} value={manual.cliente} onChange={(v) => alterarManual("cliente", v)} className="bg-input border-border" aviso="Nome fora do cadastro: será lançado como digitado." />
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="manual-descricao">Descrição *</Label>

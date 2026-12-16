@@ -610,7 +610,7 @@ export function ContasPagar() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="fornecedor" className="text-foreground">Fornecedor</Label>
-                <NomeCadastroInput id="fornecedor" fontes={["parceiros", "clientes"]} value={formData.fornecedor} onChange={(v) => setFormData({ ...formData, fornecedor: v })} className="bg-input border-border" aviso="Fornecedor não encontrado no cadastro (parceiros/clientes). Confira o nome." />
+                <NomeCadastroInput id="fornecedor" fontes={["fornecedores", "parceiros"]} value={formData.fornecedor} onChange={(v) => setFormData({ ...formData, fornecedor: v })} className="bg-input border-border" aviso="Fornecedor não encontrado no cadastro (fornecedores/parceiros). Confira o nome." />
               </div>
             </div>
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { tipoDoCadastro } from "@/lib/cadastro-parceiro";
 import type { FonteCadastro, NomeCadastroInputProps } from "@/lib/types";
 
 // Divide só a busca em andamento entre os campos da mesma tela; cada tela que abre busca de novo,
@@ -13,11 +14,13 @@ const VALIDADE_MS = 3000;
 function carregarNomes(fonte: FonteCadastro): Promise<string[]> {
   if (cache[fonte] && Date.now() - (buscadoEm[fonte] ?? 0) < VALIDADE_MS) return cache[fonte]!;
   buscadoEm[fonte] = Date.now();
-  cache[fonte] = fetch(`/api/${fonte}`, { credentials: "include" })
+  // Fornecedores e parceiros vêm da mesma rota, filtrados pelo tipo.
+  const tipo = fonte === "parceiros" ? "parceiro" : fonte === "fornecedores" ? "fornecedor" : null;
+  cache[fonte] = fetch(`/api/${tipo ? "parceiros" : fonte}`, { credentials: "include" })
     .then((r) => (r.ok ? r.json() : []))
     .then((d) => {
-      const lista: Array<{ nome?: string | null }> = Array.isArray(d) ? d : d?.data ?? [];
-      return lista.map((x) => x.nome?.trim() ?? "").filter(Boolean);
+      const lista: Array<{ nome?: string | null; tipo_cadastro?: string | null }> = Array.isArray(d) ? d : d?.data ?? [];
+      return lista.filter((x) => !tipo || tipoDoCadastro(x) === tipo).map((x) => x.nome?.trim() ?? "").filter(Boolean);
     })
     .catch(() => {
       delete cache[fonte];

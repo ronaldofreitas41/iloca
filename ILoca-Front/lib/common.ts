@@ -119,16 +119,16 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: UsersRound,
         },
         {
+          href: "/parceiros",
+          label: "Parceiros",
+          resource: "parceiros",
+          icon: Handshake,
+        },
+        {
           href: "/proposta",
           label: "Proposta",
           resource: "propostas",
           icon: Receipt,
-        },
-        {
-          href: "/parceiros",
-          label: "Fornecedores/Parceiros",
-          resource: "parceiros",
-          icon: Handshake,
         },
         {
           href: "/contratos",
@@ -198,7 +198,7 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: ShoppingCart,
         },
         {
-          href: "/parceiros",
+          href: "/fornecedores",
           label: "Fornecedores",
           resource: "parceiros",
           icon: Handshake,

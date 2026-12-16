@@ -61,6 +61,7 @@ import {
   OrientacaoPdf,
   PlacaMedicao,
 } from "@/lib/types";
+import { tipoDoCadastro } from "@/lib/cadastro-parceiro";
 import { calcularValorPlaca, obterPlacasMedicao, totalMedicao } from "@/lib/medicoes";
 import { gerarPdfMedicao } from "@/lib/pdf/pdfMedicao";
 import { BotaoLupa, ConsultaDialog } from "@/components/ui/consulta-dialog";
@@ -310,7 +311,7 @@ export function Medicoes() {
           setter(payload.data || []);
         })
         .catch((erro) => console.error(erro));
-    carregarLista("/api/parceiros", setParceiros);
+    carregarLista("/api/parceiros", (lista) => setParceiros(lista.filter((p) => tipoDoCadastro(p) === "parceiro")));
     carregarLista("/api/equipamentos", (lista) =>
       setEquipamentosPorPlaca(
         Object.fromEntries(

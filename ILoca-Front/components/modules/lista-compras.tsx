@@ -247,7 +247,7 @@ export function ListaCompras() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="lc-forn">Fornecedor</Label>
-              <NomeCadastroInput id="lc-forn" fontes={["parceiros", "clientes"]} value={form.fornecedor} onChange={(v) => setForm({ ...form, fornecedor: v })} aviso="Fornecedor não encontrado no cadastro. Confira o nome (a lista agrupa por fornecedor)." />
+              <NomeCadastroInput id="lc-forn" fontes={["fornecedores"]} value={form.fornecedor} onChange={(v) => setForm({ ...form, fornecedor: v })} aviso="Fornecedor não encontrado no cadastro. Confira o nome (a lista agrupa por fornecedor)." />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">

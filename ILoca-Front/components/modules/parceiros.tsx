@@ -23,9 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { ChavePixInput } from "@/components/ui/chave-pix-input";
-import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, Building, CreditCard } from "lucide-react";
+import { Users, Plus, Search, Edit, Trash2, Menu, X, User, MapPin, Phone, Mail, Building, CreditCard, ArrowLeftRight } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Parceiro } from "@/lib/types";
+import { tipoDoCadastro, type TipoCadastro } from "@/lib/cadastro-parceiro";
 import {
   deleteRegistro,
   formatarCpfCnpj,
@@ -43,7 +44,14 @@ import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } fro
 const FORMAS_COMPRA = ["À vista", "Boleto", "Cartão de crédito", "Cartão de débito", "PIX", "Faturado"];
 const listaFormas = (texto?: string | null) => (texto || "").split(",").map((f) => f.trim()).filter(Boolean);
 
-export function Parceiros() {
+const TEXTOS = {
+  parceiro: { titulo: "Parceiros", nome: "parceiro", Nome: "Parceiro", outro: "fornecedor", Outros: "Fornecedores" },
+  fornecedor: { titulo: "Fornecedores", nome: "fornecedor", Nome: "Fornecedor", outro: "parceiro", Outros: "Parceiros" },
+} as const;
+
+/** Mesma tela para os dois cadastros; cada um lista e grava somente o seu tipo. */
+export function Parceiros({ tipo = "parceiro" }: { tipo?: TipoCadastro }) {
+  const t = TEXTOS[tipo];
   const [parceiros, setParceiros] = useState<Parceiro[]>([]);
   const { autoria } = useAutoria("parceiros", parceiros);
   const [search, setSearch] = useState("");
@@ -59,7 +67,8 @@ export function Parceiros() {
     try {
       const res = await fetch("/api/parceiros");
       const responseData = await res.json();
-      setParceiros(Array.isArray(responseData) ? responseData : Array.isArray(responseData?.data) ? responseData.data : []);
+      const lista: Parceiro[] = Array.isArray(responseData) ? responseData : Array.isArray(responseData?.data) ? responseData.data : [];
+      setParceiros(lista.filter((p) => tipoDoCadastro(p) === tipo));
     } catch (error) {
       console.error("Erro ao carregar parceiros:", error);
     }
@@ -173,9 +182,9 @@ export function Parceiros() {
   };
 
   const handleSave = async () => {
-    if (!formData.nome.trim()) return avisoAtencao("Informe o nome do parceiro.");
-    if (!formData.cnpj.trim()) return avisoAtencao("Informe o CNPJ/CPF do parceiro.");
-    const payload = { ...formData, tipo_cadastro: "parceiro" };
+    if (!formData.nome.trim()) return avisoAtencao(`Informe o nome do ${t.nome}.`);
+    if (!formData.cnpj.trim()) return avisoAtencao(`Informe o CNPJ/CPF do ${t.nome}.`);
+    const payload = { ...formData, tipo_cadastro: tipo };
     try {
       await chamarApi(
         editingParceiro ? `/api/parceiros/${editingParceiro.id}` : "/api/parceiros",
@@ -185,7 +194,18 @@ export function Parceiros() {
       await fetchParceiros();
       setDialogOpen(false);
     } catch (erro) {
-      avisoErro(mensagemErro(erro, "Não foi possível salvar o parceiro."));
+      avisoErro(mensagemErro(erro, `Não foi possível salvar o ${t.nome}.`));
+    }
+  };
+
+  // Para registros cadastrados do lado errado (antes tudo era gravado como parceiro).
+  const handleMover = async (parceiro: Parceiro) => {
+    if (!window.confirm(`Mover "${parceiro.nome}" para ${t.Outros}?`)) return;
+    try {
+      await chamarApi(`/api/parceiros/${parceiro.id}`, "PUT", { tipo_cadastro: t.outro });
+      await fetchParceiros();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, `Não foi possível mover o ${t.nome}.`));
     }
   };
 
@@ -197,7 +217,7 @@ export function Parceiros() {
       setParceiros((prev) => prev.filter((p) => p.id !== id));
       await fetchParceiros();
     } catch (erro) {
-      avisoErro(mensagemErro(erro, "Não foi possível excluir o parceiro."));
+      avisoErro(mensagemErro(erro, `Não foi possível excluir o ${t.nome}.`));
     } finally {
       setDeletingId(null);
     }
@@ -251,7 +271,7 @@ export function Parceiros() {
             </button>
 
             <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-2xl">
-              Fornecedores e Parceiros
+              {t.titulo}
             </h1>
           </div>
 
@@ -260,7 +280,7 @@ export function Parceiros() {
             className="bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Novo Fornecedor/Parceiro
+            Novo {t.Nome}
           </Button>
         </header>
 
@@ -288,12 +308,12 @@ export function Parceiros() {
             <CardHeader>
               <CardTitle className="text-foreground flex items-center gap-2">
                 <Users className="h-5 w-5 text-primary" />
-                Lista de Parceiros ({filteredParceiros.length})
+                Lista de {t.titulo} ({filteredParceiros.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
-                <BarraSelecaoLote selecao={selecao} modulo="parceiros" nome="parceiro" urlDe={(id) => `/api/parceiros/${id}`} aoConcluir={() => fetchParceiros()} />
+                <BarraSelecaoLote selecao={selecao} modulo="parceiros" nome={t.nome} urlDe={(id) => `/api/parceiros/${id}`} aoConcluir={() => fetchParceiros()} />
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border">
@@ -303,7 +323,7 @@ export function Parceiros() {
                       <SortableTableHead<Parceiro> label="Contato" sortKey="contato" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.email || item.telefone} />
                       <SortableTableHead<Parceiro> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => `${item.cidade || ""} ${item.estado || ""}`} />
                       <SortableTableHead<Parceiro> label="PIX" sortKey="pix" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.pix} />
-                      <TableHead>Compra</TableHead>
+                      {tipo === "fornecedor" && <TableHead>Compra</TableHead>}
                       <TableHead>Criado por</TableHead>
                   <TableHead className="text-muted-foreground text-right">Ações</TableHead>
                     </TableRow>
@@ -328,10 +348,12 @@ export function Parceiros() {
                         <TableCell className="text-xs text-muted-foreground">
                           {parceiro.pix || "-"}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          <div>{parceiro.formas_compra || "-"}</div>
-                          {parceiro.empresa_cadastrada != null && <div>{parceiro.empresa_cadastrada ? "Cadastrada" : "Não cadastrada"}</div>}
-                        </TableCell>
+                        {tipo === "fornecedor" && (
+                          <TableCell className="text-xs text-muted-foreground">
+                            <div>{parceiro.formas_compra || "-"}</div>
+                            {parceiro.empresa_cadastrada != null && <div>{parceiro.empresa_cadastrada ? "Cadastrada" : "Não cadastrada"}</div>}
+                          </TableCell>
+                        )}
                         <TableCell><AutoriaCelula autoria={autoria[String(parceiro.id)]} /></TableCell>
                           <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
@@ -342,6 +364,16 @@ export function Parceiros() {
                               onClick={() => openEditParceiro(parceiro)}
                             >
                               <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              title={`Mover para ${t.Outros}`}
+                              aria-label={`Mover para ${t.Outros}`}
+                              onClick={() => handleMover(parceiro)}
+                            >
+                              <ArrowLeftRight className="h-4 w-4" />
                             </Button>
                             <Button
                               variant="ghost"
@@ -377,12 +409,12 @@ export function Parceiros() {
         <DialogContent className="bg-card border-border max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-foreground">
-              {editingParceiro ? "Editar Parceiro" : "Novo Parceiro"}
+              {editingParceiro ? `Editar ${t.Nome}` : `Novo ${t.Nome}`}
             </DialogTitle>
             <DialogDescription>
               {editingParceiro
-                ? "Edite as informações do parceiro cadastrado."
-                : "Preencha os campos para cadastrar um novo parceiro."}
+                ? `Edite as informações do ${t.nome} cadastrado.`
+                : `Preencha os campos para cadastrar um novo ${t.nome}.`}
             </DialogDescription>
           </DialogHeader>
 
@@ -467,6 +499,7 @@ export function Parceiros() {
               />
             </div>
 
+            {tipo === "fornecedor" && (
             <div className="space-y-3 rounded-md border border-border p-3">
               <p className="text-sm font-semibold text-foreground">Compras neste fornecedor</p>
               <div className="space-y-1">
@@ -491,6 +524,8 @@ export function Parceiros() {
                 </div>
               </div>
             </div>
+
+            )}
 
             <div className="space-y-3 rounded-md border border-border p-3">
               <p className="text-sm font-semibold text-foreground">Dados bancários</p>
