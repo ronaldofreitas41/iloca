@@ -47,7 +47,7 @@ import {
   ArrowLeftRight,
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
-import { Estoque, MovimentoEstoque, CampoPreco } from "@/lib/types";
+import { Estoque, MovimentoEstoque } from "@/lib/types";
 import {
   deleteRegistro,
   formatCurrency,
@@ -94,26 +94,20 @@ export function ComponenteEstoque() {
     fetchEstoque();
   }, []);
 
-  const [formData, setFormData] = useState<Partial<Estoque>>({
+  const itemVazio: Partial<Estoque> = {
     codigo: "",
     descricao: "",
-    categoria: "",
     unidade: "UN",
-    quantidade: 0,
-    estoque_minimo: 0,
-    custo_unitario: 0,
     localizacao: "",
-    ativo: true,
-    tabela_venda: "",
-    margem: 0,
-    nf_num: "",
-    finalidade: "venda",
-  });
+    estoque_minimo: "" as unknown as number,
+    margem: "" as unknown as number,
+    margem_perda: "" as unknown as number,
+  };
+  const [formData, setFormData] = useState<Partial<Estoque>>(itemVazio);
 
-  // Movimentação de estoque (entrada, saída e ajuste de saldo) feita aqui mesmo, sem sair da aba.
+  // Entrada de estoque feita aqui mesmo, sem sair da aba.
   const [movOpen, setMovOpen] = useState(false);
   const [movCodigo, setMovCodigo] = useState("");
-  const [movTipo, setMovTipo] = useState<"entrada" | "saida" | "ajuste">("entrada");
   const [movQtd, setMovQtd] = useState("");
   const [movMotivo, setMovMotivo] = useState("");
   const [movObs, setMovObs] = useState("");
@@ -125,9 +119,8 @@ export function ComponenteEstoque() {
   const movItem = itens.find((i) => i.codigo === movCodigo);
   const movSaldoAtual = Number(movItem?.quantidade ?? 0);
   const movNumero = Number(movQtd.replace(",", "."));
-  const movSaldoNovo = !movQtd || !Number.isFinite(movNumero)
-    ? null
-    : movTipo === "entrada" ? movSaldoAtual + movNumero : movTipo === "saida" ? movSaldoAtual - movNumero : movNumero;
+  const movSaldoNovo = !movQtd || !Number.isFinite(movNumero) ? null : movSaldoAtual + movNumero;
+  const maiorCusto = Math.max(0, ...movCompras.map((c) => Number(c.custo_unitario) || 0));
 
   async function carregarHistorico(codigo: string) {
     if (!codigo) {
@@ -151,7 +144,6 @@ export function ComponenteEstoque() {
   function abrirMovimentacao(item?: Estoque) {
     const codigo = item?.codigo ?? "";
     setMovCodigo(codigo);
-    setMovTipo("entrada");
     setMovQtd("");
     setMovMotivo("");
     setMovObs("");
@@ -164,15 +156,14 @@ export function ComponenteEstoque() {
   async function salvarMovimentacao() {
     if (movSalvando) return;
     if (!movItem) return avisoAtencao("Selecione o item do estoque.");
-    if (movSaldoNovo === null) return avisoAtencao(movTipo === "ajuste" ? "Informe o novo saldo." : "Informe a quantidade.");
-    if (movTipo !== "ajuste" && !(movNumero > 0)) return avisoAtencao("A quantidade deve ser maior que zero.");
-    if (movSaldoNovo < 0) return avisoAtencao(`Saldo insuficiente: o item tem ${movSaldoAtual} em estoque.`);
+    if (!(movNumero > 0)) return avisoAtencao("A quantidade deve ser maior que zero.");
+    if (!(Number(movCusto) > 0)) return avisoAtencao("Informe o custo unitário.");
     setMovSalvando(true);
     try {
       const res = await fetch("/api/estoque/movimentacoes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo: movItem.codigo, tipo: movTipo, quantidade: movNumero, motivo: movMotivo, observacoes: movObs, ...(movTipo === "entrada" ? { custo_unitario: Number(movCusto) || null, fornecedor: movFornecedor.trim() } : {}) }),
+        body: JSON.stringify({ codigo: movItem.codigo, quantidade: movNumero, custo_unitario: Number(movCusto), fornecedor: movFornecedor.trim(), motivo: movMotivo, observacoes: movObs }),
       });
       if (!res.ok) {
         const erro = await res.json().catch(() => null);
@@ -192,32 +183,7 @@ export function ComponenteEstoque() {
     }
   }
 
-  // Custo, margem e valor final: com dois preenchidos, o terceiro é calculado (margem sobre o custo).
-  const [preco, setPreco] = useState({ custo: "", margem: "", final: "" });
-  const [ultimosPreco, setUltimosPreco] = useState<CampoPreco[]>([]);
-  const ehUso = formData.finalidade === "uso";
-  const arredondar2 = (n: number) => String(Math.round((n + Number.EPSILON) * 100) / 100);
-
-  function alterarPreco(campo: CampoPreco, valor: string) {
-    const ordem = [campo, ...ultimosPreco.filter((c) => c !== campo)].slice(0, 2);
-    const novo = { ...preco, [campo]: valor };
-    const calcular = (["custo", "margem", "final"] as CampoPreco[]).find((c) => !ordem.includes(c));
-    const num = (c: CampoPreco) => (novo[c] === "" ? NaN : Number(novo[c]));
-    if (ordem.length === 2 && calcular) {
-      const custo = num("custo");
-      const margem = num("margem");
-      const final = num("final");
-      if (calcular === "final" && Number.isFinite(custo) && Number.isFinite(margem)) {
-        novo.final = arredondar2(custo * (1 + margem / 100));
-      } else if (calcular === "margem" && custo > 0 && Number.isFinite(final)) {
-        novo.margem = arredondar2((final / custo - 1) * 100);
-      } else if (calcular === "custo" && Number.isFinite(margem) && Number.isFinite(final) && 1 + margem / 100 > 0) {
-        novo.custo = arredondar2(final / (1 + margem / 100));
-      }
-    }
-    setPreco(novo);
-    setUltimosPreco(ordem);
-  }
+  const comMargem = (custo: number, margem?: number | string | null) => (Number(custo) || 0) * (1 + (Number(margem) || 0) / 100);
 
   const UNIDADES_PADRAO = ["UN", "KG", "LT", "M", "M²", "M³", "CX", "PC", "PAR", "GL", "JG", "KIT", "FD", "SC"];
   const unidadesDisponiveis = [
@@ -233,9 +199,7 @@ export function ComponenteEstoque() {
     return (
       (i.codigo?.toLowerCase() || "").includes(term) ||
       (i.descricao?.toLowerCase() || "").includes(term) ||
-      (i.categoria?.toLowerCase() || "").includes(term) ||
-      (i.localizacao?.toLowerCase() || "").includes(term) ||
-      (i.nf_num?.toLowerCase() || "").includes(term)
+      (i.localizacao?.toLowerCase() || "").includes(term)
     );
   });
   const {
@@ -269,44 +233,27 @@ export function ComponenteEstoque() {
 
   const openNewItem = () => {
     setEditingItem(null);
-    setFormData({
-      codigo: "",
-      descricao: "",
-      categoria: "",
-      unidade: "UN",
-      quantidade: "" as unknown as number,
-      estoque_minimo: "" as unknown as number,
-      custo_unitario: 0,
-      localizacao: "",
-      ativo: true,
-      tabela_venda: "",
-      margem: 0,
-      nf_num: "",
-      finalidade: "venda",
-    });
-    setPreco({ custo: "", margem: "", final: "" });
-    setUltimosPreco([]);
+    setFormData(itemVazio);
     setDialogOpen(true);
   };
 
   const openEditItem = (item: Estoque) => {
     setEditingItem(item);
-    setFormData({ ...item, finalidade: item.finalidade === "uso" ? "uso" : "venda" });
-    const custo = Number(item.custo_unitario) || 0;
-    const margem = Number(item.margem) || 0;
-    setPreco({ custo: String(custo), margem: String(margem), final: arredondar2(custo * (1 + margem / 100)) });
-    setUltimosPreco(["custo", "margem"]);
+    setFormData({ ...item });
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
+    if (!formData.descricao?.trim()) return avisoAtencao("Informe a descrição.");
     const payload = {
-      ...formData,
-      quantidade: Number(formData.quantidade) || 0,
+      codigo: formData.codigo?.trim() || "",
+      descricao: formData.descricao.trim(),
+      unidade: formData.unidade || "UN",
+      localizacao: formData.localizacao || "",
       estoque_minimo: Number(formData.estoque_minimo) || 0,
-      custo_unitario: Number(preco.custo) || 0,
-      margem: Number(preco.margem) || 0,
-      finalidade: formData.finalidade === "uso" ? "uso" : "venda",
+      // margens são texto no servidor
+      margem: String(Number(formData.margem) || 0),
+      margem_perda: String(Number(formData.margem_perda) || 0),
     };
 
     const res = await fetch(editingItem ? `/api/estoque/${editingItem.id}` : "/api/estoque", {
@@ -467,7 +414,7 @@ export function ComponenteEstoque() {
               <div className="relative max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-blue-500" />
                 <Input
-                  placeholder="BUSCAR POR CÓDIGO, DESCRIÇÃO, CATEGORIA..."
+                  placeholder="BUSCAR POR CÓDIGO, DESCRIÇÃO, LOCALIZAÇÃO..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9 text-xs uppercase placeholder:text-gray-400 bg-gray-50/50 border-gray-200 dark:bg-input dark:border-border"
@@ -485,12 +432,13 @@ export function ComponenteEstoque() {
                       <CabecalhoSelecao selecao={selecao} ids={paginatedItens.flatMap((x) => (x.id == null ? [] : [x.id]))} />
                       <SortableTableHead<Estoque> label="CÓD." sortKey="codigo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.codigo} />
                       <SortableTableHead<Estoque> label="DESCRIÇÃO" sortKey="descricao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.descricao} />
-                      <SortableTableHead<Estoque> label="CAT." sortKey="categoria" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.categoria} />
+                      <SortableTableHead<Estoque> label="LOCAL" sortKey="localizacao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.localizacao} />
                       <SortableTableHead<Estoque> label="QTD" sortKey="quantidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.quantidade} />
                       <SortableTableHead<Estoque> label="MÍN" sortKey="estoque_minimo" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.estoque_minimo} />
                       <SortableTableHead<Estoque> label="UN" sortKey="unidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.unidade} />
                       <SortableTableHead<Estoque> label="CUSTO" sortKey="custo_unitario" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.custo_unitario} />
-                      <SortableTableHead<Estoque> label="VENDA" sortKey="preco_venda" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.custo_unitario * (1 + (item.margem || 0) / 100)} />
+                      <SortableTableHead<Estoque> label="VENDA" sortKey="preco_venda" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => comMargem(item.custo_unitario, item.margem)} />
+                      <SortableTableHead<Estoque> label="PERDA" sortKey="valor_perda" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => comMargem(item.custo_unitario, item.margem_perda)} />
                       <SortableTableHead<Estoque> label="TOTAL" sortKey="valor_total" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.quantidade * item.custo_unitario} />
                       <SortableTableHead<Estoque> label="SIT." sortKey="situacao" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(item) => item.quantidade <= item.estoque_minimo ? "Baixo" : "OK"} />
                       <TableHead>Criado por</TableHead>
@@ -502,15 +450,13 @@ export function ComponenteEstoque() {
                   <TableBody>
                     {paginatedItens.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={12} className="text-center py-6 text-gray-400 text-xs">
+                        <TableCell colSpan={14} className="text-center py-6 text-gray-400 text-xs">
                           Nenhum produto cadastrado no estoque.
                         </TableCell>
                       </TableRow>
                     ) : (
                       paginatedItens.map((item) => {
                         const isBaixo = item.quantidade <= item.estoque_minimo;
-                        const precoVenda =
-                          item.custo_unitario * (1 + (item.margem || 0) / 100);
                         const totalItem = item.quantidade * item.custo_unitario;
 
                         return (
@@ -526,7 +472,7 @@ export function ComponenteEstoque() {
                               <span className="line-clamp-3">{item.descricao}</span>
                             </TableCell>
                             <TableCell className="text-gray-500">
-                              {item.categoria || "-"}
+                              {item.localizacao || "-"}
                             </TableCell>
                             <TableCell className="font-bold text-amber-600">
                               {item.quantidade}
@@ -541,7 +487,10 @@ export function ComponenteEstoque() {
                               {formatCurrency(item.custo_unitario)}
                             </TableCell>
                             <TableCell className="text-purple-600 font-medium">
-                              {item.finalidade === "uso" ? "Interno" : formatCurrency(precoVenda)}
+                              {formatCurrency(comMargem(item.custo_unitario, item.margem))}
+                            </TableCell>
+                            <TableCell className="text-gray-700 font-medium">
+                              {formatCurrency(comMargem(item.custo_unitario, item.margem_perda))}
                             </TableCell>
                             <TableCell className="text-emerald-600 font-semibold">
                               {formatCurrency(totalItem)}
@@ -575,7 +524,7 @@ export function ComponenteEstoque() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-7 w-7 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-400"
-                                  title="Movimentar estoque (entrada, saída ou ajuste)"
+                                  title="Dar entrada no estoque"
                                   onClick={() => abrirMovimentacao(item)}
                                 >
                                   <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -639,7 +588,7 @@ export function ComponenteEstoque() {
               {/* Identificação Básica */}
               <div>
                 <h3 className="font-bold text-sm text-foreground mb-3 flex items-center gap-1.5 border-b pb-1 border-border">
-                  <FileText className="h-4 w-4 text-primary" /> Identificação e Categoria
+                  <FileText className="h-4 w-4 text-primary" /> Identificação
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-muted/30 p-3 rounded-lg border border-border">
                   <div>
@@ -651,20 +600,8 @@ export function ComponenteEstoque() {
                     <strong className="text-foreground text-sm">{selectedItem.descricao}</strong>
                   </div>
                   <div>
-                    <span className="text-muted-foreground block">Status:</span>
-                    <strong className="text-foreground">{selectedItem.ativo ? "Ativo" : "Inativo"}</strong>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block">Categoria:</span>
-                    <strong className="text-foreground">{selectedItem.categoria || "-"}</strong>
-                  </div>
-                  <div>
                     <span className="text-muted-foreground block">Unidade Medida:</span>
                     <strong className="text-foreground uppercase">{selectedItem.unidade}</strong>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block">Nº Nota Fiscal:</span>
-                    <strong className="text-foreground font-mono">{selectedItem.nf_num || "-"}</strong>
                   </div>
                   <div>
                     <span className="text-muted-foreground block">Localização:</span>
@@ -706,16 +643,12 @@ export function ComponenteEstoque() {
                     <span className="text-muted-foreground block">Custo Unitário:</span>
                     <strong className="text-foreground">{formatCurrency(selectedItem.custo_unitario)}</strong>
                   </div>
-                  <div>
-                    <span className="text-muted-foreground block">{selectedItem.finalidade === "uso" ? "Margem de perda:" : "Margem de venda:"}</span>
-                    <strong className="text-foreground">{selectedItem.margem || 0}%</strong>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block">{selectedItem.finalidade === "uso" ? "Valor de custo da empresa:" : "Valor de venda:"}</span>
-                    <strong className="text-purple-600 font-bold">
-                      {formatCurrency(selectedItem.custo_unitario * (1 + (selectedItem.margem || 0) / 100))}
-                    </strong>
-                  </div>
+                  {([["Margem de venda", "Valor de venda", selectedItem.margem], ["Margem de perda", "Valor com perda", selectedItem.margem_perda]] as const).map(([rotuloMargem, rotuloValor, margem]) => (
+                    <div key={rotuloMargem}>
+                      <span className="text-muted-foreground block">{rotuloValor} ({rotuloMargem.toLowerCase()} {Number(margem) || 0}%):</span>
+                      <strong className="text-purple-600 font-bold">{formatCurrency(comMargem(selectedItem.custo_unitario, margem))}</strong>
+                    </div>
+                  ))}
                   <div>
                     <span className="text-muted-foreground block">Valor Total Em Estoque:</span>
                     <strong className="text-emerald-600 font-bold">
@@ -739,8 +672,8 @@ export function ComponenteEstoque() {
       <Dialog open={movOpen} onOpenChange={setMovOpen}>
         <DialogContent className="bg-card border-border max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-foreground text-lg">Movimentação de estoque</DialogTitle>
-            <DialogDescription>Registre entradas, saídas ou ajuste o saldo de um item. Fica tudo no histórico.</DialogDescription>
+            <DialogTitle className="text-foreground text-lg">Entrada no estoque</DialogTitle>
+            <DialogDescription>Informe a quantidade e o custo da compra. Fica tudo no histórico.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 text-sm">
             <div className="space-y-2">
@@ -761,35 +694,22 @@ export function ComponenteEstoque() {
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Tipo</Label>
-                <Select value={movTipo} onValueChange={(v) => setMovTipo((v as "entrada" | "saida" | "ajuste") ?? "entrada")}>
-                  <SelectTrigger className="h-10 bg-input border-border"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="entrada">Entrada (soma ao saldo)</SelectItem>
-                    <SelectItem value="saida">Saída (subtrai do saldo)</SelectItem>
-                    <SelectItem value="ajuste">Ajuste (define o novo saldo)</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label>Custo unitário (R$)</Label>
+                <InputMoeda value={movCusto} onValueChange={setMovCusto} className="h-10 bg-input border-border" />
               </div>
               <div className="space-y-2">
-                <Label>{movTipo === "ajuste" ? "Novo saldo" : "Quantidade"}{movItem ? ` (${movItem.unidade})` : ""}</Label>
+                <Label>Quantidade{movItem ? ` (${movItem.unidade})` : ""}</Label>
                 <Input type="number" min="0" step="0.001" value={movQtd} onChange={(e) => setMovQtd(e.target.value)} className="h-10 bg-input border-border" />
               </div>
             </div>
-            {movTipo === "entrada" && movItem && (
+            {movItem && (
               <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Valor de custo unitário desta compra (R$)</Label>
-                    <InputMoeda value={movCusto} onValueChange={setMovCusto} className="h-10 bg-input border-border" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Fornecedor</Label>
-                    <Input value={movFornecedor} onChange={(e) => setMovFornecedor(e.target.value)} className="h-10 bg-input border-border" />
-                  </div>
+                <div className="space-y-2">
+                  <Label>Fornecedor</Label>
+                  <Input value={movFornecedor} onChange={(e) => setMovFornecedor(e.target.value)} className="h-10 bg-input border-border" />
                 </div>
                 <div>
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Compras anteriores deste item</p>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">3 últimas compras deste item</p>
                   {movCompras.length === 0 ? (
                     <p className="text-xs text-muted-foreground">Nenhuma compra anterior registrada.</p>
                   ) : (
@@ -805,6 +725,9 @@ export function ComponenteEstoque() {
                       ))}
                     </ul>
                   )}
+                  {maiorCusto > 0 && (
+                    <p className="mt-2 text-xs">Custo usado nos cálculos (maior das 3): <strong>{formatCurrency(maiorCusto)}</strong></p>
+                  )}
                 </div>
               </div>
             )}
@@ -812,14 +735,14 @@ export function ComponenteEstoque() {
               <p className="rounded-md border border-border bg-muted/30 px-3 py-2 text-xs">
                 Saldo atual: <strong>{movSaldoAtual}</strong>
                 {movSaldoNovo !== null && (
-                  <> → saldo após a movimentação: <strong className={movSaldoNovo < 0 ? "text-red-600" : "text-emerald-700"}>{movSaldoNovo}</strong></>
+                  <> → saldo após a entrada: <strong className="text-emerald-700">{movSaldoNovo}</strong></>
                 )}
               </p>
             )}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Motivo</Label>
-                <Input placeholder="Ex.: compra, uso na OS 123, inventário" value={movMotivo} onChange={(e) => setMovMotivo(e.target.value)} className="h-10 bg-input border-border" />
+                <Input placeholder="Ex.: compra, devolução, inventário" value={movMotivo} onChange={(e) => setMovMotivo(e.target.value)} className="h-10 bg-input border-border" />
               </div>
               <div className="space-y-2">
                 <Label>Observações</Label>
@@ -852,7 +775,7 @@ export function ComponenteEstoque() {
           <div className="flex justify-end gap-3">
             <Button variant="outline" onClick={() => setMovOpen(false)}>Fechar</Button>
             <Button onClick={salvarMovimentacao} disabled={movSalvando} className="bg-primary text-white hover:bg-primary/90">
-              {movSalvando ? "Registrando..." : "Registrar movimentação"}
+              {movSalvando ? "Registrando..." : "Registrar entrada"}
             </Button>
           </div>
         </DialogContent>
@@ -876,10 +799,10 @@ export function ComponenteEstoque() {
                 <Label htmlFor="codigo">Código</Label>
                 <Input
                   id="codigo"
-                  disabled
-                  placeholder={editingItem ? "" : "Gerado automaticamente"}
+                  disabled={!!editingItem}
+                  placeholder="Vazio = gerado automaticamente"
                   value={formData.codigo || ""}
-                  readOnly
+                  onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
                   className="h-10 bg-input border-border font-mono"
                 />
               </div>
@@ -923,105 +846,25 @@ export function ComponenteEstoque() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="quantidade">Quantidade Atual</Label>
-                <Input
-                  id="quantidade"
-                  type="number"
-                  value={formData.quantidade ?? ""}
-                  placeholder="0"
-                  onChange={(e) => setFormData({ ...formData, quantidade: e.target.value as unknown as number })}
-                  disabled={!!editingItem}
-                  className="h-10 bg-input border-border"
-                />
-                {editingItem && <p className="text-xs text-muted-foreground">Para mudar o saldo, use a movimentação ou os botões + e − da lista.</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="estoque_minimo">Estoque Mínimo</Label>
-                <Input
-                  id="estoque_minimo"
-                  type="number"
-                  value={formData.estoque_minimo ?? ""}
-                  placeholder="0"
-                  onChange={(e) => setFormData({ ...formData, estoque_minimo: e.target.value as unknown as number })}
-                  className="h-10 bg-input border-border"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-4">
-              <div className="space-y-2">
-                <Label>Finalidade do item</Label>
-                {/* no banco "uso" = Interno (uso da empresa, não é vendido) */}
-                <div role="radiogroup" aria-label="Finalidade do item" className="grid grid-cols-2 gap-2 sm:max-w-sm">
-                  {([
-                    { valor: "venda", rotulo: "Venda" },
-                    { valor: "uso", rotulo: "Interno" },
-                  ] as const).map((opcao) => {
-                    const ativo = (opcao.valor === "uso") === ehUso;
-                    return (
-                      <button
-                        key={opcao.valor}
-                        type="button"
-                        role="radio"
-                        aria-checked={ativo}
-                        onClick={() => setFormData({ ...formData, finalidade: opcao.valor })}
-                        className={`h-10 rounded-md border text-sm font-semibold transition-colors ${ativo ? "border-primary bg-primary text-primary-foreground" : "border-border bg-input text-muted-foreground hover:text-foreground"}`}
-                      >
-                        {opcao.rotulo}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {ehUso
-                  ? "Interno: informe o custo unitário e a margem de perda; o valor de custo da empresa é calculado."
-                  : "Venda: informe o custo e a margem de venda; o valor de venda é calculado."}
-                {" "}Preencha dois dos três campos e o terceiro é calculado; qualquer um pode ser editado.
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="space-y-2">
-                  <Label htmlFor="custo_unitario">{ehUso ? "Custo Unitário (R$)" : "Custo (R$)"}</Label>
-                  <InputMoeda
-                    id="custo_unitario"
-                    value={preco.custo}
-                    onValueChange={(v) => alterarPreco("custo", v)}
-                    className="h-10 bg-input border-border"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="margem">{ehUso ? "Margem de perda (%)" : "Margem de venda (%)"}</Label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {([
+                ["estoque_minimo", "Estoque Mínimo"],
+                ["margem", "Margem de venda (%)"],
+                ["margem_perda", "Margem de perda (%)"],
+              ] as const).map(([campo, rotulo]) => (
+                <div key={campo} className="space-y-2">
+                  <Label htmlFor={campo}>{rotulo}</Label>
                   <Input
-                    id="margem"
+                    id={campo}
                     type="number"
                     step="0.01"
-                    value={preco.margem}
-                    onChange={(e) => alterarPreco("margem", e.target.value)}
+                    placeholder="0"
+                    value={formData[campo] ?? ""}
+                    onChange={(e) => setFormData({ ...formData, [campo]: e.target.value })}
                     className="h-10 bg-input border-border"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="valor_final">{ehUso ? "Valor de custo da empresa (R$)" : "Valor de venda (R$)"}</Label>
-                  <InputMoeda
-                    id="valor_final"
-                    value={preco.final}
-                    onValueChange={(v) => alterarPreco("final", v)}
-                    className="h-10 bg-input border-border font-semibold"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="nf_num">Nº Nota Fiscal</Label>
-              <Input
-                id="nf_num"
-                value={formData.nf_num || ""}
-                onChange={(e) => setFormData({ ...formData, nf_num: e.target.value })}
-                className="h-10 bg-input border-border"
-              />
+              ))}
             </div>
           </div>
 

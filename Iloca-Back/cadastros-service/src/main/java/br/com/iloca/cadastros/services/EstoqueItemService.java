@@ -12,6 +12,8 @@ import br.com.iloca.shared.sequence.SequenciaService;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
 
+import java.math.BigDecimal;
+
 @Singleton
 public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueItemRequestDTO, EstoqueItemResponseDTO> {
     private final EstoqueItemRepository repository;
@@ -30,20 +32,20 @@ public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueIt
 
     @Override
     protected void aplicar(EstoqueItem entidade, EstoqueItemRequestDTO r) {
-        // código em branco não apaga o que o item já tem
-        if (r.codigo() != null && !r.codigo().isBlank()) entidade.setCodigo(r.codigo().trim());
+        // o histórico de movimentações é ligado pelo código: depois de definido ele não muda
+        boolean semCodigo = entidade.getId() == null || entidade.getCodigo() == null || entidade.getCodigo().isBlank();
+        if (semCodigo && r.codigo() != null && !r.codigo().isBlank()) entidade.setCodigo(r.codigo().trim());
         if (r.descricao() != null) entidade.setDescricao(r.descricao());
         if (r.categoria() != null) entidade.setCategoria(r.categoria());
         if (r.unidade() != null) entidade.setUnidade(r.unidade());
-        if (entidade.getId() == null && r.quantidade() != null) entidade.setQuantidade(Conv.decimal(r.quantidade(), "quantidade"));
         if (r.estoqueMinimo() != null) entidade.setEstoqueMinimo(Conv.decimal(r.estoqueMinimo(), "estoque_minimo"));
-        if (r.custoUnitario() != null) entidade.setCustoUnitario(Conv.decimal(r.custoUnitario(), "custo_unitario"));
         if (r.localizacao() != null) entidade.setLocalizacao(r.localizacao());
         if (r.ativo() != null) entidade.setAtivo(Conv.bool(r.ativo()));
         if (r.criadoEm() != null) entidade.setCriadoEm(Conv.dataHora(r.criadoEm(), "criado_em"));
         if (r.atualizadoEm() != null) entidade.setAtualizadoEm(Conv.dataHora(r.atualizadoEm(), "atualizado_em"));
         if (r.tabelaVenda() != null) entidade.setTabelaVenda(r.tabelaVenda());
         if (r.margem() != null) entidade.setMargem(r.margem());
+        if (r.margemPerda() != null) entidade.setMargemPerda(r.margemPerda());
         if (r.nfNum() != null) entidade.setNfNum(r.nfNum());
         if (r.finalidade() != null) entidade.setFinalidade(r.finalidade());
     }
@@ -65,7 +67,8 @@ public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueIt
                 entidade.getTabelaVenda(),
                 entidade.getMargem(),
                 entidade.getNfNum(),
-                entidade.getFinalidade());
+                entidade.getFinalidade(),
+                entidade.getMargemPerda());
     }
 
     @Override
@@ -80,6 +83,13 @@ public class EstoqueItemService extends CrudService<EstoqueItem, Long, EstoqueIt
 
     @Override
     protected void antesDeCriar(EstoqueItem entidade, EstoqueItemRequestDTO r, Sessao sessao) {
+        // saldo e custo só entram pela movimentação
+        entidade.setQuantidade(BigDecimal.ZERO);
+        entidade.setCustoUnitario(BigDecimal.ZERO);
+        String codigo = entidade.getCodigo();
+        if (codigo != null && !codigo.isBlank() && repository.findByEmpresaIdAndCodigo(entidade.getEmpresaId(), codigo).isPresent()) {
+            throw ApiException.invalido("Já existe um item com o código " + codigo + ".");
+        }
         garantirCodigo(entidade);
     }
 

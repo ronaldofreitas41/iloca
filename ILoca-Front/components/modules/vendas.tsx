@@ -60,10 +60,8 @@ import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from 
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-/** Preço de venda sugerido: tabela de venda do item, ou custo + margem. */
+/** Preço de venda sugerido: custo + margem de venda. */
 function precoSugerido(i: ItemEstoqueVenda): number {
-  const tabela = Number(String(i.tabela_venda ?? "").replace(",", "."));
-  if (tabela > 0) return tabela;
   const custo = Number(i.custo_unitario) || 0;
   const margem = Number(String(i.margem ?? "0").replace(",", ".")) || 0;
   return Math.round(custo * (1 + margem / 100) * 100) / 100;

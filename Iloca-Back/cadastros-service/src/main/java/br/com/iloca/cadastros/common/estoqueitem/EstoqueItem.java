@@ -59,6 +59,9 @@ public class EstoqueItem extends TenantEntity {
     @Column(name = "margem", length = 45)
     private String margem = "40";
 
+    @Column(name = "margem_perda", length = 45)
+    private String margemPerda = "0";
+
     @Column(name = "nf_num", length = 45)
     private String nfNum;
 

@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Entradas, saídas e ajustes do almoxarifado: atualiza o saldo do item e guarda custo/fornecedor das compras. */
+/** Entradas do almoxarifado: atualizam o saldo do item e o custo (maior entre os 3 últimos custos de compra). */
 @Singleton
 public class EstoqueMovimentoAcoesService {
 
@@ -28,7 +28,6 @@ public class EstoqueMovimentoAcoesService {
     @Serdeable
     public record Movimento(
             @JsonProperty("codigo") String codigo,
-            @JsonProperty("tipo") String tipo,
             @JsonProperty("quantidade") Object quantidade,
             @JsonProperty("motivo") String motivo,
             @JsonProperty("observacoes") String observacoes,
@@ -63,28 +62,22 @@ public class EstoqueMovimentoAcoesService {
     public void registrar(Sessao s, Movimento r) {
         Long tenant = s.exigir(RECURSO, Acao.EDITAR);
         if (r.codigo() == null || r.codigo().isBlank()) throw ApiException.invalido("Informe o item do estoque.");
-        String tipo = r.tipo() == null ? "" : r.tipo().trim();
-        if (!List.of("entrada", "saida", "ajuste").contains(tipo)) throw ApiException.invalido("Tipo de movimentação inválido.");
         BigDecimal qtd = Conv.decimal(r.quantidade(), "quantidade");
-        if (qtd == null) throw ApiException.invalido("Informe a quantidade.");
-        if (!"ajuste".equals(tipo) && qtd.signum() <= 0) throw ApiException.invalido("A quantidade deve ser maior que zero.");
+        if (qtd == null || qtd.signum() <= 0) throw ApiException.invalido("A quantidade deve ser maior que zero.");
+        BigDecimal custo = Conv.decimal(r.custoUnitario(), "custo_unitario");
+        if (custo == null || custo.signum() <= 0) throw ApiException.invalido("Informe o custo unitário.");
 
         EstoqueItem item = itens.findByEmpresaIdAndCodigo(tenant, r.codigo())
                 .orElseThrow(() -> ApiException.naoEncontrado("Item do estoque não encontrado."));
         BigDecimal anterior = item.getQuantidade() == null ? BigDecimal.ZERO : item.getQuantidade();
-        BigDecimal novo = switch (tipo) {
-            case "entrada" -> anterior.add(qtd);
-            case "saida" -> anterior.subtract(qtd);
-            default -> qtd;
-        };
-        if (novo.signum() < 0) throw ApiException.invalido("Saldo insuficiente: o item tem " + anterior.stripTrailingZeros().toPlainString() + " em estoque.");
+        BigDecimal novo = anterior.add(qtd);
 
         EstoqueMovimentacao m = new EstoqueMovimentacao();
         m.setEmpresaId(tenant);
         m.setEstoqueId(item.getId());
         m.setCodigo(item.getCodigo());
         m.setDescricao(item.getDescricao());
-        m.setTipo(tipo);
+        m.setTipo("entrada");
         m.setQuantidade(qtd);
         m.setSaldoAnterior(anterior);
         m.setSaldoNovo(novo);
@@ -93,16 +86,19 @@ public class EstoqueMovimentoAcoesService {
         m.setOrigem("manual");
         m.setUsuario(s.nome());
         m.setCriadoEm(LocalDateTime.now());
-        if ("entrada".equals(tipo)) {
-            BigDecimal custo = r.custoUnitario() == null ? null : Conv.decimal(r.custoUnitario(), "custo_unitario");
-            m.setCustoUnitario(custo);
-            m.setFornecedor(r.fornecedor());
-        }
+        m.setCustoUnitario(custo);
+        m.setFornecedor(r.fornecedor());
         EstoqueMovimentacao salva = movimentos.save(m);
 
         item.setQuantidade(novo);
+        item.setCustoUnitario(movimentos.findByEmpresaIdAndCodigoOrderByIdDesc(tenant, item.getCodigo()).stream()
+                .filter(x -> "entrada".equals(x.getTipo()) && x.getCustoUnitario() != null && x.getCustoUnitario().signum() > 0)
+                .limit(3)
+                .map(EstoqueMovimentacao::getCustoUnitario)
+                .max(BigDecimal::compareTo)
+                .orElse(custo));
         item.setAtualizadoEm(LocalDateTime.now());
         itens.update(item);
-        auditor.registrar(s, "MOVIMENTAR", RECURSO, salva.getId(), tipo + " " + qtd + " de " + item.getCodigo());
+        auditor.registrar(s, "MOVIMENTAR", RECURSO, salva.getId(), "entrada " + qtd + " de " + item.getCodigo());
     }
 }

@@ -275,10 +275,10 @@ export interface Estoque {
   localizacao: string;
   ativo: boolean;
   tabela_venda: string;
+  /** margem de venda (%) */
   margem: number;
+  margem_perda: number;
   nf_num: string;
-  /** "venda" (margem de venda) ou "uso" (margem de perda, uso da empresa). */
-  finalidade?: string | null;
 }
 
 export interface ItemNotaFiscal {
@@ -880,8 +880,6 @@ export type FormImplemento = {
 // ---------- components/modules/estoque.tsx ----------
 
 export type MovimentoEstoque = { id: string; tipo: string; quantidade: string | number; saldo_anterior: string | number; saldo_novo: string | number; motivo?: string | null; usuario?: string | null; origem?: string | null; criado_em: string; custo_unitario?: string | number | null; fornecedor?: string | null };
-
-export type CampoPreco = "custo" | "margem" | "final";
 
 // ---------- components/modules/fluxo.tsx ----------
 

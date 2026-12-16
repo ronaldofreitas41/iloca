@@ -20,4 +20,5 @@ public record EstoqueItemRequestDTO(
         @JsonProperty("tabela_venda") String tabelaVenda,
         @JsonProperty("margem") String margem,
         @JsonProperty("nf_num") String nfNum,
-        @JsonProperty("finalidade") String finalidade) {}
+        @JsonProperty("finalidade") String finalidade,
+        @JsonProperty("margem_perda") String margemPerda) {}
