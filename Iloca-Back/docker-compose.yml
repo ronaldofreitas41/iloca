@@ -187,6 +187,7 @@ services:
       PORT: 8084
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       IAM_URL: http://iam-service:8081
+      CADASTROS_URL: http://cadastros-service:8082
       FINANCEIRO_URL: http://financeiro-service:8085
       DB_HOST: ${DB_HOST:?defina DB_HOST no .env}
       DB_PORT: ${DB_PORT:-5432}

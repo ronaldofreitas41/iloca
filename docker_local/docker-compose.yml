@@ -132,6 +132,7 @@ services:
       <<: *env-comum
       PORT: 8084
       DB_SCHEMA: iloca_operacao
+      CADASTROS_URL: http://cadastros-service:8082
       FINANCEIRO_URL: http://financeiro-service:8085
 
   financeiro-service:

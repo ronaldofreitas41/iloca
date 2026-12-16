@@ -172,6 +172,7 @@ o DDL de produção é aplicado manualmente a partir de `docs/sql/`. Detalhes e 
 | `KAFKA_BOOTSTRAP_SERVERS` | serviços | não | padrão `localhost:9092` |
 | `SUPER_ADMIN_LOGIN` / `SUPER_ADMIN_PASSWORD` | iam | 1ª subida | cria o SUPER_ADMIN uma única vez (login padrão `ronaldo`). **Troque a senha inicial** |
 | `IAM_URL` | financeiro, operacao | não | padrão `http://localhost:8081` |
+| `CADASTROS_URL` | operacao | não | padrão `http://localhost:8082` |
 | `FINANCEIRO_URL` | operacao | não | padrão `http://localhost:8085` |
 | `*_URL` dos serviços | gateway | não | destinos do roteamento |
 | `FRONT_ORIGIN` | gateway | não | origem CORS (`http://localhost:3000`) |

@@ -25,7 +25,8 @@ import static br.com.iloca.shared.report.Relatorios.txt;
 public class RelatorioCadastrosService {
 
     private static final Map<String, String> SITUACAO = Map.of(
-            "estoque", "Em estoque", "instalado", "Instalado", "reforma", "Em reforma", "vendido", "Vendido", "inutilizado", "Inutilizado");
+            "estoque", "Em estoque", "instalado", "Instalado", "reforma", "Em reforma", "vendido", "Vendido", "inutilizado", "Inutilizado",
+            "recusado", "Recusado na reforma");
     private static final Map<String, String> MOVIMENTO = Map.of(
             "entrada", "Entrada", "saida_os", "Saída por OS", "saida_inutilizacao", "Saída por inutilização",
             "saida_venda", "Saída por venda", "retorno_estoque", "Retorno ao estoque");
@@ -130,7 +131,7 @@ public class RelatorioCadastrosService {
         List<Map<String, Object>> linhas = new ArrayList<>();
         for (Map<String, Object> p : jdbc.linhas("""
                 SELECT numero, marca, modelo, medida, condicao, situacao, local, valor FROM pneus
-                WHERE empresa_id = ? AND situacao <> 'inutilizado' ORDER BY numero""", t)) {
+                WHERE empresa_id = ? AND situacao NOT IN ('inutilizado', 'recusado') ORDER BY numero""", t)) {
             Map<String, Object> l = new LinkedHashMap<>();
             l.put("empresa", GERAL);
             l.put("numero", txt(p.get("numero")));

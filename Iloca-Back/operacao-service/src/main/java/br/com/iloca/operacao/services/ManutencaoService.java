@@ -1,5 +1,6 @@
 package br.com.iloca.operacao.services;
 
+import br.com.iloca.operacao.clients.CadastrosClient;
 import br.com.iloca.operacao.common.manutencao.Manutencao;
 import br.com.iloca.operacao.common.manutencao.ManutencaoRequestDTO;
 import br.com.iloca.operacao.common.manutencao.ManutencaoResponseDTO;
@@ -24,21 +25,32 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import io.micronaut.http.HttpStatus;
+import io.micronaut.http.client.exceptions.HttpClientException;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
+import io.micronaut.http.context.ServerRequestContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Singleton
 public class ManutencaoService extends CrudService<Manutencao, String, ManutencaoRequestDTO, ManutencaoResponseDTO> {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ManutencaoService.class);
 
     private final Json json;
     private final RevisaoRepository revisoes;
 
     private final PlanoManutencaoService plano;
     private final ManutencaoRepository manutencoes;
+    private final CadastrosClient cadastros;
 
     public ManutencaoService(ManutencaoRepository repository, Auditor auditor, Json json, RevisaoRepository revisoes,
-                             PlanoManutencaoService plano) {
+                             PlanoManutencaoService plano, CadastrosClient cadastros) {
         super(repository, auditor, "manutencao");
         this.manutencoes = repository;
         this.plano = plano;
+        this.cadastros = cadastros;
         this.json = json;
         this.revisoes = revisoes;
     }
@@ -163,15 +175,69 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         return s.equals("finalizada") || s.equals("pago") || s.equals("concluido") || s.equals("concluída") || s.equals("concluida");
     }
 
+    @Override
+    @Transactional
+    public ManutencaoResponseDTO criar(Sessao sessao, ManutencaoRequestDTO r) {
+        ManutencaoResponseDTO criada = super.criar(sessao, r);
+        if (!pneusDaOs(criada.tipo(), criada.pneus()).isEmpty()) gravarPneus(criada, List.of());
+        return criada;
+    }
+
+    @Override
+    @Transactional
+    public void excluir(Sessao sessao, String id) {
+        Manutencao atual = carregar(sessao.exigir(recurso(), Acao.EXCLUIR), id);
+        boolean temPneus = !ids(json.paraObjeto(atual.getPneus())).isEmpty();
+        super.excluir(sessao, id);
+        if (temPneus) chamarCadastros(token -> cadastros.excluirPneusDaOs(token, id));
+    }
+
+    /** A OS só é gravada se o estoque de pneus aceitar: o erro do cadastros desfaz a transação. */
+    private void gravarPneus(ManutencaoResponseDTO os, List<String> anteriores) {
+        var corpo = new CadastrosClient.PneusDaOs(os.osNum(), os.placa(), pneusDaOs(os.tipo(), os.pneus()), anteriores);
+        chamarCadastros(token -> cadastros.gravarPneusDaOs(token, os.id(), corpo));
+    }
+
+    /** Só a troca de pneus movimenta o estoque. */
+    private static List<String> pneusDaOs(String tipo, Object pneus) {
+        return "TROCA DE PNEUS".equalsIgnoreCase(tipo == null ? "" : tipo.trim()) ? ids(pneus) : List.of();
+    }
+
+    private static List<String> ids(Object pneus) {
+        if (!(pneus instanceof List<?> lista)) return List.of();
+        return lista.stream()
+                .map(item -> item instanceof Map<?, ?> m && m.get("pneu_id") != null ? String.valueOf(m.get("pneu_id")) : "")
+                .filter(id -> !id.isBlank())
+                .toList();
+    }
+
+    private static void chamarCadastros(Consumer<String> chamada) {
+        String token = ServerRequestContext.currentRequest().flatMap(req -> req.getHeaders().getAuthorization())
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Sessão expirada. Entre novamente."));
+        try {
+            chamada.accept(token);
+        } catch (HttpClientResponseException e) {
+            Object mensagem = e.getResponse().getBody(Map.class).map(corpo -> corpo.get("error")).orElse(null);
+            throw new ApiException(e.getStatus(), mensagem == null ? "Não foi possível atualizar o estoque de pneus." : String.valueOf(mensagem));
+        } catch (HttpClientException e) {
+            LOG.error("Falha ao atualizar o estoque de pneus", e);
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Não foi possível atualizar o estoque de pneus agora. Tente novamente.");
+        }
+    }
+
     /** Reabrir OS finalizada (voltar o status para aberta) exige "manutencao:reabrir". */
     @Override
     @Transactional
     public ManutencaoResponseDTO atualizar(Sessao sessao, String id, ManutencaoRequestDTO r) {
-        if (r.status() != null && !finalizada(r.status())) {
-            Manutencao atual = carregar(sessao.exigir(recurso(), Acao.EDITAR), id);
-            if (finalizada(atual.getStatus())) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_REABRIR, "reabrir OS finalizada");
+        Manutencao atual = carregar(sessao.exigir(recurso(), Acao.EDITAR), id);
+        if (r.status() != null && !finalizada(r.status()) && finalizada(atual.getStatus())) {
+            sessao.exigirAcao(AcoesPermissao.MANUTENCAO_REABRIR, "reabrir OS finalizada");
         }
-        return super.atualizar(sessao, id, r);
+        List<String> anteriores = ids(json.paraObjeto(atual.getPneus()));
+        ManutencaoResponseDTO salva = super.atualizar(sessao, id, r);
+        boolean mexeu = r.pneus() != null || r.tipo() != null;
+        if (mexeu && !(anteriores.isEmpty() && pneusDaOs(salva.tipo(), salva.pneus()).isEmpty())) gravarPneus(salva, anteriores);
+        return salva;
     }
 
     @Override

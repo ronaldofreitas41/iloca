@@ -133,6 +133,10 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
             Integer reformas = Conv.inteiro(m.get("reformas"), "reformas");
             pneu.setReformas(reformas != null ? reformas : (pneu.getReformas() == null ? 0 : pneu.getReformas()) + 1);
             pneu.setCondicao("reformado");
+        } else {
+            // recusado pela reformadora não é pneu bom: sai do estoque até ser inutilizado ou devolvido manualmente
+            pneu.setSituacao("recusado");
+            pneu.setStatus("recusado");
         }
         repoPneu.update(pneu);
 

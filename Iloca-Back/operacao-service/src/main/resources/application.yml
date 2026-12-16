@@ -10,6 +10,8 @@ micronaut:
         url: ${IAM_URL:`http://localhost:8081`}
       financeiro:
         url: ${FINANCEIRO_URL:`http://localhost:8085`}
+      cadastros:
+        url: ${CADASTROS_URL:`http://localhost:8082`}
   router:
     static-resources:
       swagger:

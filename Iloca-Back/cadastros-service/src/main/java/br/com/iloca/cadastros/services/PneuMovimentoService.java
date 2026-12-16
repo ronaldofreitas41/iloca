@@ -3,6 +3,8 @@ package br.com.iloca.cadastros.services;
 import br.com.iloca.cadastros.common.pneu.Pneu;
 import br.com.iloca.cadastros.common.pneu.PneuResponseDTO;
 import br.com.iloca.cadastros.common.pneuhistorico.PneuHistorico;
+import br.com.iloca.cadastros.common.pneupendencia.PneuPendencia;
+import br.com.iloca.cadastros.repositories.PneuPendenciaRepository;
 import br.com.iloca.cadastros.common.romaneio.Romaneio;
 import br.com.iloca.cadastros.common.romaneioitem.RomaneioItem;
 import br.com.iloca.cadastros.repositories.PneuHistoricoRepository;
@@ -20,8 +22,10 @@ import jakarta.inject.Singleton;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-/** Saída por inutilização e retorno ao estoque de um pneu, cada um com a sua permissão. */
+/** Saídas (inutilização e OS) e retorno ao estoque de pneus, cada um com a sua permissão. */
 @Singleton
 public class PneuMovimentoService {
 
@@ -31,14 +35,16 @@ public class PneuMovimentoService {
     private final PneuHistoricoRepository historico;
     private final RomaneioItemRepository itens;
     private final RomaneioRepository romaneios;
+    private final PneuPendenciaRepository pendencias;
     private final Auditor auditor;
 
     public PneuMovimentoService(PneuRepository pneus, PneuHistoricoRepository historico, RomaneioItemRepository itens,
-                                RomaneioRepository romaneios, Auditor auditor) {
+                                RomaneioRepository romaneios, PneuPendenciaRepository pendencias, Auditor auditor) {
         this.pneus = pneus;
         this.historico = historico;
         this.itens = itens;
         this.romaneios = romaneios;
+        this.pendencias = pendencias;
         this.auditor = auditor;
     }
 
@@ -49,7 +55,9 @@ public class PneuMovimentoService {
         String texto = motivo == null ? "" : motivo.trim();
         if (texto.length() < 5) throw ApiException.invalido("Informe o motivo (mínimo 5 caracteres).");
         Pneu pneu = carregar(tenant, id);
-        if (!"estoque".equals(pneu.getSituacao())) throw ApiException.invalido("Só pneu em estoque pode ser inutilizado.");
+        if (!"estoque".equals(pneu.getSituacao()) && !"recusado".equals(pneu.getSituacao())) {
+            throw ApiException.invalido("Só pneu em estoque ou recusado na reforma pode ser inutilizado.");
+        }
         if (!abertosDoPneu(tenant, id).isEmpty()) throw ApiException.invalido("O pneu está em um romaneio de reforma aberto.");
 
         pneu.setSituacao("inutilizado");
@@ -62,7 +70,7 @@ public class PneuMovimentoService {
         return PneuService.paraResposta(pneu);
     }
 
-    /** Pneu instalado sai do veículo; pneu em romaneio aberto (sem retorno lançado) sai do romaneio. */
+    /** Pneu instalado sai do veículo; em romaneio aberto (sem retorno lançado) sai do romaneio; recusado volta a valer. */
     @Transactional
     public PneuResponseDTO voltarEstoque(Sessao s, String id) {
         Long tenant = s.exigir(RECURSO, Acao.EDITAR);
@@ -80,8 +88,10 @@ public class PneuMovimentoService {
             itens.deleteByIdAndEmpresaId(item.getId(), tenant);
             fecharSeConcluido(tenant, romaneioId);
             descricao = "Retirado do romaneio de reforma e devolvido ao estoque";
+        } else if ("recusado".equals(pneu.getSituacao())) {
+            descricao = "Pneu recusado na reforma devolvido ao estoque";
         } else {
-            throw ApiException.invalido("Só volta para o estoque pneu instalado ou em romaneio de reforma aberto.");
+            throw ApiException.invalido("Só volta para o estoque pneu instalado, recusado ou em romaneio de reforma aberto.");
         }
         pneu.setSituacao("estoque");
         pneu.setStatus("estoque");
@@ -89,6 +99,62 @@ public class PneuMovimentoService {
         registrar(s, pneu, "retorno_estoque", descricao, romaneioId);
         auditor.registrar(s, "RETORNO_ESTOQUE", RECURSO, pneu.getId(), "Pneu " + pneu.getNumero() + ": " + descricao);
         return PneuService.paraResposta(pneu);
+    }
+
+    /**
+     * Deixa o estoque igual à lista de pneus da OS. Pneu incluído sai do estoque para o veículo e abre a pendência
+     * de retorno do pneu usado; pneu retirado da lista volta ao estoque. Pode ser repetido sem duplicar nada.
+     *
+     * @param anteriores pneus que a OS já tinha antes desta gravação: os que não estão mais em estoque são ignorados,
+     *                   para uma OS antiga continuar podendo ser salva.
+     */
+    @Transactional
+    public void sincronizarOs(Sessao s, Acao acao, String osId, String osNum, String placa, Set<String> ids, Set<String> anteriores) {
+        Long tenant = s.exigir("manutencao", acao);
+        List<PneuPendencia> daOs = pendencias.findByEmpresaIdAndOsId(tenant, osId);
+
+        for (PneuPendencia p : daOs) {
+            if (ids.contains(p.getPneuSaidaId())) {
+                p.setOsNum(osNum);
+                p.setPlaca(placa);
+                pendencias.update(p);
+                continue;
+            }
+            pneus.findByIdAndEmpresaId(p.getPneuSaidaId(), tenant)
+                    .filter(pneu -> "instalado".equals(pneu.getSituacao()))
+                    .ifPresent(pneu -> {
+                        pneu.setSituacao("estoque");
+                        pneu.setStatus("estoque");
+                        pneu.setPlaca(null);
+                        pneus.update(pneu);
+                        registrar(s, pneu, "retorno_estoque", "Retirado da " + osNum, null, osId);
+                    });
+            // carcaça já lançada continua registrada; só a pendência em aberto deixa de existir
+            if ("pendente".equals(p.getStatus())) pendencias.deleteByIdAndEmpresaId(p.getId(), tenant);
+        }
+
+        Set<String> jaLancados = daOs.stream().map(PneuPendencia::getPneuSaidaId).collect(Collectors.toSet());
+        for (String id : ids) {
+            if (jaLancados.contains(id)) continue;
+            Pneu pneu = pneus.findByIdAndEmpresaId(id, tenant).orElse(null);
+            boolean disponivel = pneu != null && "estoque".equals(pneu.getSituacao()) && abertosDoPneu(tenant, id).isEmpty();
+            if (!disponivel) {
+                if (anteriores.contains(id)) continue;
+                throw ApiException.invalido("O pneu " + (pneu == null ? id : pneu.getNumero()) + " não está disponível no estoque.");
+            }
+            pneu.setSituacao("instalado");
+            pneu.setStatus("instalado");
+            pneu.setPlaca(placa);
+            pneus.update(pneu);
+            registrar(s, pneu, "saida_os", "Saída pela " + osNum, null, osId);
+            PneuPendencia nova = new PneuPendencia();
+            nova.setEmpresaId(tenant);
+            nova.setOsId(osId);
+            nova.setOsNum(osNum);
+            nova.setPlaca(placa);
+            nova.setPneuSaidaId(id);
+            pendencias.save(nova);
+        }
     }
 
     private Pneu carregar(Long tenant, String id) {
@@ -115,6 +181,10 @@ public class PneuMovimentoService {
     }
 
     private void registrar(Sessao s, Pneu pneu, String tipo, String descricao, Long romaneioId) {
+        registrar(s, pneu, tipo, descricao, romaneioId, null);
+    }
+
+    private void registrar(Sessao s, Pneu pneu, String tipo, String descricao, Long romaneioId, String osId) {
         PneuHistorico h = new PneuHistorico();
         h.setEmpresaId(pneu.getEmpresaId());
         h.setPneuId(pneu.getId());
@@ -123,6 +193,7 @@ public class PneuMovimentoService {
         h.setUsuario(s.nome());
         h.setPlaca(pneu.getPlaca());
         h.setRomaneioId(romaneioId);
+        h.setOsId(osId);
         historico.save(h);
     }
 

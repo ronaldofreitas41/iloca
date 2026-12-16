@@ -73,6 +73,7 @@ const ROTULO_SITUACAO: Record<string, { label: string; cor: string }> = {
   instalado: { label: "Instalado", cor: "bg-blue-100 text-blue-700" },
   reforma: { label: "Em reforma", cor: "bg-amber-100 text-amber-700" },
   inutilizado: { label: "Inutilizado", cor: "bg-red-100 text-red-700" },
+  recusado: { label: "Recusado na reforma", cor: "bg-orange-100 text-orange-700" },
 };
 
 function calcularIdade(dot?: string | null): number | null {
@@ -348,7 +349,9 @@ export function Pneus() {
   async function voltarAoEstoque(p: PneuCadastro) {
     const aviso = p.situacao === "instalado"
       ? `Voltar o pneu ${p.numero} para o estoque? Ele deixa de constar no veículo ${p.placa ?? ""} (a OS não é alterada).`
-      : `Voltar o pneu ${p.numero} para o estoque? Ele será retirado do romaneio de reforma (o pneu não é excluído).`;
+      : p.situacao === "recusado"
+        ? `Voltar o pneu ${p.numero}, recusado na reforma, para o estoque?`
+        : `Voltar o pneu ${p.numero} para o estoque? Ele será retirado do romaneio de reforma (o pneu não é excluído).`;
     if (!confirm(aviso)) return;
     try {
       await chamarApi(`/api/pneus/${p.id}/voltar-estoque`, "POST", {});
@@ -476,6 +479,7 @@ export function Pneus() {
                     <SelectItem value="instalado">Instalados</SelectItem>
                     <SelectItem value="reforma">Em reforma</SelectItem>
                     <SelectItem value="inutilizado">Inutilizados</SelectItem>
+                    <SelectItem value="recusado">Recusados na reforma</SelectItem>
                     <SelectItem value="todas">Todas as situações</SelectItem>
                   </SelectContent>
                 </Select>
@@ -540,12 +544,12 @@ export function Pneus() {
                                   <Edit className="h-4 w-4" />
                                 </Button>
                               )}
-                              {pode("pneus:editar") && pode("pneus:retorno_estoque") && (situacaoExibida === "reforma" || p.situacao === "instalado") && (
+                              {pode("pneus:editar") && pode("pneus:retorno_estoque") && (situacaoExibida === "reforma" || p.situacao === "instalado" || p.situacao === "recusado") && (
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-emerald-600" title="Voltar para o estoque" onClick={() => voltarAoEstoque(p)}>
                                   <RotateCcw className="h-4 w-4" />
                                 </Button>
                               )}
-                              {(pode("pneus:editar") && pode("pneus:inutilizar")) && p.situacao === "estoque" && !pneusEmRomaneio.has(p.id) && (
+                              {(pode("pneus:editar") && pode("pneus:inutilizar")) && (p.situacao === "estoque" || p.situacao === "recusado") && !pneusEmRomaneio.has(p.id) && (
                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-amber-600" title="Saída por inutilização" onClick={() => { setInutilizando(p); setMotivo(""); }}>
                                   <Ban className="h-4 w-4" />
                                 </Button>
