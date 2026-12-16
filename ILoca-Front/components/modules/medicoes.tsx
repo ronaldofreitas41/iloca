@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
-import { PortalNfe } from "@/components/ui/portal-nfe";
 import { PlacaInput } from "@/components/ui/placa-input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -871,7 +870,6 @@ export function Medicoes() {
             <h1 className="text-lg font-bold sm:text-2xl">Medições</h1>
           </div>
           <div className="flex items-center gap-2">
-            <PortalNfe />
             <Button onClick={novaMedicao}>
               <Plus className="mr-2 h-4 w-4" />
               Nova medição

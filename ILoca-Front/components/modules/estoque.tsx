@@ -5,7 +5,6 @@ import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PortalNfe } from "@/components/ui/portal-nfe";
 import { Input } from "@/components/ui/input";
 import { InputMoeda } from "@/components/ui/input-moeda";
 import {
@@ -102,6 +101,7 @@ export function ComponenteEstoque() {
     estoque_minimo: "" as unknown as number,
     margem: "" as unknown as number,
     margem_perda: "" as unknown as number,
+    finalidade: "venda",
   };
   const [formData, setFormData] = useState<Partial<Estoque>>(itemVazio);
 
@@ -183,6 +183,16 @@ export function ComponenteEstoque() {
     }
   }
 
+  // finalidade: um item pode ser de venda, de uso interno ou dos dois
+  const paraVenda = (i: Partial<Estoque>) => i.finalidade !== "uso";
+  const paraInterno = (i: Partial<Estoque>) => i.finalidade === "uso" || i.finalidade === "ambos";
+  function alternarFinalidade(campo: "venda" | "uso") {
+    const venda = campo === "venda" ? !paraVenda(formData) : paraVenda(formData);
+    const uso = campo === "uso" ? !paraInterno(formData) : paraInterno(formData);
+    if (!venda && !uso) return; // pelo menos uma fica marcada
+    setFormData({ ...formData, finalidade: venda && uso ? "ambos" : venda ? "venda" : "uso" });
+  }
+
   const comMargem = (custo: number, margem?: number | string | null) => (Number(custo) || 0) * (1 + (Number(margem) || 0) / 100);
 
   const UNIDADES_PADRAO = ["UN", "KG", "LT", "M", "M²", "M³", "CX", "PC", "PAR", "GL", "JG", "KIT", "FD", "SC"];
@@ -252,8 +262,10 @@ export function ComponenteEstoque() {
       localizacao: formData.localizacao || "",
       estoque_minimo: Number(formData.estoque_minimo) || 0,
       // margens são texto no servidor
-      margem: String(Number(formData.margem) || 0),
-      margem_perda: String(Number(formData.margem_perda) || 0),
+      // finalidade desmarcada não guarda margem
+      margem: String(paraVenda(formData) ? Number(formData.margem) || 0 : 0),
+      margem_perda: String(paraInterno(formData) ? Number(formData.margem_perda) || 0 : 0),
+      finalidade: formData.finalidade || "venda",
     };
 
     const res = await fetch(editingItem ? `/api/estoque/${editingItem.id}` : "/api/estoque", {
@@ -346,7 +358,6 @@ export function ComponenteEstoque() {
           </div>
 
           <div className="flex items-center gap-2">
-            <PortalNfe />
             <Button
               variant="outline"
               size="sm"
@@ -487,10 +498,10 @@ export function ComponenteEstoque() {
                               {formatCurrency(item.custo_unitario)}
                             </TableCell>
                             <TableCell className="text-purple-600 font-medium">
-                              {formatCurrency(comMargem(item.custo_unitario, item.margem))}
+                              {paraVenda(item) ? formatCurrency(comMargem(item.custo_unitario, item.margem)) : "-"}
                             </TableCell>
                             <TableCell className="text-gray-700 font-medium">
-                              {formatCurrency(comMargem(item.custo_unitario, item.margem_perda))}
+                              {paraInterno(item) ? formatCurrency(comMargem(item.custo_unitario, item.margem_perda)) : "-"}
                             </TableCell>
                             <TableCell className="text-emerald-600 font-semibold">
                               {formatCurrency(totalItem)}
@@ -643,7 +654,7 @@ export function ComponenteEstoque() {
                     <span className="text-muted-foreground block">Custo Unitário:</span>
                     <strong className="text-foreground">{formatCurrency(selectedItem.custo_unitario)}</strong>
                   </div>
-                  {([["Margem de venda", "Valor de venda", selectedItem.margem], ["Margem de perda", "Valor com perda", selectedItem.margem_perda]] as const).map(([rotuloMargem, rotuloValor, margem]) => (
+                  {([["Margem de venda", "Valor de venda", selectedItem.margem, paraVenda(selectedItem)], ["Margem de perda", "Valor com perda", selectedItem.margem_perda, paraInterno(selectedItem)]] as const).filter((l) => l[3]).map(([rotuloMargem, rotuloValor, margem]) => (
                     <div key={rotuloMargem}>
                       <span className="text-muted-foreground block">{rotuloValor} ({rotuloMargem.toLowerCase()} {Number(margem) || 0}%):</span>
                       <strong className="text-purple-600 font-bold">{formatCurrency(comMargem(selectedItem.custo_unitario, margem))}</strong>
@@ -846,12 +857,24 @@ export function ComponenteEstoque() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label>Finalidade do item (marque uma ou as duas)</Label>
+              <div className="flex flex-wrap gap-6">
+                {([["venda", "Venda", paraVenda(formData)], ["uso", "Uso interno", paraInterno(formData)]] as const).map(([campo, rotulo, marcado]) => (
+                  <label key={campo} className="flex items-center gap-2">
+                    <input type="checkbox" checked={marcado} onChange={() => alternarFinalidade(campo)} className="h-4 w-4 accent-primary" />
+                    {rotulo}
+                  </label>
+                ))}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {([
-                ["estoque_minimo", "Estoque Mínimo"],
-                ["margem", "Margem de venda (%)"],
-                ["margem_perda", "Margem de perda (%)"],
-              ] as const).map(([campo, rotulo]) => (
+                ["estoque_minimo", "Estoque Mínimo", true],
+                ["margem", "Margem de venda (%)", paraVenda(formData)],
+                ["margem_perda", "Margem de perda (%)", paraInterno(formData)],
+              ] as const).filter((c) => c[2]).map(([campo, rotulo]) => (
                 <div key={campo} className="space-y-2">
                   <Label htmlFor={campo}>{rotulo}</Label>
                   <Input

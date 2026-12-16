@@ -279,6 +279,8 @@ export interface Estoque {
   margem: number;
   margem_perda: number;
   nf_num: string;
+  /** "venda", "uso" (interno) ou "ambos". */
+  finalidade?: string | null;
 }
 
 export interface ItemNotaFiscal {
