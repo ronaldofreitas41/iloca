@@ -1175,17 +1175,7 @@ export function Manutencoes() {
                   <Input type="number" value={form.hr} onChange={(event) => alterarCampo("hr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
 
-                <PlanoNaOS
-                  key={editing?.id ?? "nova"}
-                  equipamentoId={form.eqId}
-                  osId={editing?.id}
-                  preventiva={form.tipo === "PREVENTIVA"}
-                  marcados={form.planoItens}
-                  onChange={(ids) => setForm((atual) => ({ ...atual, planoItens: ids }))}
-                />
-                <p className="col-span-full text-[11px] text-muted-foreground">
-                  Em manutenção PREVENTIVA, a próxima revisão vem do Plano de Manutenção do veículo (base: maior KM/horímetro já lançado) e o Acompanhamento de Revisão da placa é atualizado automaticamente.
-                </p>
+                {form.tipo === "PREVENTIVA" && <PlanoNaOS equipamentoId={form.eqId} />}
 
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Custo desta OS</Label>

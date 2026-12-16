@@ -1,5 +1,6 @@
 package br.com.iloca.operacao.services;
 
+import br.com.iloca.operacao.clients.CadastrosClient;
 import br.com.iloca.operacao.common.manutencao.Manutencao;
 import br.com.iloca.operacao.common.plano.PlanoExecucao;
 import br.com.iloca.operacao.common.plano.PlanoItem;
@@ -28,10 +29,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import io.micronaut.http.client.exceptions.HttpClientException;
+import io.micronaut.http.context.ServerRequestContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Plano de manutenção por veículo: itens com intervalo, base na última OS e leitura do Acomp. Revisão. */
 @Singleton
@@ -42,15 +45,18 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
     private final RevisaoRepository revisoes;
     private final Json json;
     private final Auditor auditor;
+    private final CadastrosClient cadastros;
     static final int MAX_DIAS_ADIAMENTO = 30;
+    private static final Logger LOG = LoggerFactory.getLogger(PlanoManutencaoService.class);
 
     public PlanoManutencaoService(PlanoItemRepository itens, Auditor auditor, PlanoExecucaoRepository execucoes,
-                                  RevisaoRepository revisoes, Json json) {
+                                  RevisaoRepository revisoes, Json json, CadastrosClient cadastros) {
         super(itens, auditor, "manutencao");
         this.itens = itens;
         this.execucoes = execucoes;
         this.revisoes = revisoes;
         this.json = json;
+        this.cadastros = cadastros;
         this.auditor = auditor;
     }
 
@@ -92,8 +98,8 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
         boolean km = positivo(e.getIntervaloKm());
         boolean hr = positivo(e.getIntervaloHr());
         if (!km && !hr) throw ApiException.invalido("Informe o intervalo em KM ou em horas.");
-        if (km && e.getBaseKm() == null) throw ApiException.invalido("Informe o KM inicial.");
-        if (hr && e.getBaseHr() == null) throw ApiException.invalido("Informe o horímetro inicial.");
+        if (km && e.getBaseKm() == null) throw ApiException.invalido("Cadastre o KM deste veículo na Frota antes de incluir o item.");
+        if (hr && e.getBaseHr() == null) throw ApiException.invalido("Cadastre o horímetro deste veículo na Frota antes de incluir o item.");
     }
 
     private static boolean positivo(BigDecimal n) {
@@ -103,7 +109,7 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
     @Override
     protected PlanoItemResponseDTO responder(PlanoItem e) {
         Long tenant = e.getEmpresaId();
-        return calcular(e, execucoes.findByEmpresaIdOrderByIdDesc(tenant), revisoes.findByEmpresaIdOrderByIdDesc(tenant));
+        return calcular(e, execucoes.findByEmpresaIdOrderByIdDesc(tenant), revisoes.findByEmpresaIdOrderByIdDesc(tenant), leiturasDaFrota());
     }
 
     @Override
@@ -132,9 +138,23 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
     List<PlanoItemResponseDTO> calculados(Long tenant) {
         List<PlanoExecucao> feitas = execucoes.findByEmpresaIdOrderByIdDesc(tenant);
         List<Revisao> leituras = revisoes.findByEmpresaIdOrderByIdDesc(tenant);
+        Map<Long, CadastrosClient.Leitura> frota = leiturasDaFrota();
         return itens.findByEmpresaIdOrderByIdDesc(tenant).stream()
                 .sorted(Comparator.comparing(PlanoItem::getId))
-                .map(i -> calcular(i, feitas, leituras)).toList();
+                .map(i -> calcular(i, feitas, leituras, frota)).toList();
+    }
+
+    /** KM/horímetro da frota por veículo. Sem o cadastros, o cálculo segue só com o acompanhamento e as OS. */
+    Map<Long, CadastrosClient.Leitura> leiturasDaFrota() {
+        String token = ServerRequestContext.currentRequest().flatMap(r -> r.getHeaders().getAuthorization()).orElse(null);
+        Map<Long, CadastrosClient.Leitura> mapa = new HashMap<>();
+        if (token == null) return mapa;
+        try {
+            cadastros.leituras(token).forEach(l -> mapa.put(l.id(), l));
+        } catch (HttpClientException e) {
+            LOG.warn("Não foi possível ler o KM/horímetro da frota", e);
+        }
+        return mapa;
     }
 
     @Transactional
@@ -148,7 +168,8 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
                 .toList();
     }
 
-    private PlanoItemResponseDTO calcular(PlanoItem i, List<PlanoExecucao> feitas, List<Revisao> leituras) {
+    private PlanoItemResponseDTO calcular(PlanoItem i, List<PlanoExecucao> feitas, List<Revisao> leituras,
+                                          Map<Long, CadastrosClient.Leitura> frota) {
         BigDecimal km = i.getBaseKm();
         BigDecimal hr = i.getBaseHr();
         LocalDate data = null;
@@ -161,9 +182,10 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
             data = x.getData();
             os = x.getOsNum();
         }
-        // leitura atual: a maior entre o Acompanhamento de Revisão do veículo e a própria base
-        BigDecimal atualKm = km;
-        BigDecimal atualHr = hr;
+        // leitura atual: a maior entre o cadastro da frota, o Acompanhamento de Revisão do veículo e a própria base
+        CadastrosClient.Leitura daFrota = frota.get(i.getEquipamentoId());
+        BigDecimal atualKm = daFrota == null ? km : maior(km, daFrota.km());
+        BigDecimal atualHr = daFrota == null ? hr : maior(hr, daFrota.hr());
         for (Revisao r : leituras) {
             if (!i.getEquipamentoId().equals(r.getEquipamentoId())) continue;
             if (json.paraObjeto(r.getObservacoes()) instanceof Map<?, ?> m) {
@@ -250,31 +272,21 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
         return base == null || !positivo(intervalo) || atual == null ? null : base.add(intervalo).subtract(atual);
     }
 
-    /** Grava no histórico os itens marcados na OS; os desmarcados saem. Roda dentro da transação da OS. */
-    void registrarDaOs(Sessao sessao, Manutencao os, Object marcados) {
+    /**
+     * Só a preventiva mexe no plano: reinicia todos os itens do veículo que têm leitura na OS. Corretiva e troca de
+     * pneus não contam (e, se a OS deixou de ser preventiva, o que ela tinha lançado sai). Roda na transação da OS.
+     */
+    void registrarDaOs(Sessao sessao, Manutencao os) {
         Long tenant = os.getEmpresaId();
-        boolean preventiva = os.getTipo() != null && os.getTipo().toUpperCase().contains("PREVENTIVA");
-        Set<Long> ids = new HashSet<>();
-        if (preventiva) {
-            // preventiva não pede marcação: todo item do veículo com leitura na OS é dado como feito
-            for (PlanoItem item : itens.findByEmpresaIdOrderByIdDesc(tenant)) {
-                if (String.valueOf(item.getEquipamentoId()).equals(os.getEqId())) ids.add(item.getId());
-            }
-        } else {
-            if (!(marcados instanceof List<?> lista)) return;
-            for (Object o : lista) ids.add(Conv.longo(o, "item do plano"));
-        }
         removerDaOs(tenant, os.getId());
-        for (Long id : ids) {
-            PlanoItem item = carregar(tenant, id);
-            if (!String.valueOf(item.getEquipamentoId()).equals(os.getEqId())) {
-                throw ApiException.invalido("O item \"" + item.getNome() + "\" não é do plano deste veículo.");
-            }
+        if (os.getTipo() == null || !os.getTipo().toUpperCase().contains("PREVENTIVA")) return;
+        for (PlanoItem item : itens.findByEmpresaIdOrderByIdDesc(tenant)) {
+            if (!String.valueOf(item.getEquipamentoId()).equals(os.getEqId())) continue;
+            Long id = item.getId();
             boolean temKm = positivo(item.getIntervaloKm()) && os.getKm() != null;
             boolean temHr = positivo(item.getIntervaloHr()) && os.getHr() != null;
             if (!temKm && !temHr) {
-                if (preventiva) continue; // sem leitura para este item (ex.: item em horas e OS só com KM)
-                throw ApiException.invalido("Informe o KM/horímetro da OS para o item \"" + item.getNome() + "\".");
+                continue; // sem leitura para este item (ex.: item em horas e OS só com KM)
             }
             if (item.getAdiadoAte() != null) {
                 item.setAdiadoAte(null); // feito: o adiamento acabou

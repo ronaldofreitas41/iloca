@@ -5,11 +5,18 @@ import io.micronaut.http.annotation.*;
 import io.micronaut.http.client.annotation.Client;
 import io.micronaut.serde.annotation.Serdeable;
 
+import java.math.BigDecimal;
 import java.util.List;
 
-/** Estoque de pneus (cadastros) a partir da OS. O token do usuário é repassado: o cadastros revalida o tenant. */
+/** Estoque de pneus a partir da OS e leituras da frota. O token do usuário é repassado: o cadastros revalida o tenant. */
 @Client(id = "cadastros")
 public interface CadastrosClient {
+
+    @Get("/equipamentos/leituras")
+    List<Leitura> leituras(@Header("Authorization") String authorization);
+
+    @Serdeable
+    record Leitura(Long id, BigDecimal km, BigDecimal hr) {}
 
     @Put("/pneus/os/{osId}")
     void gravarPneusDaOs(@Header("Authorization") String authorization, @PathVariable String osId, @Body PneusDaOs corpo);

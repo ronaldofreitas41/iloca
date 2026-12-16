@@ -49,7 +49,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
   const [form, setForm] = useState({ nome: "", intervaloKm: "", intervaloHr: "", baseKm: "", baseHr: "" });
   const [salvando, setSalvando] = useState(false);
 
-  // a base inicial vem do KM/horímetro do cadastro da frota
+  // a base inicial é sempre o KM/horímetro do cadastro da frota (sem campo na tela)
   const limpar = useCallback(() => {
     setEditando(null);
     setForm({ nome: "", intervaloKm: "", intervaloHr: "", baseKm: String(veiculo?.km ?? ""), baseHr: String(veiculo?.hr ?? "") });
@@ -131,7 +131,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         <DialogHeader>
           <DialogTitle>Plano de manutenção — {veiculo?.nome}</DialogTitle>
           <DialogDescription>
-            O alerta usa a leitura do Acompanhamento de Revisão. A base de cada item é o maior KM/horímetro entre o cadastro da frota e as OS em que ele foi feito; uma OS preventiva reinicia todos os itens automaticamente. Itens vencidos (exceto a revisão preventiva) podem ter o aviso adiado por até 30 dias, renovável.
+            A contagem começa no KM/horímetro da Frota e passa a valer a partir da última OS preventiva, que reinicia todos os itens. O alerta usa a maior leitura entre a Frota e o Acompanhamento de Revisão. Itens vencidos (exceto a revisão preventiva) podem ter o aviso adiado por até 30 dias, renovável.
           </DialogDescription>
         </DialogHeader>
 
@@ -195,11 +195,9 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
               <Input id="plano-nome" list="plano-sugestoes" maxLength={120} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
               <datalist id="plano-sugestoes">{SUGESTOES.map((s) => <option key={s} value={s} />)}</datalist>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3">
               {campo("intervaloKm", "A cada (KM)")}
-              {campo("baseKm", "KM inicial")}
               {campo("intervaloHr", "A cada (horas)")}
-              {campo("baseHr", "Horímetro inicial")}
             </div>
             <div className="flex justify-end gap-2">
               {editando && <Button variant="outline" onClick={limpar}>Cancelar</Button>}
@@ -226,62 +224,26 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
   );
 }
 
-/** Na OS: marca os itens do plano que estão sendo feitos; eles viram a nova base ao salvar. */
-export function PlanoNaOS({ equipamentoId, osId, marcados, onChange, preventiva }: { equipamentoId: string; osId?: string; marcados?: string[]; onChange: (ids: string[]) => void; preventiva?: boolean }) {
-  const [itens, setItens] = useState<Item[]>([]);
+/** Na OS preventiva: avisa que os itens do plano do veículo serão reiniciados. */
+export function PlanoNaOS({ equipamentoId }: { equipamentoId: string }) {
+  const [total, setTotal] = useState(0);
 
   useEffect(() => {
     let ativo = true;
-    setItens([]);
+    setTotal(0);
     if (!equipamentoId) return;
-    Promise.all([
-      buscar<Item[]>(`/api/plano-manutencao?equipamentoId=${equipamentoId}`),
-      buscar<Execucao[]>(`/api/plano-manutencao/historico?equipamentoId=${equipamentoId}`),
-    ])
-      .then(([lista, feitas]) => {
-        if (!ativo || !Array.isArray(lista)) return;
-        setItens(lista);
-        // na edição começa com o que a OS já tinha; troca de veículo descarta o que não é dele
-        const anteriores = marcados ?? (Array.isArray(feitas) ? feitas : []).filter((h) => osId && h.osId === osId).map((h) => String(h.itemId));
-        onChange(anteriores.filter((id) => lista.some((i) => String(i.id) === id)));
-      })
+    buscar<Item[]>(`/api/plano-manutencao?equipamentoId=${equipamentoId}`)
+      .then((lista) => ativo && Array.isArray(lista) && setTotal(lista.length))
       .catch(() => undefined);
     return () => {
       ativo = false;
     };
-    // só recarrega quando muda o veículo ou a OS
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [equipamentoId, osId]);
+  }, [equipamentoId]);
 
-  if (!itens.length) return null;
-  if (preventiva) {
-    return (
-      <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground sm:col-span-2">
-        Plano de manutenção: na PREVENTIVA nada precisa ser marcado. Ao salvar, o sistema reinicia todos os itens do plano ({itens.length}) a partir do KM/horímetro desta OS.
-      </p>
-    );
-  }
-  const selecionados = marcados ?? [];
+  if (!total) return null;
   return (
-    <fieldset className="space-y-2 rounded-lg border border-border p-3 sm:col-span-2">
-      <legend className="px-1 text-xs font-bold uppercase text-muted-foreground">Plano de manutenção — marque o que será feito</legend>
-      {itens.map((item) => {
-        const id = String(item.id);
-        return (
-          <label key={id} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm ${item.vencido ? "bg-red-100 text-red-900" : ""}`}>
-            <input
-              type="checkbox"
-              className="h-4 w-4"
-              checked={selecionados.includes(id)}
-              onChange={(e) => onChange(e.target.checked ? [...selecionados, id] : selecionados.filter((s) => s !== id))}
-            />
-            <span>
-              {item.nome}
-              <span className="ml-2 text-xs opacity-80">{[situacao(item.faltaKm, "km"), situacao(item.faltaHr, "h")].filter(Boolean).join(" · ")}</span>
-            </span>
-          </label>
-        );
-      })}
-    </fieldset>
+    <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground sm:col-span-2">
+      Plano de manutenção: ao salvar, os itens do plano ({total}) recomeçam a contar do KM/horímetro desta OS.
+    </p>
   );
 }

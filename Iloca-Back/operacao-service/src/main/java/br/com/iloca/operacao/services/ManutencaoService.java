@@ -137,7 +137,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     @Override
     protected void antesDeCriar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());
-        plano.registrarDaOs(sessao, entidade, r.planoItens());
+        plano.registrarDaOs(sessao, entidade);
         proximaDoPlano(entidade);
         sincronizarAcompanhamento(entidade);
     }
@@ -242,7 +242,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
 
     @Override
     protected void antesDeAtualizar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
-        plano.registrarDaOs(sessao, entidade, r.planoItens());
+        plano.registrarDaOs(sessao, entidade);
         proximaDoPlano(entidade);
         sincronizarAcompanhamento(entidade);
     }

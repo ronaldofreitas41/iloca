@@ -358,14 +358,15 @@ export default function AcompRevisaoPage() {
           (item) => String(item.id) === String(revisao.equipamento_id),
         );
         const dados = lerObservacoes(revisao.observacoes);
-        const kmAtual = numero(dados.kmAtual);
-        const hrAtual = numero(dados.hrAtual);
+        // vale a maior leitura entre o acompanhamento e o cadastro da frota
+        const kmAtual = Math.max(numero(dados.kmAtual), numero(equipamento?.km_atual));
+        const hrAtual = Math.max(numero(dados.hrAtual), numero(equipamento?.horimetro));
         const faltaKm =
-          revisao.km_proxima == null || !dados.kmAtual
+          revisao.km_proxima == null || !kmAtual
             ? null
             : numero(revisao.km_proxima) - kmAtual;
         const faltaHr =
-          revisao.horas_proxima == null || !dados.hrAtual
+          revisao.horas_proxima == null || !hrAtual
             ? null
             : numero(revisao.horas_proxima) - hrAtual;
         const vencida =

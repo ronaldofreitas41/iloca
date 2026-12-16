@@ -95,6 +95,7 @@ public class AlertasOperacaoService {
         // veículo com plano: o plano prevalece e alerta item a item (abaixo); o acompanhamento dele não alerta de novo
         java.util.Set<String> comPlano = new java.util.HashSet<>();
         itensPlano.forEach(i -> comPlano.add(String.valueOf(i.equipamentoId())));
+        var frota = plano.leiturasDaFrota();
         for (Map<String, Object> r : jdbc.linhas("""
                 SELECT id, equipamento_id, tipo, km_proxima, horas_proxima, status, observacoes FROM revisoes
                 WHERE empresa_id = ? ORDER BY id DESC""", tenant)) {
@@ -107,6 +108,13 @@ public class AlertasOperacaoService {
                 kmAtual = numero(m.get("kmAtual"));
                 hrAtual = numero(m.get("hrAtual"));
                 identificacao = texto(m.get("placaManual"));
+            }
+            if (r.get("equipamento_id") != null) {
+                var daFrota = frota.get(Long.valueOf(String.valueOf(r.get("equipamento_id"))));
+                if (daFrota != null) {
+                    kmAtual = maior(kmAtual, numero(daFrota.km()));
+                    hrAtual = maior(hrAtual, numero(daFrota.hr()));
+                }
             }
             Double faltaKm = r.get("km_proxima") instanceof Number kp && kmAtual != null && kmAtual > 0 ? kp.doubleValue() - kmAtual : null;
             Double faltaHr = r.get("horas_proxima") instanceof Number hp && hrAtual != null && hrAtual > 0 ? hp.doubleValue() - hrAtual : null;
@@ -122,6 +130,11 @@ public class AlertasOperacaoService {
                     i.faltaKm() == null ? null : i.faltaKm().doubleValue(), i.faltaHr() == null ? null : i.faltaHr().doubleValue(), null));
         }
         return saida;
+    }
+
+    private static Double maior(Double a, Double b) {
+        if (a == null) return b;
+        return b == null || a >= b ? a : b;
     }
 
     private static String texto(Object v) {

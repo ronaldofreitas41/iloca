@@ -630,6 +630,8 @@ export type EquipamentoRevisao = {
   tipo?: string | null;
   marca?: string | null;
   modelo?: string | null;
+  km_atual?: number | string | null;
+  horimetro?: number | string | null;
 };
 
 export type ManutencaoRevisao = {
@@ -938,7 +940,6 @@ export type EquipamentoManutencao = {
 };
 
 export type ManutencaoForm = {
-  planoItens?: string[];
   osNum: string;
   finStatus: string;
   eqId: string;

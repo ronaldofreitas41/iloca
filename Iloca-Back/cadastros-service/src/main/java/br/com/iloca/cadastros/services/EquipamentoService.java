@@ -1,5 +1,7 @@
 package br.com.iloca.cadastros.services;
 
+import io.micronaut.serde.annotation.Serdeable;
+import java.math.BigDecimal;
 import br.com.iloca.shared.security.Acao;
 import io.micronaut.transaction.annotation.Transactional;
 import java.util.List;
@@ -19,6 +21,17 @@ import jakarta.inject.Singleton;
 @Singleton
 public class EquipamentoService extends CrudService<Equipamento, Long, EquipamentoRequestDTO, EquipamentoResponseDTO> {
 
+
+    @Serdeable
+    public record Leitura(Long id, BigDecimal km, BigDecimal hr) {}
+
+    /** Só as leituras: quem vê manutenção ou o acompanhamento não precisa ter acesso à frota. */
+    @Transactional
+    public List<Leitura> leituras(Sessao s) {
+        Long tenant = s.pode("acomp_revisao", Acao.VER) ? s.tenant() : s.exigir("manutencao", Acao.VER);
+        return repository.findByEmpresaIdOrderByIdDesc(tenant).stream()
+                .map(e -> new Leitura(e.getId(), e.getKmAtual(), e.getHorimetro())).toList();
+    }
 
     private final EquipamentoRepository repository;
     private final FinanciamentoProducer producer;

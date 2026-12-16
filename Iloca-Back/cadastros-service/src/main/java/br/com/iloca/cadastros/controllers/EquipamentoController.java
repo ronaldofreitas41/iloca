@@ -13,6 +13,7 @@ import io.micronaut.security.authentication.Authentication;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.iloca.shared.crud.Mensagem;
 import io.micronaut.http.HttpStatus;
+import java.util.List;
 
 @Controller("/equipamentos")
 @Tag(name = "Equipamento")
@@ -41,6 +42,12 @@ public class EquipamentoController {
     @Get
     public Pagina<EquipamentoResponseDTO> listar(Authentication auth) {
         return new Pagina<>(service.listar(Sessao.de(auth)), 1);
+    }
+
+    /** KM/horímetro do cadastro da frota, usados pelo plano de manutenção (operacao-service). */
+    @Get("/leituras")
+    public List<EquipamentoService.Leitura> leituras(Authentication auth) {
+        return service.leituras(Sessao.de(auth));
     }
 
     @Get("/{id}")
