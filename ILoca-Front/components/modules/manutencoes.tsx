@@ -430,7 +430,7 @@ export function Manutencoes() {
     setCarregandoDetalheId(manutencao.id);
     try {
       const dados = await buscarManutencaoCompleta(manutencao.id);
-      printManutencaoPDF(dados, "baixar", orientacao);
+      await printManutencaoPDF(dados, "baixar", orientacao);
     } catch (error) {
       avisoErro(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
     } finally {

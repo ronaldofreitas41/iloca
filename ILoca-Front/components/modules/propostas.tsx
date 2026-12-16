@@ -435,7 +435,7 @@ export function Propostas() {
   }
 
   async function enviarWhatsApp(proposta: Proposta) {
-    const empresaEmitente = empresas.find((empresa) => String(empresa.id) === String(proposta.empresaId));
+    const empresaEmitente = empresas.find((empresa) => String(empresa.id) === String(proposta.empresaId)) ?? empresas[0];
     const arquivo = await generatePropostaPDF(
       { ...proposta, empresaLogo: empresaEmitente?.logo, empresaEmitente },
       "arquivo",
@@ -929,7 +929,7 @@ export function Propostas() {
                                   (empresa) =>
                                     String(empresa.id) ===
                                     String(proposta.empresaId),
-                                );
+                                ) ?? empresas[0];
                                 generatePropostaPDF(
                                   {
                                     ...proposta,

@@ -781,7 +781,7 @@ export function Medicoes() {
       medicao.cliente_nome?.trim() ||
       clientes.find((item) => String(item.id) === String(medicao.cliente_id))?.nome ||
       "";
-    const empresa = empresas.find((item) => String(item.id) === String(medicao.empresa_emitente_id));
+    const empresa = empresas.find((item) => String(item.id) === String(medicao.empresa_emitente_id)) ?? empresas[0];
     return gerarPdfMedicao({ ...medicao, cliente, empresa }, equipamentosPorPlaca, modo, orientacao);
   }
 

@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { carregarEmpresaPdf, desenharLogo } from "@/lib/pdf/empresa";
 import autoTable from "jspdf-autotable";
 import { entregarPdf } from "@/lib/pdf/entrega";
 import { incluirFotosNoPdf } from "@/lib/pdf/orientacao";
@@ -25,26 +26,10 @@ export async function gerarPdfVenda(
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
 
-  const logo = new Image();
-  logo.src = "/placeholder.jpg";
-  try {
-    await new Promise<void>((resolve, reject) => {
-      logo.onload = () => resolve();
-      logo.onerror = () => reject(new Error("Não foi possível carregar o logo."));
-    });
-  } catch {
-    // O cabeçalho mantém a marca em texto caso o arquivo não carregue.
-  }
+  const empresa = await carregarEmpresaPdf();
 
   const drawHeader = () => {
-    if (logo.complete && logo.naturalWidth > 0) {
-      doc.addImage(logo, "JPEG", margin, 13, 64, 19);
-    } else {
-      doc.setFont("helvetica", "bolditalic");
-      doc.setFontSize(34);
-      doc.setTextColor(...red);
-      doc.text("MH3", margin, 29);
-    }
+    desenharLogo(doc, empresa.logo, margin, 11, 64, 22);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
     doc.setTextColor(...red);
@@ -64,12 +49,12 @@ export async function gerarPdfVenda(
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(10);
     doc.setTextColor(245, 245, 245);
-    doc.text("MH3 RENTAL LTDA", pageWidth / 2, rodapeY + 7, { align: "center" });
+    doc.text(empresa.nome, pageWidth / 2, rodapeY + 7, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.setTextColor(220, 220, 220);
-    doc.text("CNPJ: 26.881.195/0001-10 · Rodovia BR 381, km 361 — João Monlevade/MG", pageWidth / 2, rodapeY + 12, { align: "center" });
-    doc.text("(31) 99977-6105 · comercial@mh3rental.com.br", pageWidth / 2, rodapeY + 16, { align: "center" });
+    doc.text(empresa.documento, pageWidth / 2, rodapeY + 12, { align: "center" });
+    doc.text(empresa.contato, pageWidth / 2, rodapeY + 16, { align: "center" });
     doc.setFillColor(255, 255, 255);
     doc.rect(0, rodapeY + 18, pageWidth, 6, "F");
     doc.setFontSize(8);

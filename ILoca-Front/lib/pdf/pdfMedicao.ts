@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { carregarLogoEmpresa, desenharLogo } from "@/lib/pdf/empresa";
 import { entregarPdf } from "@/lib/pdf/entrega";
 import autoTable from "jspdf-autotable";
 import { obterPlacasMedicao } from "@/lib/medicoes";
@@ -34,15 +35,6 @@ function diasDoPeriodo(medicao: any) {
   return dias > 0 ? dias : 30;
 }
 
-function carregarImagem(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const imagem = new Image();
-    imagem.onload = () => resolve(imagem);
-    imagem.onerror = () => resolve(null);
-    imagem.src = src;
-  });
-}
-
 /**
  * Resumo da medição em PDF (paisagem ou retrato), baixado direto no computador.
  * `tipo` da medição (contratante ou parceiro) define o título; as placas podem misturar hora e mensal.
@@ -69,19 +61,12 @@ export async function gerarPdfMedicao(
   const linha: Rgb = [226, 228, 230];
 
   const ehParceiro = medicao.papel === "parceiro";
-  const nomeEmpresa = empresa?.razao_social || empresa?.nome || "MH3 RENTAL LTDA";
-  const cnpj = empresa ? empresa.cnpj || "-" : "26.881.195/0001-10";
-  const endereco = empresa
-    ? [empresa.endereco, [empresa.cidade, empresa.estado].filter(Boolean).join("/")].filter(Boolean).join(" · ")
-    : "Rodovia BR 381, km 361 – João Monlevade/MG";
-  const contato = empresa
-    ? [empresa.telefone, empresa.email].filter(Boolean).join(" · ")
-    : "(31) 99977-6105 · comercial@mh3rental.com.br";
+  const nomeEmpresa = empresa?.razao_social || empresa?.nome || "";
+  const cnpj = empresa?.cnpj || "-";
+  const endereco = [empresa?.endereco, [empresa?.cidade, empresa?.estado].filter(Boolean).join("/")].filter(Boolean).join(" · ");
+  const contato = [empresa?.telefone, empresa?.email].filter(Boolean).join(" · ");
 
-  const logoOrigem = typeof empresa?.logo === "string" && empresa.logo.startsWith("data:image/")
-    ? empresa.logo
-    : "/placeholder-logo.png";
-  const logo = await carregarImagem(logoOrigem);
+  const logo = await carregarLogoEmpresa(empresa?.logo);
 
   const placas: PlacaMedicao[] = obterPlacasMedicao(medicao.placas);
   const diasMes = diasDoPeriodo(medicao);
@@ -91,20 +76,7 @@ export async function gerarPdfMedicao(
     placa.equipamento || equipamentosPorPlaca[placa.placa.toUpperCase().replace(/\s+/g, "")] || "-";
 
   const cabecalho = () => {
-    if (logo) {
-      const altura = 18;
-      const largura = Math.min((logo.naturalWidth / logo.naturalHeight) * altura, 60);
-      try {
-        doc.addImage(logo, "PNG", margin, 10, largura, altura);
-      } catch {
-        doc.addImage(logo, "JPEG", margin, 10, largura, altura);
-      }
-    } else {
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(20);
-      doc.setTextColor(...principal);
-      doc.text(nomeEmpresa, margin, 22);
-    }
+    desenharLogo(doc, logo, margin, 10, 60, 18);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(19);
     doc.setTextColor(...principal);

@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { carregarLogoEmpresa, desenharLogo } from "@/lib/pdf/empresa";
 import autoTable from "jspdf-autotable";
 import { Proposta, EntregaPdf, OrientacaoPdf, Rgb } from "@/lib/types";
 import { entregarPdf } from "@/lib/pdf/entrega";
@@ -13,7 +14,7 @@ import {
   tituloProposta,
 } from "@/lib/proposta-textos";
 
-export function generatePropostaPDF(
+export async function generatePropostaPDF(
   proposta: Proposta,
   modo: EntregaPdf = "baixar",
   orientacao: OrientacaoPdf = "landscape",
@@ -189,42 +190,10 @@ export function generatePropostaPDF(
     currentY += 11;
   };
 
-  const drawHeader = () => {
-    const logo = proposta.empresaLogo;
-    let logoDrawn = false;
-    if (logo?.startsWith("data:image/")) {
-      try {
-        const { width, height, fileType } = doc.getImageProperties(logo);
-        if (width > 0 && height > 0) {
-          const scale = Math.min(60 / width, 20 / height);
-          const logoWidth = width * scale;
-          const logoHeight = height * scale;
-          const format =
-            fileType === "JPG" ? "JPEG" : fileType;
-          doc.addImage(
-            logo,
-            format,
-            margin + (60 - logoWidth) / 2,
-            12 + (20 - logoHeight) / 2,
-            logoWidth,
-            logoHeight,
-            undefined,
-            "FAST",
-          );
-          logoDrawn = true;
-        }
-      } catch {
-        logoDrawn = false;
-      }
-    }
+  const logo = await carregarLogoEmpresa(proposta.empresaLogo);
 
-    if (!logoDrawn) {
-      doc.setFont("helvetica", "bolditalic");
-      // sem logo: o nome da própria empresa emitente no lugar
-      doc.setFontSize(13);
-      doc.setTextColor(...red);
-      doc.text(doc.splitTextToSize(nomeEmpresa.toUpperCase(), 60).slice(0, 3), margin, 20);
-    }
+  const drawHeader = () => {
+    desenharLogo(doc, logo, margin, 12, 60, 20);
 
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...red);

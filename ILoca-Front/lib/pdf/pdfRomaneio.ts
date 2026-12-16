@@ -62,7 +62,7 @@ export function gerarPdfRomaneio(romaneio: RomaneioPDF, orientacao: OrientacaoPd
   doc.line(margin + 10, fim, margin + 10 + larguraLinha, fim);
   doc.line(pageWidth - margin - 10 - larguraLinha, fim, pageWidth - margin - 10, fim);
   doc.setFontSize(9);
-  doc.text("Responsável MH3", margin + 10 + larguraLinha / 2, fim + 5, { align: "center" });
+  doc.text("Responsável", margin + 10 + larguraLinha / 2, fim + 5, { align: "center" });
   doc.text("Reformadora", pageWidth - margin - 10 - larguraLinha / 2, fim + 5, { align: "center" });
 
   return entregarPdf(doc, `Romaneio-${romaneio.numero ?? "pneus"}.pdf`);

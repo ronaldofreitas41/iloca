@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { carregarEmpresaPdf, desenharLogo } from "@/lib/pdf/empresa";
 import autoTable from "jspdf-autotable";
 import { fotosDoGrupo, gruposFotos } from "@/lib/common";
 import { Mobilizacao, EntregaPdf, OrientacaoPdf, Rgb } from "@/lib/types";
@@ -92,16 +93,7 @@ export async function generateMobilizacaoPDF(
   // LOGO
   // ============================================================
 
-  const logo = new Image();
-
-  logo.src = "/placeholder.jpg";
-
-  await new Promise<void>(
-    (resolve, reject) => {
-      logo.onload = () => resolve();
-      logo.onerror = reject;
-    }
-  );
+  const empresa = await carregarEmpresaPdf();
 
   // ============================================================
   // CABEÇALHO
@@ -109,14 +101,7 @@ export async function generateMobilizacaoPDF(
 
   const drawHeader = () => {
     // Logo
-    doc.addImage(
-      logo,
-      "JPEG",
-      margin,
-      14,
-      60,
-      14
-    );
+    desenharLogo(doc, empresa.logo, margin, 11, 60, 19);
 
     // Título
     doc.setFont(
@@ -604,7 +589,7 @@ export async function generateMobilizacaoPDF(
     );
 
     doc.text(
-      "MH3 RENTAL LTDA",
+      empresa.nome,
       pageWidth / 2,
       footerTop + 7,
       {
@@ -630,7 +615,7 @@ export async function generateMobilizacaoPDF(
     );
 
     doc.text(
-      "CNPJ: 26.881.195/0001-10 · Rodovia BR 381, km 361 — João Monlevade/MG",
+      empresa.documento,
       pageWidth / 2,
       footerTop + 12,
       {
@@ -719,7 +704,7 @@ export async function generateMobilizacaoPDF(
     head: [
       [
         "EIXO",
-        "Nº MH3",
+        "Nº PNEU",
         "MEDIDA",
         "REFORMADO",
       ],
