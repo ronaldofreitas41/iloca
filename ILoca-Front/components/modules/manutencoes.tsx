@@ -425,7 +425,7 @@ export function Manutencoes() {
   }
 
   async function gerarPdf(manutencao: ManutencaoApi) {
-    const orientacao = await escolherOrientacaoPdf({ fotos: true });
+    const orientacao = await escolherOrientacaoPdf({ fotos: true, empresa: true });
     if (!orientacao) return;
     setCarregandoDetalheId(manutencao.id);
     try {

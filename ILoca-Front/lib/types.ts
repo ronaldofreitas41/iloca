@@ -1615,7 +1615,7 @@ export type ComGState = jsPDF & { GState: new (parametros: { opacity: number }) 
 export type OrientacaoPdf = "landscape" | "portrait";
 
 /** Opções do modal: `fotos` exibe a escolha "gerar com ou sem fotos" (só para documentos que têm fotos). */
-export type OpcoesModalPdf = { fotos?: boolean };
+export type OpcoesModalPdf = { fotos?: boolean; empresa?: boolean };
 
 export type ResolverOrientacao = (orientacao: OrientacaoPdf | null) => void;
 

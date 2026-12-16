@@ -656,7 +656,7 @@ export function Vendas() {
 
                       <button
                         onClick={async () => {
-                          const orientacao = await escolherOrientacaoPdf({ fotos: true });
+                          const orientacao = await escolherOrientacaoPdf({ fotos: true, empresa: true });
                           if (orientacao) await gerarPdfVenda(v, "baixar", orientacao);
                         }}
                         className="p-1.5 rounded text-blue-500 hover:text-blue-700 hover:bg-blue-50 transition-colors"
@@ -831,7 +831,7 @@ export function Vendas() {
                 <Button
                   variant="outline"
                   onClick={async () => {
-                    const orientacao = await escolherOrientacaoPdf({ fotos: true });
+                    const orientacao = await escolherOrientacaoPdf({ fotos: true, empresa: true });
                     if (orientacao) await gerarPdfVenda(selectedVenda, "baixar", orientacao);
                   }}
                 >
@@ -1380,7 +1380,7 @@ export function Vendas() {
               <Button
                 variant="outline"
                 onClick={async () => {
-                  const orientacao = await escolherOrientacaoPdf({ fotos: true });
+                  const orientacao = await escolherOrientacaoPdf({ fotos: true, empresa: true });
                   if (orientacao) await gerarPdfVenda({ ...editingVenda, ...formData }, "baixar", orientacao);
                 }}
               >

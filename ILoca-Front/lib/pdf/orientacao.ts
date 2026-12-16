@@ -17,6 +17,25 @@ export function escolherOrientacaoPdf(opcoes?: OpcoesModalPdf): Promise<Orientac
   return new Promise((resolve) => orientacaoHandler?.(resolve, opcoes));
 }
 
+const CHAVE_EMPRESA = "pdf-empresa";
+
+/** Empresa escolhida no modal para o nome, documento e logo do PDF ("" = principal). */
+export function empresaDoPdf(): string {
+  try {
+    return window.localStorage.getItem(CHAVE_EMPRESA) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function definirEmpresaDoPdf(id: string) {
+  try {
+    window.localStorage.setItem(CHAVE_EMPRESA, id);
+  } catch {
+    // Sem armazenamento, o PDF sai com a empresa principal.
+  }
+}
+
 /** Última escolha de "incluir fotos" (padrão: incluir). Os PDFs com fotos consultam este valor ao gerar. */
 export function incluirFotosNoPdf(): boolean {
   try {

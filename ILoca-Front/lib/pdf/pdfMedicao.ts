@@ -62,7 +62,7 @@ export async function gerarPdfMedicao(
 
   const ehParceiro = medicao.papel === "parceiro";
   const nomeEmpresa = empresa?.razao_social || empresa?.nome || "";
-  const cnpj = empresa?.cnpj || "-";
+  const documento = [empresa?.cpf ? `CPF: ${empresa.cpf}` : "", empresa?.cnpj ? `CNPJ: ${empresa.cnpj}` : ""];
   const endereco = [empresa?.endereco, [empresa?.cidade, empresa?.estado].filter(Boolean).join("/")].filter(Boolean).join(" · ");
   const contato = [empresa?.telefone, empresa?.email].filter(Boolean).join(" · ");
 
@@ -101,7 +101,7 @@ export async function gerarPdfMedicao(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(225, 225, 225);
-    doc.text(`CNPJ: ${cnpj}${endereco ? ` · ${endereco}` : ""}`, pageWidth / 2, topo + 12.5, { align: "center" });
+    doc.text([...documento, endereco].filter(Boolean).join(" · "), pageWidth / 2, topo + 12.5, { align: "center" });
     if (contato) doc.text(contato, pageWidth / 2, topo + 17, { align: "center" });
     doc.setFontSize(7);
     doc.setTextColor(190, 190, 190);

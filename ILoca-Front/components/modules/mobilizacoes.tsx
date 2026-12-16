@@ -627,7 +627,7 @@ export function Mobilizacoes() {
                                 variant="ghost"
                                 size="icon"
                                 onClick={async () => {
-                                  const orientacao = await escolherOrientacaoPdf({ fotos: true });
+                                  const orientacao = await escolherOrientacaoPdf({ fotos: true, empresa: true });
                                   if (orientacao) await generateMobilizacaoPDF(mobilizacao, "baixar", orientacao);
                                 }}
                                 title="Baixar PDF da mobilização"

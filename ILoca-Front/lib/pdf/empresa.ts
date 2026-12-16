@@ -1,6 +1,7 @@
 import type jsPDF from "jspdf";
 import { LOGO_PDF } from "@/lib/pdf/marca-dados";
 import { avisoErro } from "@/lib/utils";
+import { empresaDoPdf } from "@/lib/pdf/orientacao";
 import type { EmpresaOption } from "@/lib/types";
 
 function carregarImagem(src: string): Promise<HTMLImageElement | null> {
@@ -27,7 +28,7 @@ export function desenharLogo(doc: jsPDF, logo: HTMLImageElement | null, x: numbe
   doc.addImage(logo, "PNG", x, y + (alturaMax - altura) / 2, largura, altura);
 }
 
-/** Cabeçalho e rodapé dos PDFs: dados da empresa principal do usuário (a primeira da lista). */
+/** Cabeçalho e rodapé dos PDFs: dados da empresa escolhida no modal; sem escolha, a principal (a primeira da lista). */
 export async function carregarEmpresaPdf() {
   const resposta = await fetch("/api/empresas/emitentes", { credentials: "include" }).catch(() => null);
   if (!resposta?.ok) {
@@ -36,10 +37,12 @@ export async function carregarEmpresaPdf() {
     throw new Error(mensagem);
   }
   const corpo = await resposta.json();
-  const empresa: EmpresaOption | undefined = (Array.isArray(corpo) ? corpo : corpo?.data)?.[0];
+  const lista: EmpresaOption[] = (Array.isArray(corpo) ? corpo : corpo?.data) ?? [];
+  const empresa = lista.find((item) => String(item.id) === empresaDoPdf()) ?? lista[0];
   return {
     nome: empresa?.razao_social || empresa?.nome || "",
     documento: [
+      empresa?.cpf ? `CPF: ${empresa.cpf}` : "",
       empresa?.cnpj ? `CNPJ: ${empresa.cnpj}` : "",
       empresa?.endereco,
       [empresa?.cidade, empresa?.estado].filter(Boolean).join("/"),
