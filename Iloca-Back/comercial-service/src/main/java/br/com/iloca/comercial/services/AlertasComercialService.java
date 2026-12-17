@@ -54,7 +54,7 @@ public class AlertasComercialService {
         this.jdbc = jdbc;
     }
 
-    /** Contratos aprovados e vigentes com um ciclo fechado; quem já foi medido é descartado pelo alertas-service. */
+    /** Contratos aprovados e vigentes com um ciclo fechado (alerta a partir de D+1; diasAtraso 0 = gerar hoje); quem já foi medido é descartado pelo alertas-service. */
     public List<Ciclo> ciclos(Sessao s) {
         Long tenant = s.exigir("medicoes", Acao.VER);
         LocalDate hoje = Hoje.data();
@@ -64,12 +64,13 @@ public class AlertasComercialService {
                 WHERE empresa_id = ? AND status = 'aprovado' AND data_inicio IS NOT NULL AND (data_fim IS NULL OR data_fim >= ?)
                 ORDER BY id""", tenant, hoje)) {
             String ciclo = c.get("ciclo_medicao") == null ? "" : String.valueOf(c.get("ciclo_medicao"));
-            LocalDate fim = ultimoFechamento(ciclo, hoje);
+            // o ciclo só conta como fechado a partir do dia seguinte ao último dia (D+1): "21 a 20" avisa no dia 21
+            LocalDate fim = ultimoFechamento(ciclo, hoje.minusDays(1));
             LocalDate inicio = ultimoFechamento(ciclo, fim.minusDays(1)).plusDays(1);
             LocalDate inicioContrato = LocalDate.parse(String.valueOf(c.get("data_inicio")));
             if (fim.isBefore(inicioContrato)) continue;
             saida.add(new Ciclo(String.valueOf(c.get("id")), (String) c.get("numero"), (String) c.get("contratante"), (String) c.get("obra"),
-                    ciclo, inicio.isBefore(inicioContrato) ? inicioContrato : inicio, fim, ChronoUnit.DAYS.between(fim, hoje)));
+                    ciclo, inicio.isBefore(inicioContrato) ? inicioContrato : inicio, fim, ChronoUnit.DAYS.between(fim.plusDays(1), hoje)));
         }
         return saida;
     }
