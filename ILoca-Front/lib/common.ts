@@ -252,6 +252,13 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: Building2,
         },
         {
+          href: "/contas-bancarias",
+          label: "Contas bancárias",
+          resource: "fluxo",
+          icon: Landmark,
+          atalho: true,
+        },
+        {
           href: "/checklist",
           label: "Checklist",
           resource: "checklist",

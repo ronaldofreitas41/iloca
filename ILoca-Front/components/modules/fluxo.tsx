@@ -599,13 +599,13 @@ export function Fluxo() {
 
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="conta">Nome da Conta / Identificação</Label>
+              <Label htmlFor="nome">Nome da Conta / Identificação</Label>
               <Input
-                id="conta"
+                id="nome"
                 placeholder="Ex: BRADESCO, BRADESCO PJ"
-                value={formData.conta}
+                value={formData.nome}
                 onChange={(e) =>
-                  setFormData({ ...formData, conta: e.target.value })
+                  setFormData({ ...formData, nome: e.target.value })
                 }
                 className="bg-input border-border"
               />
