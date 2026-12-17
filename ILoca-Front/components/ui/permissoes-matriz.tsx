@@ -8,7 +8,7 @@ import type { PermissoesMatrizProps } from "@/lib/types";
 
 /**
  * Editor de permissões no modelo do back-end: cada módulo tem três chaves
- * "modulo" (acessar), "modulo:editar" (criar/alterar) e "modulo:excluir".
+ * "modulo" (acessar), "modulo:criar", "modulo:editar" (alterar) e "modulo:excluir" (só para quem for autorizado).
  * O catálogo vem de GET /api/perfis/catalogo; ninguém ganha poder de administrador por aqui.
  */
 
@@ -22,6 +22,9 @@ const grupoDoModulo: Record<string, string> = Object.fromEntries(
   navGroups.flatMap((g) => g.items.filter((i) => i.resource && !i.atalho).map((i) => [i.resource as string, g.label || "Menu principal"])),
 );
 const ORDEM_GRUPOS = [...new Set(navGroups.map((g) => g.label || "Menu principal"))];
+
+type Acao = "" | ":criar" | ":editar" | ":excluir";
+const ROTULO_ACAO: Record<Acao, string> = { "": "acessar", ":criar": "criar", ":editar": "editar", ":excluir": "excluir" };
 
 const rotuloDe = (modulo: string) => rotulos[modulo] ?? modulo.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
@@ -51,7 +54,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     const nomes = new Map(Object.values(permissoesExtras).flat().map((e) => [e.chave, e.label]));
     const mapa = new Map<string, { chave: string; label: string }[]>();
     for (const chave of catalogo) {
-      if (!chave.includes(":") || chave.endsWith(":editar") || chave.endsWith(":excluir")) continue;
+      if (!chave.includes(":") || chave.endsWith(":criar") || chave.endsWith(":editar") || chave.endsWith(":excluir")) continue;
       const modulo = chave.startsWith("rel:") ? "relatorios" : chave.split(":")[0];
       mapa.set(modulo, [...(mapa.get(modulo) ?? []), { chave, label: nomes.get(chave) ?? chave.split(":")[1].replace(/[_-]/g, " ") }]);
     }
@@ -60,6 +63,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
   const extrasDe = (modulo: string) => extrasPorModulo.get(modulo) ?? [];
   const semModulo = (proximo: Set<string>, modulo: string) => {
     proximo.delete(modulo);
+    proximo.delete(`${modulo}:criar`);
     proximo.delete(`${modulo}:editar`);
     proximo.delete(`${modulo}:excluir`);
     for (const e of extrasDe(modulo)) proximo.delete(e.chave);
@@ -93,7 +97,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
     onChange([...proximo]);
   }
 
-  function alternar(modulo: string, acao: "" | ":editar" | ":excluir", marcado: boolean) {
+  function alternar(modulo: string, acao: Acao, marcado: boolean) {
     const proximo = new Set(concedidas);
     const chave = modulo + acao;
     if (marcado) {
@@ -107,16 +111,18 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
   }
 
   // Libera acessar, criar/editar e excluir em todos os módulos do catálogo (que nunca inclui poderes de ADMIN).
-  const marcarTudo = () => onChange([...catalogo]);
+  // "Marcar tudo" libera acessar, criar e editar; excluir é sempre escolhido módulo a módulo (só quem for autorizado).
+  const semExcluir = catalogo.filter((c) => !c.endsWith(":excluir"));
+  const marcarTudo = () => onChange([...semExcluir]);
   const somenteVer = () => onChange([...modulos]);
   const limpar = () => onChange([]);
-  const acessoTotal = catalogo.length > 0 && catalogo.every((c) => concedidas.has(c));
+  const acessoTotal = semExcluir.length > 0 && semExcluir.every((c) => concedidas.has(c));
 
-  const celula = (modulo: string, acao: "" | ":editar" | ":excluir") => !catalogoSet.has(modulo + acao) ? null : (
+  const celula = (modulo: string, acao: Acao) => !catalogoSet.has(modulo + acao) ? null : (
     <input
       type="checkbox"
       className="h-4 w-4 cursor-pointer accent-[var(--color-brand,#f2531b)]"
-      aria-label={`${rotuloDe(modulo)} — ${acao === "" ? "acessar" : acao === ":editar" ? "criar/editar" : "excluir"}`}
+      aria-label={`${rotuloDe(modulo)} — ${ROTULO_ACAO[acao]}`}
       checked={concedidas.has(modulo + acao)}
       disabled={desabilitado}
       onChange={(e) => alternar(modulo, acao, e.target.checked)}
@@ -134,10 +140,10 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
           onChange={(e) => (e.target.checked ? marcarTudo() : somenteVer())}
         />
         <span>
-          <span className="block text-sm font-semibold">Pode editar e excluir todas as informações</span>
+          <span className="block text-sm font-semibold">Pode criar e editar em todos os módulos</span>
           <span className="block text-xs text-muted-foreground">
-            Libera acessar, criar/editar e excluir em todos os módulos sem ser administrador. Não dá acesso a usuários, permissões
-            nem auditoria, e toda exclusão continua pedindo a senha do usuário. Para liberar só alguns módulos, use a tabela abaixo.
+            Libera acessar, criar e editar em todos os módulos sem ser administrador. Excluir não entra aqui: é liberado módulo a módulo,
+            só para quem for autorizado, e continua pedindo a senha do usuário. Não dá acesso a usuários nem auditoria.
           </span>
         </span>
       </label>
@@ -155,8 +161,9 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Módulo</th>
               <th className="w-24 px-3 py-2 text-center font-semibold">Acessar</th>
-              <th className="w-24 px-3 py-2 text-center font-semibold">Criar/editar</th>
-              <th className="w-24 px-3 py-2 text-center font-semibold">Excluir</th>
+              <th className="w-24 px-3 py-2 text-center font-semibold">Criar</th>
+              <th className="w-24 px-3 py-2 text-center font-semibold">Editar</th>
+              <th className="w-28 px-3 py-2 text-center font-semibold">Excluir (autorizado)</th>
             </tr>
           </thead>
           <tbody>
@@ -164,7 +171,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               const todos = grupo.modulos.every((m) => concedidas.has(m));
               return [
                 <tr key={`g-${grupo.nome}`} className="border-t border-border bg-muted/50">
-                  <td className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-foreground" colSpan={3}>{grupo.nome}</td>
+                  <td className="px-3 py-2 text-xs font-bold uppercase tracking-wide text-foreground" colSpan={4}>{grupo.nome}</td>
                   <td className="px-3 py-2 text-right">
                     {!desabilitado && (
                       <button type="button" className="text-xs font-medium text-primary underline" onClick={() => alternarGrupo(grupo.modulos, !todos)}>
@@ -177,13 +184,14 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                   <tr key={modulo} className="border-t border-border">
                     <td className="px-3 py-2 pl-6 font-medium">{rotuloDe(modulo)}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, "")}</td>
+                    <td className="px-3 py-2 text-center">{celula(modulo, ":criar")}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, ":editar")}</td>
                     <td className="px-3 py-2 text-center">{celula(modulo, ":excluir")}</td>
                   </tr>,
                   ...(modulo === "pendencias" && concedidas.has(modulo)
                     ? [
                         <tr key="blocos-pendencias" className="border-t border-border/50">
-                          <td className="px-3 py-2 pl-10" colSpan={4}>
+                          <td className="px-3 py-2 pl-10" colSpan={5}>
                             <p className="mb-2 text-xs text-muted-foreground">Liberação dos blocos (toque para liberar ou bloquear)</p>
                             <div className="flex flex-wrap gap-2">
                               {blocosPendencias.map((b) => {
@@ -201,7 +209,7 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
                     : []),
                   ...extrasDe(modulo).map((e) => (
                     <tr key={e.chave} className="border-t border-border/50 text-xs text-muted-foreground">
-                      <td className="px-3 py-1 pl-10" colSpan={3}>{e.label}</td>
+                      <td className="px-3 py-1 pl-10" colSpan={4}>{e.label}</td>
                       <td className="px-3 py-1 text-center">
                         <input type="checkbox" className="h-4 w-4 cursor-pointer accent-[var(--color-brand,#f2531b)]" aria-label={e.label} checked={concedidas.has(e.chave)} disabled={desabilitado} onChange={(ev) => alternarExtra(modulo, e.chave, ev.target.checked)} />
                       </td>
@@ -211,10 +219,10 @@ export function PermissoesMatriz({ catalogo, valor, onChange, desabilitado }: Pe
               ];
             })}
             {modulos.length > 0 && grupos.length === 0 && (
-              <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Nenhum módulo encontrado.</td></tr>
+              <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">Nenhum módulo encontrado.</td></tr>
             )}
             {modulos.length === 0 && (
-              <tr><td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">Carregando permissões disponíveis...</td></tr>
+              <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">Carregando permissões disponíveis...</td></tr>
             )}
           </tbody>
         </table>

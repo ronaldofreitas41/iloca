@@ -417,7 +417,7 @@ export function Pneus() {
                 <Printer className="mr-1 h-4 w-4" /> Saída para reformadora
               </Button>
             )}
-            {(pode("pneus:editar") && pode("pneus:cadastrar")) && (
+            {(pode("pneus:criar") && pode("pneus:cadastrar")) && (
               <Button onClick={abrirNovo} className="h-9 rounded-md bg-primary text-sm font-bold text-white hover:bg-primary/90">
                 <Plus className="mr-1 h-4 w-4" /> Novo pneu
               </Button>
@@ -626,7 +626,7 @@ export function Pneus() {
                   <span className="text-sm">
                     <strong>{p.os_num}</strong> — placa {p.placa} — saiu o pneu Nº {pneus.find((x) => x.id === p.pneu_saida_id)?.numero ?? p.pneu_saida_id}
                   </span>
-                  {(pode("pneus:editar") && pode("pneus:cadastrar")) && (
+                  {(pode("pneus:criar") && pode("pneus:cadastrar")) && (
                     <Button size="sm" onClick={() => abrirEntrada(p)}><Plus className="mr-1 h-4 w-4" /> Cadastrar entrada</Button>
                   )}
                 </div>

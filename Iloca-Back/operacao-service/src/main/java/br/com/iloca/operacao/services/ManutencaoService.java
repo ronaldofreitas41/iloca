@@ -168,6 +168,15 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         }
     }
 
+    /** Cada tipo de OS tem o seu interruptor em Permissões (preventiva, manutenção/corretiva, troca de pneus). */
+    private static void exigirTipoDeOs(Sessao sessao, String tipo) {
+        String t = tipo == null ? "" : tipo.trim().toUpperCase();
+        if (t.isEmpty()) return;
+        if (t.contains("PREVENTIVA")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PREVENTIVA, "abrir OS preventiva");
+        else if (t.contains("PNEU")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PNEUS, "abrir OS de troca de pneus");
+        else sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_CORRETIVA, "abrir OS de manutenção/corretiva");
+    }
+
     /** Mesma regra da tela: estes status contam como OS finalizada. */
     private static boolean finalizada(String status) {
         if (status == null) return false;
@@ -178,6 +187,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     @Override
     @Transactional
     public ManutencaoResponseDTO criar(Sessao sessao, ManutencaoRequestDTO r) {
+        exigirTipoDeOs(sessao, r.tipo());
         ManutencaoResponseDTO criada = super.criar(sessao, r);
         if (!pneusDaOs(criada.tipo(), criada.pneus()).isEmpty()) gravarPneus(criada, List.of());
         return criada;
@@ -233,6 +243,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         if (r.status() != null && !finalizada(r.status()) && finalizada(atual.getStatus())) {
             sessao.exigirAcao(AcoesPermissao.MANUTENCAO_REABRIR, "reabrir OS finalizada");
         }
+        if (r.tipo() != null && !r.tipo().trim().equalsIgnoreCase(atual.getTipo() == null ? "" : atual.getTipo().trim())) exigirTipoDeOs(sessao, r.tipo());
         List<String> anteriores = ids(json.paraObjeto(atual.getPneus()));
         ManutencaoResponseDTO salva = super.atualizar(sessao, id, r);
         boolean mexeu = r.pneus() != null || r.tipo() != null;

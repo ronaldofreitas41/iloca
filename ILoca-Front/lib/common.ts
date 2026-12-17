@@ -240,12 +240,6 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: UsersRound,
         },
         {
-          href: "/permissoes",
-          label: "Permissões",
-          icon: ShieldCheck,
-          somenteAdmin: true,
-        },
-        {
           href: "/empresas",
           label: "Empresas",
           resource: "empresas",
@@ -304,6 +298,15 @@ export const permissoesExtras: Record<
   manutencao: [
     { chave: "manutencao:reabrir", label: "Reabrir OS finalizada" },
     { chave: "manutencao:adiar_plano", label: "Adiar aviso do plano de manutenção (até 30 dias)" },
+    { chave: "manutencao:os_preventiva", label: "Tipo de OS: Preventiva" },
+    { chave: "manutencao:os_corretiva", label: "Tipo de OS: Manutenção / Corretiva" },
+    { chave: "manutencao:os_pneus", label: "Tipo de OS: Troca de pneus" },
+  ],
+  frota: [
+    { chave: "frota:vencimentos", label: "Alterar datas de vencimento (tacógrafo, INMETRO, ANTT e outros)" },
+    { chave: "frota:foto_incluir", label: "Fotos do veículo: incluir" },
+    { chave: "frota:foto_alterar", label: "Fotos do veículo: alterar" },
+    { chave: "frota:foto_excluir", label: "Fotos do veículo: excluir" },
   ],
   // Um interruptor por relatório (chave "rel:<tipo>"): cada usuário só gera os relatórios liberados.
   relatorios: [

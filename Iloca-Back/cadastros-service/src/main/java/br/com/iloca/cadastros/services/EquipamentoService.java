@@ -3,6 +3,7 @@ package br.com.iloca.cadastros.services;
 import io.micronaut.serde.annotation.Serdeable;
 import java.math.BigDecimal;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import io.micronaut.transaction.annotation.Transactional;
 import java.util.List;
 import br.com.iloca.cadastros.kafka.FinanciamentoGeradoEventDTO;
@@ -79,6 +80,25 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
         }
     }
 
+    /** Alterar datas de vencimento (tacógrafo, INMETRO, ANTT, outros) exige "frota:vencimentos"; só compara o dia. */
+    private static void exigirVencimentos(Sessao s, Equipamento atual, EquipamentoRequestDTO r) {
+        boolean mudou = mudou(r.inmetroVenc() == null ? null : Conv.data(r.inmetroVenc(), "inmetro_venc"), atual == null ? null : atual.getInmetroVenc())
+                || mudou(r.outrosVenc() == null ? null : Conv.data(r.outrosVenc(), "outros_venc"), atual == null ? null : atual.getOutrosVenc())
+                || mudou(dia(r.vencimentoLicencaAntt(), "vencimento_licenca_antt"), atual == null || atual.getVencimentoLicencaAntt() == null ? null : atual.getVencimentoLicencaAntt().toLocalDate())
+                || mudou(dia(r.cronotacografoVenc(), "cronotacografo_venc"), atual == null || atual.getCronotacografoVenc() == null ? null : atual.getCronotacografoVenc().toLocalDate());
+        if (mudou) s.exigirAcao(AcoesPermissao.FROTA_VENCIMENTOS, "alterar datas de vencimento do veículo");
+    }
+
+    private static java.time.LocalDate dia(Object valor, String campo) {
+        var data = valor == null ? null : Conv.dataHora(valor, campo);
+        return data == null ? null : data.toLocalDate();
+    }
+
+    /** Só conta como alteração quando veio uma data e ela é diferente da gravada. */
+    private static boolean mudou(java.time.LocalDate novo, java.time.LocalDate antigo) {
+        return novo != null && !novo.equals(antigo);
+    }
+
     @Override
     protected Equipamento nova() {
         return new Equipamento();
@@ -90,6 +110,7 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     public EquipamentoResponseDTO criar(Sessao s, EquipamentoRequestDTO r) {
         var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true, Parcelas.MODALIDADES_VEICULO);
         recusarRepetido(s.exigir("frota", Acao.CRIAR), null, r);
+        exigirVencimentos(s, null, r);
         EquipamentoResponseDTO salvo = super.criar(s, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, salvo.id(), parcelas);
@@ -101,7 +122,9 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     public EquipamentoResponseDTO atualizar(Sessao s, Long id, EquipamentoRequestDTO r) {
         var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), false, Parcelas.MODALIDADES_VEICULO);
         Long tenant = s.exigir("frota", Acao.EDITAR);
-        recusarRepetido(tenant, carregar(tenant, id), r);
+        Equipamento atual = carregar(tenant, id);
+        recusarRepetido(tenant, atual, r);
+        exigirVencimentos(s, atual, r);
         EquipamentoResponseDTO salvo = super.atualizar(s, id, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, id, parcelas);

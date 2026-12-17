@@ -1,5 +1,6 @@
-import { Permissoes } from "@/components/modules/permissoes";
+import { redirect } from "next/navigation";
 
+/** As permissões agora são editadas em Usuários. */
 export default function PermissoesPage() {
-  return <Permissoes />;
+  redirect("/usuarios");
 }

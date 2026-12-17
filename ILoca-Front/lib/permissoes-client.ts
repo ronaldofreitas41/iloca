@@ -22,7 +22,7 @@ function chaveDoServidor(chave: string) {
   if (m[1] === "pneus" && m[2] !== "editar" && m[2] !== "excluir") {
     return { criar: "pneus:cadastrar", inutilizar: "pneus:inutilizar", romaneio: "pneus:romaneio" }[m[2]] ?? chave;
   }
-  return `${m[1]}:${m[2] === "excluir" ? "excluir" : "editar"}`;
+  return `${m[1]}:${m[2] === "excluir" ? "excluir" : m[2] === "criar" ? "criar" : "editar"}`;
 }
 
 /** ADMIN pode tudo na própria empresa; os demais só o que foi concedido em Permissões (inclusive excluir). */

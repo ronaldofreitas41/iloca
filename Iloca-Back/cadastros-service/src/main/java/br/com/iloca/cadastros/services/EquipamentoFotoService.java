@@ -1,6 +1,7 @@
 package br.com.iloca.cadastros.services;
 
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
 import io.micronaut.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,7 @@ public class EquipamentoFotoService extends CrudService<EquipamentoFoto, Long, E
     /** Grava só as posições enviadas; imagem nula remove a foto daquela posição. */
     @Transactional
     public void salvarDoVeiculo(Sessao s, Long equipamentoId, Object fotos) {
-        Long tenant = s.exigir("frota", Acao.EDITAR);
+        Long tenant = s.exigir("frota", Acao.VER);
         repoEquipamento.findByIdAndEmpresaId(equipamentoId, tenant).orElseThrow(() -> ApiException.invalido("Veículo não encontrado."));
         if (!(fotos instanceof Map<?, ?> mapa)) throw ApiException.invalido("Informe as fotos.");
         List<EquipamentoFoto> atuais = repository.findByEmpresaIdAndEquipamentoId(tenant, equipamentoId);
@@ -50,6 +51,13 @@ public class EquipamentoFotoService extends CrudService<EquipamentoFoto, Long, E
             String imagem = item.getValue() == null ? null : String.valueOf(item.getValue());
             if (imagem != null && (!imagem.startsWith("data:image/") || imagem.length() > 3_000_000)) {
                 throw ApiException.invalido("Foto inválida ou grande demais.");
+            }
+            boolean existia = atuais.stream().anyMatch(f -> f.getPosicao().equals(posicao));
+            if (imagem == null) {
+                if (existia) s.exigirAcao(AcoesPermissao.FROTA_FOTO_EXCLUIR, "excluir foto do veículo");
+            } else {
+                s.exigirAcao(existia ? AcoesPermissao.FROTA_FOTO_ALTERAR : AcoesPermissao.FROTA_FOTO_INCLUIR,
+                        existia ? "alterar foto do veículo" : "incluir foto do veículo");
             }
             atuais.stream().filter(f -> f.getPosicao().equals(posicao))
                     .forEach(f -> repository.deleteByIdAndEmpresaId(f.getId(), tenant));
