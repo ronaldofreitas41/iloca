@@ -35,6 +35,7 @@ const ROTULOS: Record<string, string> = {
 const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"> = {
   faturamento: "operacao",
   "lucro-parceiros": "operacao",
+  "resultado-placa": "operacao",
   "despesa-placa": "financeiro",
   "a-pagar": "financeiro",
   "a-receber": "financeiro",
@@ -57,6 +58,32 @@ function formatar(coluna: ColunaRelatorio, valor: string | number | null) {
   if (coluna.tipo === "moeda") return formatCurrency(Number(valor));
   if (coluna.tipo === "data") return dataCurta(String(valor), "");
   return String(valor);
+}
+
+/** Resultado por placa: receita das medições (operação) menos as despesas lançadas com a placa (financeiro). */
+function montarResultadoPlaca(receita: Relatorio, despesa: Relatorio): Relatorio {
+  const placas = new Map<string, { receita: number; despesa: number }>();
+  const item = (p: string) => placas.get(p) ?? placas.set(p, { receita: 0, despesa: 0 }).get(p)!;
+  for (const l of receita.linhas) item(String(l.placa)).receita += Number(l.valor || 0);
+  for (const l of despesa.linhas) item(String(l.placa)).despesa += Number(l.valor || 0);
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const linhas: LinhaRelatorio[] = [...placas.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([placa, v]) => ({ placa, receita: r2(v.receita), despesa: r2(v.despesa), resultado: r2(v.receita - v.despesa) }));
+  const somar = ["receita", "despesa", "resultado"];
+  const totais = Object.fromEntries(somar.map((c) => [c, r2(linhas.reduce((t, l) => t + Number(l[c]), 0))]));
+  return {
+    titulo: "Resultado por placa (receita das medições − despesas)",
+    colunas: [
+      { chave: "placa", rotulo: "Placa", tipo: "texto" },
+      { chave: "receita", rotulo: "Receita", tipo: "moeda" },
+      { chave: "despesa", rotulo: "Despesas", tipo: "moeda" },
+      { chave: "resultado", rotulo: "Resultado", tipo: "moeda" },
+    ],
+    linhas,
+    totais,
+    somar,
+  } as Relatorio;
 }
 
 function hojeIso() {
@@ -103,9 +130,18 @@ export function Relatorios() {
     try {
       const params = new URLSearchParams({ tipo, inicio, fim });
       if (empresa) params.set("empresa", empresa);
-      if (tipo === "despesa-placa" && placa.trim()) params.set("placa", placa.trim());
+      if ((tipo === "despesa-placa" || tipo === "resultado-placa") && placa.trim()) params.set("placa", placa.trim());
       // pendências juntam dados de vários serviços: vêm prontas do painel Gestão à vista
       const painel = ORIGEM[tipo] === "alertas";
+      if (tipo === "resultado-placa") {
+        const [rr, rd] = await Promise.all([fetch(`/api/relatorios-operacao?${params}`), fetch(`/api/relatorios-financeiro?${params}`)]);
+        const [receita, despesa] = [await rr.json(), await rd.json()];
+        if (!rr.ok || !rd.ok) throw new Error((!rr.ok ? receita.error : despesa.error) || "Não foi possível gerar o relatório.");
+        const filtro = placa.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+        if (filtro) receita.linhas = receita.linhas.filter((l: LinhaRelatorio) => l.placa === filtro);
+        setRelatorio(montarResultadoPlaca(receita, despesa));
+        return;
+      }
       const resposta = await fetch(painel ? "/api/pendencias" : `/api/relatorios-${ORIGEM[tipo]}?${params}`);
       const dados = await resposta.json();
       if (!resposta.ok) throw new Error(dados.error || "Não foi possível gerar o relatório.");
@@ -124,7 +160,7 @@ export function Relatorios() {
   }, [tipo, empresa]);
 
   // Simplificado: uma linha por empresa (ou por placa) com os totais das colunas numéricas.
-  const grupo = tipo === "despesa-placa" ? "placa" : "empresa";
+  const grupo = tipo === "despesa-placa" || tipo === "resultado-placa" ? "placa" : "empresa";
   const rotuloGrupo = grupo === "placa" ? "Placa" : "Empresa";
   const exibicao = useMemo(() => {
     if (!relatorio) return null;
@@ -203,7 +239,7 @@ export function Relatorios() {
                   <option value="simplificado">Simplificado (por {rotuloGrupo.toLowerCase()})</option>
                 </select>
               </div>
-              {tipo === "despesa-placa" ? (
+              {tipo === "despesa-placa" || tipo === "resultado-placa" ? (
                 <div className="space-y-1"><Label htmlFor="rel-placa">Placa</Label><Input id="rel-placa" placeholder="Todas" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && gerar()} /></div>
               ) : <div className="hidden lg:block" />}
               {!SEM_PERIODO.has(tipo) && <>

@@ -44,7 +44,7 @@ public class RelatorioFinanceiroService {
             case "lucro-empresa" -> lucro(tenant, p);
             case "clientes" -> clientes(tenant, p);
             case "parceiros" -> parceiros(tenant, p);
-            case "despesa-placa" -> despesaPlaca(tenant, p, placa);
+            case "despesa-placa", "resultado-placa" -> despesaPlaca(tenant, p, placa);
             default -> throw ApiException.naoEncontrado("Relatório inexistente neste serviço: " + tipo);
         };
     }

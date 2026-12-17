@@ -41,6 +41,7 @@ public class RelatorioOperacaoService {
         return switch (tipo == null ? "" : tipo) {
             case "faturamento" -> faturamento(tenant, p);
             case "lucro-parceiros" -> lucroParceiros(tenant, p);
+            case "resultado-placa" -> receitaPlaca(tenant, p);
             default -> throw ApiException.naoEncontrado("Relatório inexistente neste serviço: " + tipo);
         };
     }
@@ -99,6 +100,48 @@ public class RelatorioOperacaoService {
                         col("faturado", "Faturado", "moeda"), col("repasse", "Repasse parceiro", "moeda"),
                         col("corretor", "Corretor", "moeda"), col("lucro", "Resultado", "moeda")),
                 linhas, List.of("faturado", "repasse", "corretor", "lucro"));
+    }
+
+    /**
+     * Receita por placa: medições aprovadas do contratante no período, uma linha por placa.
+     * Placas sem valor próprio na medição dividem o que sobra do valor da medição em partes iguais.
+     * O front junta isto com as despesas por placa (financeiro) no "Resultado por placa".
+     */
+    private Relatorio receitaPlaca(Long t, Periodo p) {
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> m : jdbc.linhas("""
+                SELECT data_medicao, numero, cliente_nome, parceiro, placas, valor FROM medicoes
+                WHERE empresa_id = ? AND status = 'aprovado' AND papel = 'contratante'
+                  AND data_medicao >= ? AND data_medicao < ? ORDER BY data_medicao, id""", t, p.inicio(), p.fimExclusivo())) {
+            Object bruto = m.get("placas") == null ? null : json.paraObjeto(String.valueOf(m.get("placas")));
+            if (!(bruto instanceof List<?> itens) || itens.isEmpty()) continue;
+            double total = Relatorios.numero(m.get("valor"));
+            double comValor = 0;
+            int semValor = 0;
+            for (Object o : itens) {
+                double v = o instanceof Map<?, ?> mp ? Relatorios.numero(mp.get("valor")) : 0;
+                if (v > 0) comValor += v; else semValor++;
+            }
+            double parte = semValor > 0 ? Math.max(total - comValor, 0) / semValor : 0;
+            Object cliente = m.get("cliente_nome") != null && !String.valueOf(m.get("cliente_nome")).isBlank() ? m.get("cliente_nome") : m.get("parceiro");
+            for (Object o : itens) {
+                String placa = o instanceof Map<?, ?> mp ? String.valueOf(mp.get("placa")) : String.valueOf(o);
+                String chave = placa.replaceAll("[^A-Za-z0-9]", "").toUpperCase(java.util.Locale.ROOT);
+                if (chave.isEmpty() || chave.equals("NULL")) continue;
+                double v = o instanceof Map<?, ?> mp ? Relatorios.numero(mp.get("valor")) : 0;
+                Map<String, Object> l = new LinkedHashMap<>();
+                l.put("empresa", GERAL);
+                l.put("placa", chave);
+                l.put("data", m.get("data_medicao"));
+                l.put("numero", txt(m.get("numero")));
+                l.put("cliente", txt(cliente));
+                l.put("valor", arredondar(v > 0 ? v : parte));
+                linhas.add(l);
+            }
+        }
+        return montar("Receita por placa",
+                List.of(col("placa", "Placa"), col("data", "Data", "data"), col("numero", "Medição"), col("cliente", "Cliente"), col("valor", "Valor", "moeda")),
+                linhas, List.of("valor"));
     }
 
     @SuppressWarnings("unchecked")
