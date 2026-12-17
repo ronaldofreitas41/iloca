@@ -176,12 +176,14 @@ export function Landing() {
             <Link href={entrar.href} className="text-sm font-semibold hover:text-primary">{entrar.txt}</Link>
             <a href={CONTATO} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md shadow-brand/30 transition hover:-translate-y-0.5">Falar com a gente</a>
           </div>
-          <button className="md:hidden" onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <X /> : <Menu />}</button>
+          <div className="flex items-center gap-3 md:hidden">
+            <Link href={entrar.href} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-md shadow-brand/30 active:scale-[.97]">{entrar.txt}</Link>
+            <button onClick={() => setMenu(!menu)} aria-label="Menu">{menu ? <X /> : <Menu />}</button>
+          </div>
         </div>
         {menu && (
           <div className="il-fade-up border-t border-border bg-white px-5 pb-5 md:hidden">
             {links.map(([t, h]) => <a key={h} href={h} onClick={() => setMenu(false)} className="block py-3 text-sm font-medium">{t}</a>)}
-            <Link href={entrar.href} className="block py-3 text-sm font-semibold text-primary">{entrar.txt}</Link>
           </div>
         )}
       </header>
