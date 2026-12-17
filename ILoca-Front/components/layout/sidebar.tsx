@@ -26,7 +26,8 @@ import { ehSuperAdmin, EVENTO_USUARIO } from "@/lib/sessao";
 import type { NavItemSidebar, UsuarioSidebar, SidebarProps, NavGroup } from "@/lib/types";
 
 /** Telas cujo back-end ainda não foi portado (aparecem de volta quando o serviço existir). */
-const MODULOS_INDISPONIVEIS = new Set(["fluxo"]);
+// (pelo endereço: "Contas bancárias" usa a mesma permissão "fluxo", mas já funciona)
+const TELAS_INDISPONIVEIS = new Set(["/fluxo"]);
 
 /**
  * Visibilidade dos itens do menu (o servidor continua sendo quem autoriza):
@@ -38,7 +39,7 @@ function usuarioPodeAcessar(item: NavItemSidebar, usuario: UsuarioSidebar | null
   if (!usuario) return false;
   const perfil = String(usuario.perfil ?? "").toUpperCase();
 
-  if (item.resource && MODULOS_INDISPONIVEIS.has(item.resource)) return false;
+  if (TELAS_INDISPONIVEIS.has(item.href)) return false;
   if (perfil === "SUPER_ADMIN") return item.resource === "empresas";
   if (item.somenteAdmin || item.resource === "usuarios") return perfil === "ADMIN";
   if (!item.resource) return true;

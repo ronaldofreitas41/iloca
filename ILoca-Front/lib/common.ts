@@ -229,6 +229,10 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
     //     { href: "/ajuda", label: "Ajuda", resource: "ajuda", icon: CircleHelp },
     //   ],
     // },
+    {
+      label: "Suporte",
+      items: [{ href: "/ajuda", label: "Central de Ajuda", icon: CircleHelp }],
+    },
     // A sidebar encaixa "Consultas" (atalhos editáveis da empresa) antes deste último grupo.
     {
       label: "Configurações",
