@@ -179,7 +179,7 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
     @Transactional
     public MedicaoResponseDTO criar(Sessao sessao, MedicaoRequestDTO r) {
         if (!aCalcular(r)) return super.criar(sessao, r);
-        Long tenant = sessao.exigir("medicoes", Acao.EDITAR);
+        Long tenant = sessao.exigir("medicoes", Acao.CRIAR);
         Preparado preparado = preparar(tenant, r, Set.of());
 
         Medicao principal = preparado.contratante;

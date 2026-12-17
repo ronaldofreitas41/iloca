@@ -89,7 +89,7 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
     @Transactional
     public EquipamentoResponseDTO criar(Sessao s, EquipamentoRequestDTO r) {
         var parcelas = Parcelas.ler(r.situacaoFinanceira(), r.modalidadeFinanciamento(), r.tipoParcela(), r.parcelas(), true, Parcelas.MODALIDADES_VEICULO);
-        recusarRepetido(s.exigir("frota", Acao.EDITAR), null, r);
+        recusarRepetido(s.exigir("frota", Acao.CRIAR), null, r);
         EquipamentoResponseDTO salvo = super.criar(s, r);
         if (parcelas.isEmpty()) return salvo;
         gerarParcelas(s, salvo.id(), parcelas);

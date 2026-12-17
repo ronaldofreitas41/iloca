@@ -52,6 +52,7 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
     public static String chave(String recurso, Acao acao) {
         return switch (acao) {
             case VER -> recurso;
+            case CRIAR -> recurso + ":criar";
             case EDITAR -> recurso + ":editar";
             case EXCLUIR -> recurso + ":excluir";
         };
@@ -87,6 +88,7 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
         if (!pode(recurso, acao)) {
             String verbo = switch (acao) {
                 case VER -> "acessar";
+                case CRIAR -> "criar registros em";
                 case EDITAR -> "criar ou alterar registros em";
                 case EXCLUIR -> "excluir registros em";
             };

@@ -94,7 +94,7 @@ public class AjudaMotoristaService extends CrudService<AjudaMotorista, Long, Aju
         String tipo = tipoInformado(r.tipo());
         AjudaMotorista a = nova();
         a.setTipo(tipo == null ? MOTORISTA : tipo);
-        Long tenant = s.exigir(recursoDo(a), Acao.EDITAR);
+        Long tenant = s.exigir(recursoDo(a), Acao.CRIAR);
         a.setEmpresaId(tenant);
         aplicar(a, r, true); // quem lança o corretor informa o valor, mesmo sem poder vê-lo depois
         antesDeCriar(a, r, s);

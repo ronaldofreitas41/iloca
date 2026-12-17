@@ -19,6 +19,15 @@ public final class AcoesPermissao {
     public static final String MANUTENCAO_REABRIR = "manutencao:reabrir";
     /** Adiar (até 30 dias, renovável) o aviso de item vencido do plano de manutenção; a revisão preventiva não adia. */
     public static final String MANUTENCAO_ADIAR_PLANO = "manutencao:adiar_plano";
+    /** Tipos de OS que o usuário pode abrir ou trocar na OS. */
+    public static final String MANUTENCAO_OS_PREVENTIVA = "manutencao:os_preventiva";
+    public static final String MANUTENCAO_OS_CORRETIVA = "manutencao:os_corretiva";
+    public static final String MANUTENCAO_OS_PNEUS = "manutencao:os_pneus";
+    /** Alterar datas de vencimento do veículo (tacógrafo, INMETRO, CRLV, seguro e outros). */
+    public static final String FROTA_VENCIMENTOS = "frota:vencimentos";
+    public static final String FROTA_FOTO_INCLUIR = "frota:foto_incluir";
+    public static final String FROTA_FOTO_ALTERAR = "frota:foto_alterar";
+    public static final String FROTA_FOTO_EXCLUIR = "frota:foto_excluir";
     public static final String CORRETORES_VALORES = "corretores:valores";
     /** Salvar/excluir frases (dizeres) no banco para reaproveitar em outras propostas. */
     public static final String PROPOSTAS_DIZERES = "propostas:dizeres";
@@ -39,7 +48,8 @@ public final class AcoesPermissao {
     public static Map<String, List<String>> porModulo() {
         Map<String, List<String>> mapa = new LinkedHashMap<>();
         mapa.put("pneus", List.of(PNEUS_CADASTRAR, PNEUS_ROMANEIO, PNEUS_ROMANEIO_RETORNO, PNEUS_INUTILIZAR, PNEUS_RETORNO_ESTOQUE));
-        mapa.put("manutencao", List.of(MANUTENCAO_REABRIR, MANUTENCAO_ADIAR_PLANO));
+        mapa.put("manutencao", List.of(MANUTENCAO_REABRIR, MANUTENCAO_ADIAR_PLANO, MANUTENCAO_OS_PREVENTIVA, MANUTENCAO_OS_CORRETIVA, MANUTENCAO_OS_PNEUS));
+        mapa.put("frota", List.of(FROTA_VENCIMENTOS, FROTA_FOTO_INCLUIR, FROTA_FOTO_ALTERAR, FROTA_FOTO_EXCLUIR));
         mapa.put("corretores", List.of(CORRETORES_VALORES));
         mapa.put("propostas", List.of(PROPOSTAS_DIZERES));
         mapa.put("relatorios", RELATORIOS.stream().map(AcoesPermissao::relatorio).toList());

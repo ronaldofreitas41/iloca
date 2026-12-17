@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Catálogo dos módulos que o ADMIN pode liberar. Cada módulo tem três chaves:
- * "modulo" (acessar), "modulo:editar" (criar/alterar) e "modulo:excluir".
+ * Catálogo dos módulos que o ADMIN pode liberar. Cada módulo tem quatro chaves:
+ * "modulo" (acessar), "modulo:criar", "modulo:editar" (alterar) e "modulo:excluir" (só quem for autorizado).
  * Alguns módulos têm ainda ações específicas (AcoesPermissao), ex.: "pneus:romaneio", "corretores:valores".
  * Não existe chave de administração aqui: ninguém ganha poder de ADMIN por permissão.
  */
@@ -31,6 +31,7 @@ public final class PermissoesCatalogo {
         List<String> todas = new ArrayList<>();
         for (String m : MODULOS) {
             todas.add(Sessao.chave(m, Acao.VER));
+            todas.add(Sessao.chave(m, Acao.CRIAR));
             todas.add(Sessao.chave(m, Acao.EDITAR));
             todas.add(Sessao.chave(m, Acao.EXCLUIR));
             todas.addAll(AcoesPermissao.porModulo().getOrDefault(m, List.of()));

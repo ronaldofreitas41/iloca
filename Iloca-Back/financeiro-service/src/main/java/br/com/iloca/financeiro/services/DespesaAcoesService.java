@@ -45,7 +45,7 @@ public class DespesaAcoesService {
     /** Cria uma despesa ou, havendo parcelas, uma despesa por parcela agrupadas por grupo_parcela. */
     @Transactional
     public List<Long> lancar(Sessao s, DespesaParceladaRequestDTO r) {
-        Long tenant = s.exigir(RECURSO, Acao.EDITAR);
+        Long tenant = s.exigir(RECURSO, Acao.CRIAR);
         if (r.descricao() == null || r.descricao().isBlank()) throw ApiException.invalido("Informe a descrição da despesa.");
         List<ParcelaDTO> parcelas = r.parcelas() == null ? List.of() : r.parcelas();
         int total = Math.max(parcelas.size(), 1);

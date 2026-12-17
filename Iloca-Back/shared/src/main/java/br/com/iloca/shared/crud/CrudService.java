@@ -75,7 +75,7 @@ public abstract class CrudService<E extends TenantEntity, ID, REQ, RES> {
 
     @Transactional
     public RES criar(Sessao sessao, REQ request) {
-        Long tenant = exigir(sessao, Acao.EDITAR);
+        Long tenant = exigir(sessao, Acao.CRIAR);
         E entidade = nova();
         entidade.setEmpresaId(tenant);
         aplicar(entidade, request);
