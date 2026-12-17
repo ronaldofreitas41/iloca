@@ -202,12 +202,24 @@ export function Contratos() {
     setFrotaEscolhida("");
   }
 
-  async function salvar() {
+  /** Salva o que está na tela e, com `aprovar`, já aprova na sequência (salvar e aprovar são um passo só). */
+  async function salvar(aprovar = false) {
     if (!editando || !form || salvando) return;
     if (!nomeNoCadastro(nomesClientes, form.contratante)) return avisoErro("O contratante precisa ser um cliente do cadastro (evita divergência em medições e vendas).");
+    if (aprovar && !confirm(`Salvar e aprovar o contrato ${editando.numero}? Depois de aprovado ele passa a gerar medições.`)) return;
     setSalvando(true);
     try {
-      await chamarApi(`/api/contratos/${editando.id}`, "PUT", { ...form, valor: Number(form.valor) || 0 });
+      const salvo = await chamarApi<Contrato>(`/api/contratos/${editando.id}`, "PUT", { ...form, valor: Number(form.valor) || 0 });
+      if (aprovar) {
+        if (salvo?.status !== "completo") {
+          // salvou, mas ainda faltam dados: continua aberto para completar
+          setEditando(salvo ?? editando);
+          await carregar();
+          avisoAtencao(`Contrato salvo, mas não foi aprovado. Falta: ${(salvo?.pendencias ?? []).join(", ") || "completar os dados"}.`);
+          return;
+        }
+        await chamarApi(`/api/contratos/${editando.id}`, "PATCH", { acao: "aprovar" });
+      }
       setEditando(null);
       await carregar();
     } catch (erro) {
@@ -473,12 +485,11 @@ export function Contratos() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {editando.status === "aprovado" && <Button variant="outline" onClick={() => acao(editando, "reabrir")}><RotateCcw className="mr-1 h-4 w-4" />Desfazer aprovação</Button>}
-                  {editando.status === "completo" && <Button variant="outline" onClick={() => acao(editando, "aprovar")}><BadgeCheck className="mr-1 h-4 w-4" />Aprovar contrato</Button>}
                   <Button variant="outline" onClick={() => setEditando(null)}>{editando.status === "aprovado" ? "Fechar" : "Cancelar"}</Button>
-                  {editando.status !== "aprovado" && <Button onClick={salvar} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>}
+                  {editando.status !== "aprovado" && <Button variant="outline" onClick={() => salvar()} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>}
+                  {editando.status !== "aprovado" && <Button onClick={() => salvar(true)} disabled={salvando}><BadgeCheck className="mr-1 h-4 w-4" />{salvando ? "Salvando..." : "Salvar e aprovar"}</Button>}
                 </div>
               </div>
-              {editando.status === "completo" && <p className="text-xs text-muted-foreground">Salvou alterações? Salve antes de aprovar.</p>}
             </div>
           )}
         </DialogContent>
