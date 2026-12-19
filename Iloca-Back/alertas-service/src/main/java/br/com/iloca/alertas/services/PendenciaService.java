@@ -74,6 +74,9 @@ public class PendenciaService {
         boolean verAjudas = (s.pode("ajudas_motoristas", Acao.VER) || s.pode("corretores", Acao.VER)) && BlocosPendencias.liberado(s, "ajudas");
         boolean verMedicoes = s.pode("medicoes", Acao.VER) && BlocosPendencias.liberado(s, "medicoes");
 
+        boolean verOs = s.pode("manutencao", Acao.VER) && BlocosPendencias.liberado(s, "os");
+
+        CompletableFuture<List<PendenciasDTO.OsAberta>> os = buscar("OS em aberto", verOs, List.of(), () -> operacao.osAbertas(authorization));
         CompletableFuture<List<PendenciasDTO.Contrato>> contratos = buscar("contratos", verContratos, List.of(), () -> comercial.contratos(authorization));
         CompletableFuture<List<FinanceiroClient.AjudaPendente>> ajudas = buscar("ajudas", verAjudas, List.<FinanceiroClient.AjudaPendente>of(), () -> financeiro.ajudas(authorization));
         CompletableFuture<List<PendenciasDTO.Documento>> documentos = buscar("documentos", verFrota, List.of(), () -> cadastros.documentos(authorization));
@@ -88,6 +91,7 @@ public class PendenciaService {
         List<PendenciasDTO.Manual> lista = verManuais ? listarManuais(s, tenant) : List.of();
         Map<String, Boolean> acesso = new LinkedHashMap<>();
         acesso.put("manuais", verManuais);
+        acesso.put("manutencao", verOs);
         acesso.put("contratos", verContratos);
         acesso.put("medicoes", verMedicoes);
         acesso.put("frota", verFrota);
@@ -96,7 +100,7 @@ public class PendenciaService {
         acesso.put("pneus", verPneus);
         CadastrosClient.Pneus p = pneus.join();
         return new PendenciasDTO(lista, medicoes.join(), contratos.join(), revisoes.join(), ajudas.join(), documentos.join(), seguros.join(),
-                p.pneus(), BlocosPendencias.liberado(s, "romaneios") ? p.romaneios() : List.of(), acesso);
+                p.pneus(), BlocosPendencias.liberado(s, "romaneios") ? p.romaneios() : List.of(), os.join(), acesso);
     }
 
     /** Ciclos fechados de contratos aprovados que ainda não têm medição. Se um dos serviços falhar, não alerta. */

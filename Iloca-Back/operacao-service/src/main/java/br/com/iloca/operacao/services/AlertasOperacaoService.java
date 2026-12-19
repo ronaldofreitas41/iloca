@@ -20,6 +20,16 @@ import java.util.Map;
 public class AlertasOperacaoService {
 
     private static final int DIAS_SEGURO = 15;
+    private static final int DIAS_OS_ABERTA = 3;
+
+    @Serdeable
+    public record OsAberta(
+            @JsonProperty("id") String id,
+            @JsonProperty("os_num") String osNum,
+            @JsonProperty("placa") String placa,
+            @JsonProperty("tipo") String tipo,
+            @JsonProperty("entrada") LocalDate entrada,
+            @JsonProperty("diasAberta") long diasAberta) {}
 
     @Serdeable
     public record Seguro(
@@ -75,6 +85,23 @@ public class AlertasOperacaoService {
                     ChronoUnit.DAYS.between(hoje, fim), placas(r.get("placas"))));
         }
         return saida;
+    }
+
+    /** OS não finalizadas com entrada há 3 dias ou mais. */
+    public List<OsAberta> osAbertas(Sessao s) {
+        Long tenant = s.exigir("manutencao", Acao.VER);
+        LocalDate hoje = Hoje.data();
+        return jdbc.linhas("""
+                SELECT id, os_num, placa, tipo, en FROM manutencoes
+                WHERE empresa_id = ? AND en IS NOT NULL AND en <= ?
+                  AND LOWER(TRIM(COALESCE(status, ''))) NOT IN ('finalizada', 'pago', 'concluido', 'concluída', 'concluida')
+                ORDER BY en, id""", tenant, hoje.minusDays(DIAS_OS_ABERTA))
+                .stream().map(r -> {
+                    LocalDate entrada = LocalDate.parse(String.valueOf(r.get("en")));
+                    return new OsAberta(String.valueOf(r.get("id")), (String) r.get("os_num"), (String) r.get("placa"), (String) r.get("tipo"),
+                            entrada, ChronoUnit.DAYS.between(entrada, hoje));
+                })
+                .toList();
     }
 
     public List<MedicaoLancada> medicoes(Sessao s) {

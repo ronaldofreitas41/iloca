@@ -26,7 +26,7 @@ import { BotaoCamera } from "@/components/ui/botao-camera";
 import { BotaoDitado } from "@/components/ui/botao-ditado";
 import { lerImagemComprimida } from "@/lib/utils";
 
-const vazio: DadosPendencias = { manuais: [], medicoesAGerar: [], contratos: [], revisoes: [], ajudas: [], documentos: [], seguros: [], pneus: [], romaneios: [], acesso: {} };
+const vazio: DadosPendencias = { manuais: [], medicoesAGerar: [], contratos: [], revisoes: [], ajudas: [], documentos: [], seguros: [], pneus: [], romaneios: [], os: [], acesso: {} };
 
 function prazo(dias: number | null) {
   if (dias === null) return "";
@@ -239,7 +239,7 @@ export function Pendencias() {
   }
 
   const total =
-    dados.ajudas.length + dados.documentos.length + dados.seguros.length + dados.pneus.length + dados.romaneios.length + dados.revisoes.length + dados.manuais.length + dados.contratos.length + dados.medicoesAGerar.length;
+    dados.ajudas.length + dados.documentos.length + dados.seguros.length + dados.pneus.length + dados.romaneios.length + dados.revisoes.length + dados.manuais.length + dados.contratos.length + dados.medicoesAGerar.length + (dados.os?.length ?? 0);
 
   return (
     <div className="min-h-screen bg-gray-200 text-foreground">
@@ -414,6 +414,18 @@ export function Pendencias() {
                   </span>
                 </span>
                 {dados.acesso.acomp_revisao && <Link className="text-xs text-primary underline" href="/acomp-revisao">Abrir revisões</Link>}
+              </li>
+            ))}
+          </Bloco>
+
+          <Bloco titulo="OS em aberto" descricao="Ordens de serviço com entrada há 3 dias ou mais e ainda não finalizadas." quantidade={dados.os?.length ?? 0}>
+            {(dados.os ?? []).map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <span>
+                  <strong>{o.os_num || "OS"}</strong> — {o.placa || "sem placa"}
+                  <span className="block text-xs text-red-700">Entrada em {formatDate(o.entrada)} · aberta há {o.diasAberta} dia(s)</span>
+                </span>
+                {dados.acesso.manutencao && <Link className="text-xs text-primary underline" href="/manutencao">Abrir manutenção</Link>}
               </li>
             ))}
           </Bloco>

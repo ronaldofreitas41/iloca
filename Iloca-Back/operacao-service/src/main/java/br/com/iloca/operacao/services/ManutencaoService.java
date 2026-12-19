@@ -14,6 +14,7 @@ import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.AcoesPermissao;
 import br.com.iloca.shared.security.Sessao;
 import io.micronaut.transaction.annotation.Transactional;
+import br.com.iloca.shared.util.Hoje;
 import br.com.iloca.shared.util.Conv;
 import jakarta.inject.Singleton;
 import br.com.iloca.shared.util.Json;
@@ -45,9 +46,12 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     private final ManutencaoRepository manutencoes;
     private final CadastrosClient cadastros;
 
+    private final Auditor auditor;
+
     public ManutencaoService(ManutencaoRepository repository, Auditor auditor, Json json, RevisaoRepository revisoes,
                              PlanoManutencaoService plano, CadastrosClient cadastros) {
         super(repository, auditor, "manutencao");
+        this.auditor = auditor;
         this.manutencoes = repository;
         this.plano = plano;
         this.cadastros = cadastros;
@@ -252,10 +256,15 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         Manutencao atual = carregar(sessao.exigir(recurso(), Acao.EDITAR), id);
         if (r.status() != null && !finalizada(r.status()) && finalizada(atual.getStatus())) {
             sessao.exigirAcao(AcoesPermissao.MANUTENCAO_REABRIR, "reabrir OS finalizada");
+            if (r.motivo() == null || r.motivo().trim().length() < 5) {
+                throw ApiException.invalido("Informe o motivo para reabrir a OS (mínimo 5 caracteres).");
+            }
         }
         if (r.tipo() != null && !r.tipo().trim().equalsIgnoreCase(atual.getTipo() == null ? "" : atual.getTipo().trim())) exigirTipoDeOs(sessao, r.tipo());
+        boolean reabrindo = r.status() != null && !finalizada(r.status()) && finalizada(atual.getStatus());
         List<String> anteriores = ids(json.paraObjeto(atual.getPneus()));
         ManutencaoResponseDTO salva = super.atualizar(sessao, id, r);
+        if (reabrindo) auditor.registrar(sessao, "REABRIR", recurso(), id, "%s reaberta. Motivo: %s".formatted(salva.osNum(), r.motivo().trim()));
         boolean mexeu = r.pneus() != null || r.tipo() != null;
         if (mexeu && !(anteriores.isEmpty() && pneusDaOs(salva.tipo(), salva.pneus()).isEmpty())) gravarPneus(salva, anteriores);
         return salva;
@@ -263,6 +272,12 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
 
     @Override
     protected void antesDeAtualizar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
+        // o motivo da reabertura fica nas observações, à vista de quem abrir a OS (o status aqui já é o novo)
+        if (r.motivo() != null && !r.motivo().isBlank() && r.status() != null && !finalizada(r.status())) {
+            String nota = "Reaberta em %s por %s: %s".formatted(
+                    Hoje.data().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), sessao.nome(), r.motivo().trim());
+            entidade.setOb(entidade.getOb() == null || entidade.getOb().isBlank() ? nota : entidade.getOb() + "\n" + nota);
+        }
         // mudança só de status não cobra a leitura das OS antigas que ficaram sem ela
         if (r.tipo() != null || r.km() != null || r.hr() != null) exigirLeitura(entidade);
         plano.registrarDaOs(sessao, entidade);

@@ -289,6 +289,7 @@ export const blocosPendencias = [
   { chave: "pendencias:bloq_ajudas", label: "Ajudas de motorista/corretor a confirmar" },
   { chave: "pendencias:bloq_revisoes", label: "Revisões vencidas" },
   { chave: "pendencias:bloq_romaneios", label: "Romaneios de reforma" },
+  { chave: "pendencias:bloq_os", label: "OS em aberto há 3 dias ou mais" },
 ];
 
 /**

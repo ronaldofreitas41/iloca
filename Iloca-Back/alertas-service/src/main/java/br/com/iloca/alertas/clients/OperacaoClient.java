@@ -24,6 +24,9 @@ public interface OperacaoClient {
     @Get("/alertas-operacao/seguros")
     List<PendenciasDTO.Seguro> seguros(@Header("Authorization") String authorization);
 
+    @Get("/alertas-operacao/os-abertas")
+    List<PendenciasDTO.OsAberta> osAbertas(@Header("Authorization") String authorization);
+
     @Get("/alertas-operacao/revisoes")
     List<RevisaoBruta> revisoes(@Header("Authorization") String authorization);
 

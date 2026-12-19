@@ -26,4 +26,5 @@ public record ManutencaoRequestDTO(
         @JsonProperty("lancs") Object lancs,
         @JsonProperty("checklist") Object checklist,
         @JsonProperty("fotos") Object fotos,
-        @JsonProperty("planoItens") Object planoItens) {}
+        @JsonProperty("planoItens") Object planoItens,
+        @JsonProperty("motivo") String motivo) {}

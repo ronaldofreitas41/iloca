@@ -179,6 +179,8 @@ export function Manutencoes() {
   const [salvando, setSalvando] = useState(false);
   const [usuarioLogado, setUsuarioLogado] = useState("");
   const [podeReabrir, setPodeReabrir] = useState(false);
+  const [reabertura, setReabertura] = useState<ManutencaoApi | null>(null);
+  const [motivoReabertura, setMotivoReabertura] = useState("");
 
   useEffect(() => {
     try {
@@ -397,8 +399,27 @@ export function Manutencoes() {
     setDialogOpen(true);
   }
 
+  async function reabrir() {
+    if (!reabertura) return;
+    if (motivoReabertura.trim().length < 5) return avisoAtencao("Explique o motivo (mínimo 5 caracteres).");
+    setSalvando(true);
+    try {
+      await chamarApi(`/api/manutencoes/${reabertura.id}`, "PATCH", { status: "aberta", finStatus: "aberta", motivo: motivoReabertura.trim() });
+      setReabertura(null);
+      await carregar();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível reabrir a OS."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   async function alterarStatus(manutencao: ManutencaoApi, status: string) {
-    if (statusDaOS(manutencao.status) === "finalizada" && status !== "finalizada" && !confirm("Reabrir esta OS? Ela volta para Em aberto e poderá ser alterada.")) return;
+    if (statusDaOS(manutencao.status) === "finalizada" && status !== "finalizada") {
+      setMotivoReabertura("");
+      setReabertura(manutencao);
+      return;
+    }
     // a falha é tratada pelo StatusSelect, que avisa e volta ao valor anterior
     await chamarApi(`/api/manutencoes/${manutencao.id}`, "PATCH", { status, finStatus: status });
     await carregar();
@@ -1503,6 +1524,25 @@ export function Manutencoes() {
               </div>
             );
           })()}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!reabertura} onOpenChange={(aberto) => !aberto && setReabertura(null)}>
+        <DialogContent className="bg-card border-border max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reabrir OS</DialogTitle>
+            <DialogDescription>
+              {reabertura?.osNum} — {reabertura?.placa}. Ela volta para Em aberto e poderá ser alterada.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>Motivo da reabertura</Label>
+            <Textarea value={motivoReabertura} onChange={(e) => setMotivoReabertura(e.target.value)} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setReabertura(null)}>Cancelar</Button>
+            <Button onClick={reabrir} disabled={salvando}>{salvando ? "Processando..." : "Reabrir"}</Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

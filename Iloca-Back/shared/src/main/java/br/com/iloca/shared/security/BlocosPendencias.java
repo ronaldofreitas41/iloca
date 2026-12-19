@@ -8,7 +8,7 @@ import java.util.List;
  */
 public final class BlocosPendencias {
 
-    public static final List<String> BLOCOS = List.of("manuais", "medicoes", "ajudas", "revisoes", "romaneios");
+    public static final List<String> BLOCOS = List.of("manuais", "medicoes", "ajudas", "revisoes", "romaneios", "os");
 
     private BlocosPendencias() {}
 

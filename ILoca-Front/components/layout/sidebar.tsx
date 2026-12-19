@@ -123,7 +123,7 @@ export function Sidebar({
       .then((resposta) => (resposta.ok ? resposta.json() : null))
       .then((dados) => {
         if (!ativo || !dados) return;
-        const total = ["ajudas", "documentos", "seguros", "pneus", "romaneios", "revisoes", "manuais", "contratos", "medicoesAGerar"].reduce(
+        const total = ["ajudas", "documentos", "seguros", "pneus", "romaneios", "revisoes", "manuais", "contratos", "medicoesAGerar", "os"].reduce(
           (soma, chave) => soma + (Array.isArray(dados[chave]) ? dados[chave].length : 0),
           0,
         );

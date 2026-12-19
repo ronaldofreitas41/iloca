@@ -20,6 +20,7 @@ public record PendenciasDTO(
         @JsonProperty("seguros") List<Seguro> seguros,
         @JsonProperty("pneus") List<PendenciaPneu> pneus,
         @JsonProperty("romaneios") List<Romaneio> romaneios,
+        @JsonProperty("os") List<OsAberta> os,
         @JsonProperty("acesso") Map<String, Boolean> acesso) {
 
     @Serdeable
@@ -64,6 +65,15 @@ public record PendenciasDTO(
             @JsonProperty("tipo") String tipo,
             @JsonProperty("faltaKm") Double faltaKm,
             @JsonProperty("faltaHr") Double faltaHr) {}
+
+    @Serdeable
+    public record OsAberta(
+            @JsonProperty("id") String id,
+            @JsonProperty("os_num") String osNum,
+            @JsonProperty("placa") String placa,
+            @JsonProperty("tipo") String tipo,
+            @JsonProperty("entrada") LocalDate entrada,
+            @JsonProperty("diasAberta") long diasAberta) {}
 
     @Serdeable
     public record Documento(

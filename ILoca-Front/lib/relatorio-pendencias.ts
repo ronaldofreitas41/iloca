@@ -16,6 +16,7 @@ const BLOCOS: Array<[chave: string, categoria: string, linha: (i: ItemRelatorio)
   ["ajudas", "Motorista/Corretores", (i) => [String(i.motorista ?? ""), texto(i.empresa, i.placa), i.vencimento]],
   ["documentos", "Documento da frota", (i) => [String(i.placa ?? ""), String(i.documento ?? ""), i.vencimento]],
   ["revisoes", "Revisão vencida", (i) => [String(i.placa || i.equipamento || "Sem identificação"), texto(i.placa && i.equipamento, leituraRevisao(i)), null]],
+  ["os", "OS em aberto", (i) => [String(i.os_num ?? ""), texto(i.placa, `aberta há ${i.diasAberta} dia(s)`), i.entrada]],
   ["seguros", "Seguro a vencer", (i) => [String(i.seguradora ?? ""), texto(i.numero_apolice && `apólice ${i.numero_apolice}`, ((i.placas as string[]) ?? []).join(", ")), i.data_fim]],
   ["pneus", "Entrada de pneu pendente", (i) => [String(i.os_num ?? ""), texto(i.placa), null]],
   ["romaneios", "Romaneio de reforma", (i) => [String(i.numero ?? ""), texto(i.reformadora), i.previsao_retorno]],

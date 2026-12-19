@@ -1144,7 +1144,10 @@ export type MedicaoAGerar = { id: string; numero?: string | null; contratante?: 
 
 export type PendenciaManual = { remarcacoes?: number; remarcada_em?: string | null; id: string; titulo: string; descricao?: string | null; vencimento?: string | null; responsavel?: string | null; criado_por?: string | null; criado_em?: string | null; diasParaVencer: number | null; podeExcluir: boolean; tem_foto?: boolean; prioridade?: "alta" | "media" | "baixa" };
 
+export type OsAberta = { id: string; os_num?: string | null; placa?: string | null; tipo?: string | null; entrada: string; diasAberta: number };
+
 export type DadosPendencias = {
+  os: OsAberta[];
   manuais: PendenciaManual[];
   medicoesAGerar: MedicaoAGerar[];
   contratos: ContratoAVencer[];
