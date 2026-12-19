@@ -110,6 +110,7 @@ export interface Cliente {
 }
 
 export interface Ajuda_Motorista {
+  ativo?: boolean;
   id: string;
   numero?: string | null;
   empresa: string;

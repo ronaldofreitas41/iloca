@@ -82,6 +82,9 @@ export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motor
   // na edição dá para mover o lançamento entre Motoristas e Corretores (exige permissão nos dois)
   const [tipoForm, setTipoForm] = useState<"motorista" | "corretor">(tipo);
   const [search, setSearch] = useState("");
+  // ativos e inativos ficam em listas separadas; a tela abre nos ativos
+  const [situacao, setSituacao] = useState<"ativos" | "inativos">("ativos");
+  const [alterandoId, setAlterandoId] = useState<string | null>(null);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
@@ -170,7 +173,11 @@ export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motor
     despesa_id: "",
   });
 
+  const inativa = (a: Ajuda_Motorista) => a.ativo === false;
+  const totalInativos = ajudas.filter(inativa).length;
+
   const filteredAjudas = ajudas.filter((a) => {
+    if (inativa(a) !== (situacao === "inativos")) return false;
     const term = search.toLowerCase();
     const matchesSearch =
       (a.motorista?.toLowerCase() || "").includes(term) ||
@@ -193,7 +200,7 @@ export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motor
 
   useEffect(() => {
     setPage(1);
-  }, [search, dateFrom, dateTo, pageSize]);
+  }, [search, dateFrom, dateTo, pageSize, situacao]);
 
   const paginatedAjudas = paginate(sortedAjudas, page, pageSize);
   const selecao = useSelecaoLote(sortedAjudas.map((x) => x.id));
@@ -274,6 +281,20 @@ export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motor
     } finally {
       salvandoRef.current = false;
       setSalvando(false);
+    }
+  };
+
+  const alternarAtivo = async (ajuda: Ajuda_Motorista) => {
+    const ativar = inativa(ajuda);
+    if (!ativar && !confirm(`Inativar a ajuda de ${ajuda.motorista}? Ela deixa de gerar pendência mensal.`)) return;
+    setAlterandoId(String(ajuda.id));
+    try {
+      await chamarApi(`/api/ajudas-motorista/${ajuda.id}`, "PUT", { ativo: ativar });
+      await Promise.all([fetchAjudas(), carregarPendentes()]);
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível alterar a situação da ajuda."));
+    } finally {
+      setAlterandoId(null);
     }
   };
 
@@ -435,6 +456,15 @@ export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motor
             </CardContent>
           </Card>
 
+          <div className="flex gap-2">
+            <Button type="button" variant={situacao === "ativos" ? "default" : "outline"} onClick={() => setSituacao("ativos")}>
+              Ativos ({ajudas.length - totalInativos})
+            </Button>
+            <Button type="button" variant={situacao === "inativos" ? "default" : "outline"} onClick={() => setSituacao("inativos")}>
+              Inativos ({totalInativos})
+            </Button>
+          </div>
+
           {/* Table */}
           <Card className="bg-card border-border">
             <CardHeader>
@@ -504,6 +534,9 @@ export function ComponenteAjudaMotorista({ tipo = "motorista" }: { tipo?: "motor
                         <TableCell><AutoriaCelula autoria={autoria[String(ajuda.id)]} /></TableCell>
                           <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
+                            <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled={alterandoId !== null} onClick={() => alternarAtivo(ajuda)}>
+                              {inativa(ajuda) ? "Ativar" : "Inativar"}
+                            </Button>
                             <Button
                               variant="ghost"
                               size="icon"

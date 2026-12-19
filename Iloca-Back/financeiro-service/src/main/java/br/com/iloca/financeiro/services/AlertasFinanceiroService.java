@@ -81,7 +81,7 @@ public class AlertasFinanceiroService {
         LocalDate limite = hoje.plusDays(DIAS_ANTECEDENCIA);
         List<Ajuda> saida = new ArrayList<>();
         for (AjudaMotorista a : ajudas.findByEmpresaIdOrderByIdDesc(tenant)) {
-            if (!Integer.valueOf(1).equals(a.getRecorrente()) || a.getData() == null) continue;
+            if (Boolean.FALSE.equals(a.getAtivo()) || !Integer.valueOf(1).equals(a.getRecorrente()) || a.getData() == null) continue;
             if (!AjudaMotoristaService.podeVer(s, a)) continue;
             Set<String> tratados = tratados(a);
             LocalDate base = a.getData().toLocalDate();

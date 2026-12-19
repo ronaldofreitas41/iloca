@@ -23,4 +23,5 @@ public record AjudaMotoristaRequestDTO(
         @JsonProperty("despesa_id") Object despesaId,
         @JsonProperty("meses_tratados") String mesesTratados,
         @JsonProperty("recorrente") Object recorrente,
-        @JsonProperty("tipo") String tipo) {}
+        @JsonProperty("tipo") String tipo,
+        @JsonProperty("ativo") Boolean ativo) {}

@@ -71,6 +71,10 @@ public class AjudaMotorista extends TenantEntity {
     @Column(name = "recorrente")
     private Integer recorrente;
 
+    /** Inativa sai da lista principal e não gera pendência mensal. */
+    @Column(name = "ativo", nullable = false)
+    private Boolean ativo = true;
+
     /** "motorista" ou "corretor": cada um tem a sua permissão. */
     @Column(name = "tipo", length = 20)
     private String tipo = "motorista";

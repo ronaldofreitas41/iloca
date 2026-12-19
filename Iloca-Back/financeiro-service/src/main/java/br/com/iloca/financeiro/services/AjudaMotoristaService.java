@@ -162,6 +162,7 @@ public class AjudaMotoristaService extends CrudService<AjudaMotorista, Long, Aju
         if (r.despesaId() != null) entidade.setDespesaId(Conv.longo(r.despesaId(), "despesa_id"));
         if (r.mesesTratados() != null) entidade.setMesesTratados(r.mesesTratados());
         if (r.recorrente() != null) entidade.setRecorrente(Conv.inteiro(r.recorrente(), "recorrente"));
+        if (r.ativo() != null) entidade.setAtivo(r.ativo());
     }
 
     /** Resposta completa (uso interno, sem sessão). As rotas usam {@link #responder(AjudaMotorista, Sessao)}. */
@@ -194,7 +195,8 @@ public class AjudaMotoristaService extends CrudService<AjudaMotorista, Long, Aju
                 e.getMesesTratados(),
                 e.getRecorrente(),
                 e.getTipo() == null ? MOTORISTA : e.getTipo(),
-                v);
+                v,
+                !Boolean.FALSE.equals(e.getAtivo()));
     }
 
     @Override

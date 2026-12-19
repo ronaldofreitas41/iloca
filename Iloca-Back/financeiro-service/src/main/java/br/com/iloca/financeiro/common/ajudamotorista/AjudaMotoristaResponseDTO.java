@@ -27,4 +27,5 @@ public record AjudaMotoristaResponseDTO(
         @JsonProperty("recorrente") Integer recorrente,
         @JsonProperty("tipo") String tipo,
         /** false quando o usuário não pode ver valores/telefone/dados de pagamento deste corretor (vêm nulos). */
-        @JsonProperty("valores_visiveis") boolean valoresVisiveis) {}
+        @JsonProperty("valores_visiveis") boolean valoresVisiveis,
+        @JsonProperty("ativo") boolean ativo) {}
