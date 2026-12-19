@@ -137,6 +137,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     @Override
     protected void antesDeCriar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());
+        exigirLeitura(entidade);
         plano.registrarDaOs(sessao, entidade);
         proximaDoPlano(entidade);
         sincronizarAcompanhamento(entidade);
@@ -154,6 +155,14 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         if (p == null) return;
         m.setPkm(p.km());
         m.setPhr(p.hr());
+    }
+
+    /** Toda OS, menos a de despesa, precisa do KM ou do horímetro. */
+    private static void exigirLeitura(Manutencao m) {
+        if (m.getTipo() != null && m.getTipo().trim().equalsIgnoreCase("DESPESA")) return;
+        if ((m.getKm() == null || m.getKm().signum() <= 0) && (m.getHr() == null || m.getHr().signum() <= 0)) {
+            throw ApiException.invalido("Informe o KM ou o horímetro na entrada.");
+        }
     }
 
     private static boolean preventiva(Manutencao m) {
@@ -254,6 +263,8 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
 
     @Override
     protected void antesDeAtualizar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
+        // mudança só de status não cobra a leitura das OS antigas que ficaram sem ela
+        if (r.tipo() != null || r.km() != null || r.hr() != null) exigirLeitura(entidade);
         plano.registrarDaOs(sessao, entidade);
         proximaDoPlano(entidade);
         sincronizarAcompanhamento(entidade);

@@ -600,10 +600,12 @@ export function Manutencoes() {
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
       return avisoAtencao("Na troca de pneus, informe os pneus do estoque que serão retirados.");
     }
-    // sem veículo da frota e sem leitura o Acompanhamento de Revisão não tem como ser atualizado
+    if (form.tipo !== "DESPESA" && !(Number(form.km) > 0) && !(Number(form.hr) > 0)) {
+      return avisoAtencao("Informe o KM ou o horímetro na entrada.");
+    }
+    // sem veículo da frota o Acompanhamento de Revisão não tem como ser atualizado
     if (form.tipo === "PREVENTIVA") {
       if (!form.eqId) return avisoAtencao("No plano de manutenção, selecione um veículo da frota para atualizar o Acompanhamento de Revisão.");
-      if (!form.km && !form.hr) return avisoAtencao("No plano de manutenção, informe o KM ou o horímetro atual.");
     }
 
     // o servidor recusa pedidos acima de 10 MB
@@ -1194,7 +1196,7 @@ export function Manutencoes() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">KM na entrada</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">KM na entrada{form.tipo !== "DESPESA" && " (KM ou horímetro obrigatório)"}</Label>
                   <Input type="number" value={form.km} onChange={(event) => alterarCampo("km", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
                 <div className="space-y-1.5">
