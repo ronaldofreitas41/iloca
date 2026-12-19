@@ -341,6 +341,12 @@ export const permissoesExtras: Record<
   propostas: [
     { chave: "propostas:dizeres", label: "Alterar dizeres salvos (frases para reaproveitar)" },
   ],
+  contas_pagar: [
+    { chave: "contas_pagar:estornar", label: "Estornar pagamento (pede senha e motivo)" },
+  ],
+  contas_receber: [
+    { chave: "contas_receber:estornar", label: "Estornar recebimento (pede senha e motivo)" },
+  ],
   corretores: [
     { chave: "corretores:valores", label: "Ver valores (R$), telefone e dados de pagamento" },
   ],

@@ -35,6 +35,7 @@ import { Receipt, Plus, Search, Edit, Trash2, Menu, X, CheckCircle2, RotateCcw }
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Despesa } from "@/lib/types";
+import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import {
   deleteRegistro,
   getPlacas,
@@ -78,6 +79,9 @@ export function ContasPagar() {
   const [baixaData, setBaixaData] = useState("");
   const [baixaMotivo, setBaixaMotivo] = useState("");
   const [processando, setProcessando] = useState(false);
+  const [baixaSenha, setBaixaSenha] = useState("");
+  const [podeEstornar, setPodeEstornar] = useState(false);
+  useEffect(() => setPodeEstornar(usuarioPode(usuarioLogado(), "contas_pagar:estornar")), []);
   const [renegociacao, setRenegociacao] = useState<Despesa | null>(null);
   const [reneg, setReneg] = useState({ pago: "", conta: "", data: "", restante: "", vencimento: "" });
 
@@ -265,7 +269,9 @@ export function ContasPagar() {
 
   const abrirBaixa = (tipo: "pagar" | "estornar", despesa: Despesa) => {
     setBaixa({ tipo, despesa });
-    setBaixaConta("");
+    // no estorno já vem a conta que pagou
+    setBaixaConta(tipo === "estornar" ? String(despesa.conta_banco_id ?? "") : "");
+    setBaixaSenha("");
     setBaixaValor(String(despesa.valor_pago ?? despesa.valor ?? ""));
     setBaixaData(new Date().toISOString().slice(0, 10));
     setBaixaMotivo("");
@@ -276,6 +282,7 @@ export function ContasPagar() {
     if (baixa.tipo === "pagar" && !baixaConta) return avisoAtencao("Selecione de qual conta sai o recurso.");
     if (baixa.tipo === "pagar" && !(Number(baixaValor) > 0)) return avisoAtencao("Informe o valor pago.");
     if (baixa.tipo === "estornar" && baixaMotivo.trim().length < 5) return avisoAtencao("Informe o motivo (mínimo 5 caracteres).");
+    if (baixa.tipo === "estornar" && !baixaSenha) return avisoAtencao("Informe a sua senha.");
     setProcessando(true);
     try {
       await chamarApi(`/api/despesas/${baixa.despesa.id}/acao`, "POST", {
@@ -284,6 +291,7 @@ export function ContasPagar() {
         valor_pago: Number(baixaValor),
         data_pagamento: baixaData,
         motivo: baixaMotivo,
+        senha: baixaSenha,
       });
       setBaixa(null);
       await fetchDespesas();
@@ -551,7 +559,7 @@ export function ContasPagar() {
                           >
                             <CheckCircle2 className="h-4 w-4" />
                           </Button>
-                        ) : (
+                        ) : podeEstornar && (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -839,10 +847,23 @@ export function ContasPagar() {
                     </div>
                   </>
                 ) : (
-                  <div className="space-y-2">
-                    <Label>Motivo do estorno (auditoria)</Label>
-                    <Input value={baixaMotivo} onChange={(e) => setBaixaMotivo(e.target.value)} className="bg-input border-border" />
-                  </div>
+                  <>
+                    <div className="space-y-2">
+                      <Label>Conta que terá o saldo acertado</Label>
+                      <ContaBancariaSelect value={baixaConta} onChange={setBaixaConta} />
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatCurrency(baixa.despesa.valor_pago ?? baixa.despesa.valor)} volta para o saldo desta conta e a despesa fica em aberto.
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Motivo do estorno (auditoria)</Label>
+                      <Input value={baixaMotivo} onChange={(e) => setBaixaMotivo(e.target.value)} className="bg-input border-border" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Sua senha</Label>
+                      <Input type="password" autoComplete="current-password" value={baixaSenha} onChange={(e) => setBaixaSenha(e.target.value)} className="bg-input border-border" />
+                    </div>
+                  </>
                 )}
                 <div className="flex justify-end gap-2">
                   <Button variant="outline" onClick={() => setBaixa(null)}>Cancelar</Button>

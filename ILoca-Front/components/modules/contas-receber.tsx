@@ -57,6 +57,7 @@ import {
   avisoErro,
   avisoSucesso,
 } from "@/lib/utils";
+import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
@@ -139,6 +140,9 @@ export function ContasReceber() {
   const [dataAcao, setDataAcao] = useState(hojeISO());
   const [motivo, setMotivo] = useState("");
   const [processando, setProcessando] = useState(false);
+  const [senha, setSenha] = useState("");
+  const [podeEstornar, setPodeEstornar] = useState(false);
+  useEffect(() => setPodeEstornar(usuarioPode(usuarioLogado(), "contas_receber:estornar")), []);
 
   const [manual, setManual] = useState<LancamentoManualForm | null>(null);
   const [salvandoManual, setSalvandoManual] = useState(false);
@@ -197,7 +201,9 @@ export function ContasReceber() {
 
   function abrirAcao(tipo: AcaoContaReceber, conta: ContaReceber) {
     setAcao({ tipo, conta });
-    setContaBanco("");
+    // no estorno já vem a conta que recebeu
+    setContaBanco(tipo === "estornar" ? String(conta.conta_banco_id ?? "") : "");
+    setSenha("");
     setMotivo("");
     setDataAcao(tipo === "remarcar" ? conta.data_vencimento?.slice(0, 10) || hojeISO() : hojeISO());
   }
@@ -207,6 +213,7 @@ export function ContasReceber() {
     const { tipo, conta } = acao;
     if (tipo === "receber" && !contaBanco) return avisoAtencao("Selecione a conta que recebeu.");
     if (tipo !== "receber" && motivo.trim().length < 5) return avisoAtencao("Informe o motivo (mínimo 5 caracteres).");
+    if (tipo === "estornar" && !senha) return avisoAtencao("Informe a sua senha.");
     setProcessando(true);
     try {
       await chamarApi(`/api/contas-receber/${conta.id}/acao`, "POST", {
@@ -215,6 +222,7 @@ export function ContasReceber() {
         data_recebimento: dataAcao,
         nova_data: dataAcao,
         motivo,
+        senha,
       });
       setAcao(null);
       await carregar();
@@ -438,7 +446,7 @@ export function ContasReceber() {
                                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                                 </Button>
                               )}
-                              {status === "pago" && (
+                              {status === "pago" && podeEstornar && (
                                 <Button variant="ghost" size="icon" title="Estornar recebimento" onClick={() => abrirAcao("estornar", conta)}>
                                   <RotateCcw className="h-4 w-4 text-amber-600" />
                                 </Button>
@@ -544,6 +552,12 @@ export function ContasReceber() {
                     </div>
                   </>
                 )}
+                {acao.tipo === "estornar" && (
+                  <div className="space-y-2">
+                    <Label>Conta que terá o saldo acertado</Label>
+                    <ContaBancariaSelect value={contaBanco} onChange={setContaBanco} />
+                  </div>
+                )}
                 {acao.tipo === "remarcar" && (
                   <div className="space-y-2">
                     <Label>Nova data de vencimento</Label>
@@ -554,6 +568,12 @@ export function ContasReceber() {
                   <div className="space-y-2">
                     <Label>Motivo (auditoria)</Label>
                     <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Descreva o motivo" />
+                  </div>
+                )}
+                {acao.tipo === "estornar" && (
+                  <div className="space-y-2">
+                    <Label>Sua senha</Label>
+                    <Input type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
                   </div>
                 )}
                 <div className="flex justify-end gap-2">

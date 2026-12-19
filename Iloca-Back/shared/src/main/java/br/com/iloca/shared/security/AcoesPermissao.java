@@ -28,6 +28,9 @@ public final class AcoesPermissao {
     public static final String FROTA_FOTO_INCLUIR = "frota:foto_incluir";
     public static final String FROTA_FOTO_ALTERAR = "frota:foto_alterar";
     public static final String FROTA_FOTO_EXCLUIR = "frota:foto_excluir";
+    /** Estornar pagamento ou recebimento (exige também a senha e o motivo). */
+    public static final String CONTAS_PAGAR_ESTORNAR = "contas_pagar:estornar";
+    public static final String CONTAS_RECEBER_ESTORNAR = "contas_receber:estornar";
     public static final String CORRETORES_VALORES = "corretores:valores";
     /** Salvar/excluir frases (dizeres) no banco para reaproveitar em outras propostas. */
     public static final String PROPOSTAS_DIZERES = "propostas:dizeres";
@@ -50,6 +53,8 @@ public final class AcoesPermissao {
         mapa.put("pneus", List.of(PNEUS_CADASTRAR, PNEUS_ROMANEIO, PNEUS_ROMANEIO_RETORNO, PNEUS_INUTILIZAR, PNEUS_RETORNO_ESTOQUE));
         mapa.put("manutencao", List.of(MANUTENCAO_REABRIR, MANUTENCAO_ADIAR_PLANO, MANUTENCAO_OS_PREVENTIVA, MANUTENCAO_OS_CORRETIVA, MANUTENCAO_OS_PNEUS));
         mapa.put("frota", List.of(FROTA_VENCIMENTOS, FROTA_FOTO_INCLUIR, FROTA_FOTO_ALTERAR, FROTA_FOTO_EXCLUIR));
+        mapa.put("contas_pagar", List.of(CONTAS_PAGAR_ESTORNAR));
+        mapa.put("contas_receber", List.of(CONTAS_RECEBER_ESTORNAR));
         mapa.put("corretores", List.of(CORRETORES_VALORES));
         mapa.put("propostas", List.of(PROPOSTAS_DIZERES));
         mapa.put("relatorios", RELATORIOS.stream().map(AcoesPermissao::relatorio).toList());

@@ -10,6 +10,8 @@ import br.com.iloca.financeiro.repositories.DespesaRepository;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
+import br.com.iloca.shared.security.ConfirmacaoSenha;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.sequence.SequenciaService;
 import br.com.iloca.shared.util.Conv;
@@ -32,9 +34,11 @@ public class DespesaAcoesService {
     private final ContaBancariaAcoesService contas;
     private final SequenciaService sequencias;
     private final Auditor auditor;
+    private final ConfirmacaoSenha confirmacaoSenha;
 
     public DespesaAcoesService(DespesaRepository despesas, DespesaLockRepository travadas, ContaBancariaAcoesService contas,
-                               SequenciaService sequencias, Auditor auditor) {
+                               SequenciaService sequencias, Auditor auditor, ConfirmacaoSenha confirmacaoSenha) {
+        this.confirmacaoSenha = confirmacaoSenha;
         this.despesas = despesas;
         this.travadas = travadas;
         this.contas = contas;
@@ -105,16 +109,22 @@ public class DespesaAcoesService {
     }
 
     @Transactional
-    public void estornar(Sessao s, Long id, AcaoFinanceiraRequestDTO r) {
-        Long tenant = s.exigir(RECURSO, Acao.EDITAR);
+    public void estornar(Sessao s, String authorization, Long id, AcaoFinanceiraRequestDTO r) {
+        s.exigir(RECURSO, Acao.VER);
+        Long tenant = s.exigirAcao(AcoesPermissao.CONTAS_PAGAR_ESTORNAR, "estornar pagamentos");
         String motivo = Motivos.exigir(r.motivo());
+        confirmacaoSenha.exigir(authorization, r.senha());
         Despesa d = carregar(tenant, id);
         if (!"pago".equals(d.getStatusDisp())) throw ApiException.conflito("Apenas despesas pagas podem ser estornadas.");
-        if (d.getContaBancoId() != null && d.getContaBancoId().matches("\\d+")) {
-            contas.travarOpcional(tenant, Long.valueOf(d.getContaBancoId())).ifPresent(conta -> {
-                BigDecimal devolver = d.getValorPago() != null ? d.getValorPago() : d.getValor();
-                contas.movimentar(conta, devolver, "estorno", "Estorno %s: %s".formatted(d.getNumDesp(), motivo), s, "despesa", String.valueOf(id));
-            });
+        // o saldo é acertado na conta escolhida na tela; sem escolha, na conta usada no pagamento
+        Long contaId = Conv.longo(r.contaBancoId(), "conta_banco_id");
+        if (contaId == null && d.getContaBancoId() != null && d.getContaBancoId().matches("\\d+")) contaId = Long.valueOf(d.getContaBancoId());
+        String acertada = "sem conta (saldo não alterado)";
+        if (contaId != null) {
+            ContaBancaria conta = contas.travar(tenant, contaId);
+            BigDecimal devolver = d.getValorPago() != null ? d.getValorPago() : d.getValor();
+            contas.movimentar(conta, devolver, "estorno", "Estorno %s: %s".formatted(d.getNumDesp(), motivo), s, "despesa", String.valueOf(id));
+            acertada = "saldo acertado na conta " + (conta.getNome() != null ? conta.getNome() : conta.getBanco());
         }
         d.setStatusDisp("pendente");
         d.setDataPagamento(null);
@@ -122,7 +132,7 @@ public class DespesaAcoesService {
         d.setContaBancoId(null);
         d.setContaBanco(null);
         despesas.update(d);
-        auditor.registrar(s, "ESTORNAR", "despesas", id, "%s voltou para pendente. Motivo: %s".formatted(d.getNumDesp(), motivo));
+        auditor.registrar(s, "ESTORNAR", "despesas", id, "%s voltou para pendente, %s. Motivo: %s".formatted(d.getNumDesp(), acertada, motivo));
     }
 
     /**

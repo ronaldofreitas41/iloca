@@ -11,6 +11,8 @@ import br.com.iloca.financeiro.repositories.PrejuizoRepository;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
 import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.AcoesPermissao;
+import br.com.iloca.shared.security.ConfirmacaoSenha;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.sequence.SequenciaService;
 import br.com.iloca.shared.util.Conv;
@@ -37,10 +39,12 @@ public class ContaReceberAcoesService {
     private final SequenciaService sequencias;
     private final Auditor auditor;
     private final OperacaoClient operacao;
+    private final ConfirmacaoSenha confirmacaoSenha;
 
     public ContaReceberAcoesService(ContaReceberRepository contasReceber, ContaReceberLockRepository travadas, PrejuizoRepository prejuizos,
                                     ContaBancariaAcoesService contas, SequenciaService sequencias, Auditor auditor,
-                                    OperacaoClient operacao) {
+                                    OperacaoClient operacao, ConfirmacaoSenha confirmacaoSenha) {
+        this.confirmacaoSenha = confirmacaoSenha;
         this.operacao = operacao;
         this.contasReceber = contasReceber;
         this.travadas = travadas;
@@ -68,14 +72,21 @@ public class ContaReceberAcoesService {
     }
 
     @Transactional
-    public void estornar(Sessao s, String id, AcaoFinanceiraRequestDTO r) {
-        Long tenant = s.exigir(RECURSO, Acao.EDITAR);
+    public void estornar(Sessao s, String authorization, String id, AcaoFinanceiraRequestDTO r) {
+        s.exigir(RECURSO, Acao.VER);
+        Long tenant = s.exigirAcao(AcoesPermissao.CONTAS_RECEBER_ESTORNAR, "estornar recebimentos");
         String motivo = Motivos.exigir(r.motivo());
+        confirmacaoSenha.exigir(authorization, r.senha());
         ContaReceber c = carregar(tenant, id);
         if (!"pago".equals(c.getStatus())) throw ApiException.conflito("Apenas contas recebidas podem ser estornadas.");
-        if (c.getContaBancoId() != null && c.getContaBancoId().matches("\\d+")) {
-            contas.travarOpcional(tenant, Long.valueOf(c.getContaBancoId())).ifPresent(banco ->
-                    contas.movimentar(banco, c.getValorTotal().negate(), "estorno", "Estorno recebimento %s: %s".formatted(c.getNumero(), motivo), s, "conta_receber", id));
+        // o saldo é acertado na conta escolhida na tela; sem escolha, na conta que recebeu
+        Long contaId = Conv.longo(r.contaBancoId(), "conta_banco_id");
+        if (contaId == null && c.getContaBancoId() != null && c.getContaBancoId().matches("\\d+")) contaId = Long.valueOf(c.getContaBancoId());
+        String acertada = "sem conta (saldo não alterado)";
+        if (contaId != null) {
+            var banco = contas.travar(tenant, contaId);
+            contas.movimentar(banco, c.getValorTotal().negate(), "estorno", "Estorno recebimento %s: %s".formatted(c.getNumero(), motivo), s, "conta_receber", id);
+            acertada = "saldo acertado na conta " + (banco.getNome() != null ? banco.getNome() : banco.getBanco());
         }
         boolean remarcada = c.getVencimentoOriginal() != null && c.getDataVencimento() != null
                 && !c.getVencimentoOriginal().equals(c.getDataVencimento());
@@ -90,7 +101,7 @@ public class ContaReceberAcoesService {
         c.setDataRecebimento(null);
         c.setContaBancoId(null);
         contasReceber.update(c);
-        auditor.registrar(s, "ESTORNAR", "contas_receber", id, "%s voltou para %s. Motivo: %s".formatted(c.getNumero(), c.getStatus(), motivo));
+        auditor.registrar(s, "ESTORNAR", "contas_receber", id, "%s voltou para %s, %s. Motivo: %s".formatted(c.getNumero(), c.getStatus(), acertada, motivo));
     }
 
     @Transactional
