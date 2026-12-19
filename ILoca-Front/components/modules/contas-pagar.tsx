@@ -78,6 +78,8 @@ export function ContasPagar() {
   const [baixaData, setBaixaData] = useState("");
   const [baixaMotivo, setBaixaMotivo] = useState("");
   const [processando, setProcessando] = useState(false);
+  const [renegociacao, setRenegociacao] = useState<Despesa | null>(null);
+  const [reneg, setReneg] = useState({ pago: "", conta: "", data: "", restante: "", vencimento: "" });
 
   async function fetchDespesas() {
     try {
@@ -287,6 +289,41 @@ export function ContasPagar() {
       await fetchDespesas();
     } catch (erro) {
       avisoErro(mensagemErro(erro));
+    } finally {
+      setProcessando(false);
+    }
+  };
+
+  const abrirRenegociacao = (despesa: Despesa) => {
+    setRenegociacao(despesa);
+    setReneg({ pago: "", conta: "", data: new Date().toISOString().slice(0, 10), restante: Number(despesa.valor || 0).toFixed(2), vencimento: "" });
+  };
+
+  // o restante acompanha o valor pago; depois pode ser ajustado (juros ou desconto)
+  const alterarPagoRenegociacao = (pago: string) =>
+    setReneg((r) => ({ ...r, pago, restante: Math.max(0, Number(renegociacao?.valor || 0) - (Number(pago) || 0)).toFixed(2) }));
+
+  const confirmarRenegociacao = async () => {
+    if (!renegociacao) return;
+    const pago = Number(reneg.pago) || 0;
+    if (pago >= Number(renegociacao.valor)) return avisoAtencao("O pagamento parcial precisa ser menor que o valor da conta. Para quitar, use o botão de pagamento.");
+    if (pago > 0 && !reneg.conta) return avisoAtencao("Selecione de qual conta sai o recurso.");
+    if (!(Number(reneg.restante) > 0)) return avisoAtencao("Informe o valor do restante.");
+    if (!reneg.vencimento) return avisoAtencao("Informe o vencimento do restante.");
+    setProcessando(true);
+    try {
+      await chamarApi(`/api/despesas/${renegociacao.id}/acao`, "POST", {
+        acao: "renegociar",
+        valor_pago: pago,
+        conta_banco_id: reneg.conta || null,
+        data_pagamento: reneg.data,
+        novo_saldo: Number(reneg.restante),
+        nova_data: reneg.vencimento,
+      });
+      setRenegociacao(null);
+      await fetchDespesas();
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível renegociar a despesa."));
     } finally {
       setProcessando(false);
     }
@@ -526,6 +563,11 @@ export function ContasPagar() {
                           </Button>
                         )}
                         {despesa.status_disp !== "pago" && (
+                          <Button variant="outline" size="sm" className="h-8 px-2 text-xs" onClick={() => abrirRenegociacao(despesa)}>
+                            Renegociação
+                          </Button>
+                        )}
+                        {despesa.status_disp !== "pago" && (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -715,6 +757,56 @@ export function ContasPagar() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!renegociacao} onOpenChange={(aberto) => !aberto && setRenegociacao(null)}>
+        <DialogContent className="bg-card border-border max-w-md">
+          {renegociacao && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-foreground">Renegociação</DialogTitle>
+                <DialogDescription>
+                  {renegociacao.num_desp} — {renegociacao.descricao} — {formatCurrency(renegociacao.valor)}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Pagamento parcial agora (R$)</Label>
+                  <InputMoeda value={reneg.pago} onValueChange={alterarPagoRenegociacao} className="bg-input border-border" />
+                  <p className="text-[11px] text-muted-foreground">Deixe em branco para só mudar o vencimento.</p>
+                </div>
+                {Number(reneg.pago) > 0 && (
+                  <>
+                    <div className="space-y-2">
+                      <Label>De qual conta sai o recurso?</Label>
+                      <ContaBancariaSelect value={reneg.conta} onChange={(conta) => setReneg((r) => ({ ...r, conta }))} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Data do pagamento</Label>
+                      <Input type="date" value={reneg.data} onChange={(e) => setReneg({ ...reneg, data: e.target.value })} className="bg-input border-border" />
+                    </div>
+                  </>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label>Valor do restante (R$)</Label>
+                    <InputMoeda value={reneg.restante} onValueChange={(restante) => setReneg((r) => ({ ...r, restante }))} className="bg-input border-border" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Vencimento do restante</Label>
+                    <Input type="date" value={reneg.vencimento} onChange={(e) => setReneg({ ...reneg, vencimento: e.target.value })} className="bg-input border-border" />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setRenegociacao(null)}>Cancelar</Button>
+                  <Button onClick={confirmarRenegociacao} disabled={processando}>
+                    {processando ? "Processando..." : "Confirmar renegociação"}
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!baixa} onOpenChange={(aberto) => !aberto && setBaixa(null)}>
         <DialogContent className="bg-card border-border max-w-md">
           {baixa && (
@@ -738,7 +830,7 @@ export function ContasPagar() {
                       <div className="space-y-2">
                         <Label>Valor pago (R$)</Label>
                         <InputMoeda value={baixaValor} onValueChange={(v) => setBaixaValor(v)} className="bg-input border-border" />
-                        <p className="text-[11px] text-muted-foreground">Pode diferir do previsto (juros, multa, variação).</p>
+                        <p className="text-[11px] text-muted-foreground">Quita a conta, mesmo que difira do previsto (juros, multa, desconto). Para pagar só uma parte, use Renegociação.</p>
                       </div>
                       <div className="space-y-2">
                         <Label>Data do pagamento</Label>

@@ -42,13 +42,14 @@ public class FinanceiroAcoesController {
         return Map.of("ids", despesas.lancar(Sessao.de(auth), body));
     }
 
-    /** { "acao": "baixar" | "estornar", ... } */
+    /** { "acao": "baixar" | "estornar" | "renegociar", ... } */
     @Post("/despesas/{id}/acao")
     public Ok acaoDespesa(Authentication auth, @PathVariable Long id, @Body AcaoFinanceiraRequestDTO body) {
         Sessao s = Sessao.de(auth);
         switch (nome(body)) {
             case "baixar", "pagar" -> despesas.baixar(s, id, body); // "pagar" é o nome usado pela tela
             case "estornar" -> despesas.estornar(s, id, body);
+            case "renegociar" -> despesas.renegociar(s, id, body);
             default -> throw ApiException.invalido("Ação inválida.");
         }
         return Ok.sim();

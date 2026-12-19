@@ -125,6 +125,85 @@ public class DespesaAcoesService {
         auditor.registrar(s, "ESTORNAR", "despesas", id, "%s voltou para pendente. Motivo: %s".formatted(d.getNumDesp(), motivo));
     }
 
+    /**
+     * Renegocia uma conta em aberto. Com "valor_pago", paga essa parte agora (a conta original fica paga por esse valor)
+     * e o restante vira uma nova conta com o vencimento "nova_data". Sem pagamento, só muda o vencimento e o valor.
+     * "novo_saldo" é o valor do restante (com juros ou desconto); se não vier, é o valor menos o pago.
+     */
+    @Transactional
+    public void renegociar(Sessao s, Long id, AcaoFinanceiraRequestDTO r) {
+        Long tenant = s.exigir(RECURSO, Acao.EDITAR);
+        Despesa d = carregar(tenant, id);
+        if ("pago".equals(d.getStatusDisp())) throw ApiException.conflito("Esta despesa já está paga.");
+        BigDecimal informado = Conv.decimal(r.valorPago(), "valor_pago");
+        BigDecimal pago = informado == null ? BigDecimal.ZERO : informado;
+        if (pago.signum() < 0) throw ApiException.invalido("O valor pago não pode ser negativo.");
+        if (pago.compareTo(d.getValor()) >= 0) throw ApiException.invalido("O pagamento parcial precisa ser menor que o valor da conta. Para quitar, use o botão de pagamento.");
+        BigDecimal restante = Conv.decimal(r.novoSaldo(), "novo_saldo");
+        if (restante == null) restante = d.getValor().subtract(pago);
+        if (restante.signum() <= 0) throw ApiException.invalido("Informe o valor do restante.");
+        LocalDate vencimento = Conv.data(r.novaData(), "nova_data");
+        if (vencimento == null) throw ApiException.invalido("Informe o vencimento do restante.");
+
+        BigDecimal valorAnterior = d.getValor();
+        LocalDate vencimentoAnterior = d.getDataVencimento();
+        String nota = "Renegociada em %s: valor R$ %s venc. %s".formatted(dataBr(LocalDate.now()), valorAnterior, dataBr(vencimentoAnterior));
+
+        if (pago.signum() == 0) {
+            d.setValor(restante);
+            d.setDataVencimento(vencimento);
+            d.setObservacoes(juntar(d.getObservacoes(), nota));
+            despesas.update(d);
+            auditor.registrar(s, "RENEGOCIAR", "despesas", id, "%s: R$ %s venc. %s -> R$ %s venc. %s".formatted(
+                    d.getNumDesp(), valorAnterior, vencimentoAnterior, restante, vencimento));
+            return;
+        }
+
+        Despesa resto = new Despesa();
+        resto.setEmpresaId(tenant);
+        resto.setNumDesp(sequencias.proximo(tenant, "DESP"));
+        resto.setDescricao(restanteDe(d.getDescricao()));
+        resto.setCategoria(d.getCategoria());
+        resto.setFornecedor(d.getFornecedor());
+        resto.setPlaca(d.getPlaca());
+        resto.setDataCompetencia(d.getDataCompetencia());
+        resto.setDataVencimento(vencimento);
+        resto.setValor(restante);
+        resto.setStatusDisp("pendente");
+        resto.setAntigo(d.getAntigo());
+        // os vínculos acompanham o restante: retornar medição ou desfazer ajuda continua alcançando as duas partes
+        resto.setMedicaoId(d.getMedicaoId());
+        resto.setOsId(d.getOsId());
+        resto.setOsItemId(d.getOsItemId());
+        resto.setOrigem(d.getOrigem());
+        resto.setGrupoParcela(d.getGrupoParcela());
+        resto.setParcelaNum(d.getParcelaNum());
+        resto.setParcelaTotal(d.getParcelaTotal());
+        resto.setObservacoes(juntar(d.getObservacoes(), "Restante de " + d.getNumDesp() + ". " + nota));
+        Despesa salvo = despesas.save(resto);
+
+        d.setValor(pago);
+        d.setObservacoes(juntar(d.getObservacoes(), nota + ". Pagamento parcial; restante em " + salvo.getNumDesp()));
+        despesas.update(d);
+        baixar(s, id, r);
+        auditor.registrar(s, "RENEGOCIAR", "despesas", id, "%s: R$ %s -> pago R$ %s, restante R$ %s em %s venc. %s".formatted(
+                d.getNumDesp(), valorAnterior, pago, restante, salvo.getNumDesp(), vencimento));
+    }
+
+    private static String dataBr(LocalDate data) {
+        return data == null ? "-" : data.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    private static String juntar(String atual, String nota) {
+        return atual == null || atual.isBlank() ? nota : atual + " | " + nota;
+    }
+
+    /** "Pneus" vira "Pneus (restante)", sem repetir o sufixo nem passar do tamanho da coluna. */
+    private static String restanteDe(String descricao) {
+        String base = descricao == null ? "" : descricao.replace(" (restante)", "");
+        return (base.length() > 240 ? base.substring(0, 240) : base) + " (restante)";
+    }
+
     private Despesa carregar(Long tenant, Long id) {
         return travadas.findByEmpresaIdAndIdForUpdate(tenant, id).orElseThrow(() -> ApiException.naoEncontrado("Despesa não encontrada."));
     }
