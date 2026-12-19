@@ -99,6 +99,22 @@ export function Sidebar({
   // Guarda quais grupos estão abertos.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
+  // Muda a cada gravação na API, para os alertas baixarem sem precisar trocar de tela.
+  const [versaoAlertas, setVersaoAlertas] = useState(0);
+  useEffect(() => {
+    let espera: ReturnType<typeof setTimeout>;
+    // a espera junta as várias gravações de uma exclusão em lote numa só leitura
+    const reler = () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => setVersaoAlertas((v) => v + 1), 500);
+    };
+    window.addEventListener("mh3:dados-alterados", reler);
+    return () => {
+      clearTimeout(espera);
+      window.removeEventListener("mh3:dados-alterados", reler);
+    };
+  }, []);
+
   // Alerta de pendências: soma tudo o que o usuário pode ver (ajudas, documentos, seguros, pneus, contas).
   useEffect(() => {
     if (logadoComoSuperAdmin()) return;
@@ -117,7 +133,7 @@ export function Sidebar({
     return () => {
       ativo = false;
     };
-  }, [pathname]);
+  }, [pathname, versaoAlertas]);
 
   // Alerta de contas vencidas ou a vencer em 10 dias (a pagar e a receber).
   useEffect(() => {
@@ -133,7 +149,7 @@ export function Sidebar({
     return () => {
       ativo = false;
     };
-  }, [pathname]);
+  }, [pathname, versaoAlertas]);
 
   useEffect(() => {
     try {

@@ -4,6 +4,9 @@ import { avisoErro } from "@/lib/utils";
 import { empresaDoPdf } from "@/lib/pdf/orientacao";
 import type { EmpresaOption } from "@/lib/types";
 
+/** CNPJ impresso nos PDFs quando a empresa não tem CNPJ (nem CPF) cadastrado. */
+export const CNPJ_PADRAO = "63.364.753/0001-04";
+
 function carregarImagem(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const imagem = new Image();
@@ -43,7 +46,7 @@ export async function carregarEmpresaPdf() {
     nome: empresa?.razao_social || empresa?.nome || "",
     documento: [
       empresa?.cpf ? `CPF: ${empresa.cpf}` : "",
-      empresa?.cnpj ? `CNPJ: ${empresa.cnpj}` : "",
+      empresa?.cnpj || !empresa?.cpf ? `CNPJ: ${empresa?.cnpj || CNPJ_PADRAO}` : "",
       empresa?.endereco,
       [empresa?.cidade, empresa?.estado].filter(Boolean).join("/"),
     ].filter(Boolean).join(" · "),

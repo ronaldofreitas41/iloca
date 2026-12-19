@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import { carregarLogoEmpresa, desenharLogo } from "@/lib/pdf/empresa";
+import { CNPJ_PADRAO, carregarLogoEmpresa, desenharLogo } from "@/lib/pdf/empresa";
 import autoTable from "jspdf-autotable";
 import { Proposta, EntregaPdf, OrientacaoPdf, Rgb } from "@/lib/types";
 import { entregarPdf } from "@/lib/pdf/entrega";
@@ -67,7 +67,7 @@ export async function generatePropostaPDF(
     "";
   const documentosEmpresa = [
     empresa?.cpf ? `CPF: ${empresa.cpf}` : "",
-    empresa?.cnpj || (!empresa && proposta.emitenteCnpj) ? `CNPJ: ${empresa?.cnpj || proposta.emitenteCnpj}` : "",
+    empresa?.cnpj || !empresa?.cpf ? `CNPJ: ${empresa?.cnpj || (!empresa && proposta.emitenteCnpj) || CNPJ_PADRAO}` : "",
   ].filter(Boolean);
   const enderecoEmpresa = [
     // proposta manual: só a cidade digitada

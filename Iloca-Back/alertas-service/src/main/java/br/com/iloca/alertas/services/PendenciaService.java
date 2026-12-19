@@ -109,7 +109,10 @@ public class PendenciaService {
                 .toList();
     }
 
-    /** A medição cobre o ciclo se o período dela cruza o ciclo; sem período, vale a data do lançamento. */
+    /**
+     * A medição cobre o ciclo se o período dela cruza o ciclo. Lançada sem período, o operacao-service grava o
+     * mês do lançamento: aí vale também o lançamento feito depois do fechamento do ciclo.
+     */
     static boolean cobre(OperacaoClient.MedicaoLancada m, PendenciasDTO.MedicaoAGerar c) {
         try {
             String periodo = m.periodo() == null ? "" : m.periodo().trim();
@@ -118,7 +121,11 @@ public class PendenciaService {
                 LocalDate fim = LocalDate.parse(periodo.substring(periodo.length() - 10));
                 return !fim.isBefore(c.cicloInicio()) && !inicio.isAfter(c.cicloFim());
             }
-            if (periodo.matches("\\d{4}-\\d{2}")) return periodo.equals(c.cicloFim().toString().substring(0, 7));
+            if (periodo.matches("\\d{4}-\\d{2}")) {
+                if (periodo.equals(c.cicloFim().toString().substring(0, 7))) return true;
+                // mês diferente do mês do lançamento foi informado de propósito: é de outro ciclo
+                return m.data().startsWith(periodo) && LocalDate.parse(m.data().substring(0, 10)).isAfter(c.cicloFim());
+            }
             return !LocalDate.parse(m.data().substring(0, 10)).isBefore(c.cicloInicio());
         } catch (RuntimeException dataIlegivel) {
             return false;

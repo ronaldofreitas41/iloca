@@ -128,10 +128,11 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
                 .forEach(x -> execucoes.deleteByIdAndEmpresaId(x.getId(), e.getEmpresaId()));
     }
 
+    /** Itens de um veículo; sem veículo, os de toda a frota (Acomp. Revisão). */
     @Transactional
     public List<PlanoItemResponseDTO> doVeiculo(Sessao s, Long equipamentoId) {
         Long tenant = s.exigir(recurso(), Acao.VER);
-        return calculados(tenant).stream().filter(i -> i.equipamentoId().equals(equipamentoId)).toList();
+        return calculados(tenant).stream().filter(i -> equipamentoId == null || i.equipamentoId().equals(equipamentoId)).toList();
     }
 
     /** Todos os itens da empresa já calculados (uma leitura de cada tabela). Usado também pelos alertas. */

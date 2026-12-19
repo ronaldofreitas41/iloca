@@ -6,6 +6,7 @@ import br.com.iloca.operacao.common.plano.PlanoItemResponseDTO;
 import br.com.iloca.operacao.services.PlanoManutencaoService;
 import br.com.iloca.shared.crud.Mensagem;
 import br.com.iloca.shared.security.Sessao;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.*;
 import io.micronaut.security.authentication.Authentication;
@@ -24,7 +25,7 @@ public class PlanoManutencaoController {
     }
 
     @Get
-    public List<PlanoItemResponseDTO> listar(Authentication auth, @QueryValue Long equipamentoId) {
+    public List<PlanoItemResponseDTO> listar(Authentication auth, @Nullable @QueryValue Long equipamentoId) {
         return service.doVeiculo(Sessao.de(auth), equipamentoId);
     }
 

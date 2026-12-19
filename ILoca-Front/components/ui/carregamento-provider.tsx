@@ -111,6 +111,10 @@ function instalarInterceptador() {
     }
     try {
       const resposta = await original(entrada, opcoes);
+      // Algo foi gravado: os contadores de alerta do menu precisam ser lidos de novo.
+      if (metodo !== "GET" && resposta.ok && !url.pathname.startsWith("/api/auth/")) {
+        window.dispatchEvent(new Event("mh3:dados-alterados"));
+      }
       if (ehCarga && !resposta.ok && resposta.status !== 404) {
         const causa = await extrairCausa(resposta);
         const mensagem = `Não foi possível carregar ${descreverCarga(url.pathname)}: ${causa}`;

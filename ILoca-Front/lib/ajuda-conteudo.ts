@@ -566,7 +566,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
   {
     "g": "Operacional",
     "t": "Acompanhamento de revisão",
-    "b": "A referência inicial vem do cadastro da frota. Depois, a última OS preventiva correspondente finalizada atualiza automaticamente a referência. Informe KM e horímetro atuais periodicamente no Acompanhamento de revisão. O primeiro limite atingido gera alerta nesse painel e na Gestão à Vista. Também é possível acompanhar manualmente uma placa de terceiro sem cadastrá-la na frota.",
+    "b": "Todo veículo cadastrado na Frota aparece na aba Acomp. Frota; inclua o plano de manutenção pelo botão Plano. A referência inicial vem do cadastro da frota. Depois, a última OS preventiva correspondente finalizada atualiza automaticamente a referência. Informe KM e horímetro atuais periodicamente no Acompanhamento de revisão. O primeiro limite atingido gera alerta nesse painel e na Gestão à Vista. Também é possível acompanhar manualmente uma placa de terceiro sem cadastrá-la na frota.",
     "q": [
       {
         "t": "Como é calculada a próxima revisão?",

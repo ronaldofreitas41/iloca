@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 
 import { Sidebar } from "@/components/layout/sidebar";
+import { PlanoManutencao } from "@/components/modules/plano-manutencao";
+import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { deleteRegistro, formatarTelefone, mensagemErro, avisoAtencao, avisoErro } from "@/lib/utils";
 import { PlacaInput } from "@/components/ui/placa-input";
 import { Button } from "@/components/ui/button";
@@ -56,6 +58,17 @@ const formularioInicial: RevisaoForm = {
   kmAtual: "",
   hrAtual: "",
   observacoes: "",
+};
+
+/** Item do plano de manutenção, já calculado pelo servidor. */
+type ItemPlano = { equipamentoId: number; faltaKm?: number | null; faltaHr?: number | null; vencido: boolean; adiado?: boolean };
+
+/** Veículo da frota que ainda não tem acompanhamento gravado: o registro nasce na primeira leitura salva. */
+const semRegistro = (revisao: Revisao) => String(revisao.id).startsWith("frota-");
+
+const menorFalta = (valores: (number | null | undefined)[]) => {
+  const informados = valores.filter((v): v is number => v != null);
+  return informados.length ? Math.min(...informados) : null;
 };
 
 function numero(valor?: string | number | null) {
@@ -138,6 +151,28 @@ export default function AcompRevisaoPage() {
   const [salvando, setSalvando] = useState(false);
   const [excluindoId, setExcluindoId] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [plano, setPlano] = useState<ItemPlano[]>([]);
+  const [planoDe, setPlanoDe] = useState<{ id: string | number; nome: string; km?: number | string | null; hr?: number | string | null } | null>(null);
+  const [podeVerPlano, setPodeVerPlano] = useState(false);
+
+  useEffect(() => {
+    setPodeVerPlano(usuarioPode(usuarioLogado(), "manutencao:ver"));
+  }, []);
+
+  // sem acesso à manutenção a lista segue sem a situação do plano
+  const carregarPlano = useCallback(async () => {
+    try {
+      const resposta = await fetch("/api/plano-manutencao");
+      const itens = resposta.ok ? await resposta.json() : [];
+      setPlano(Array.isArray(itens) ? itens : []);
+    } catch {
+      setPlano([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    carregarPlano();
+  }, [carregarPlano]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -318,16 +353,16 @@ export default function AcompRevisaoPage() {
 
     try {
       const response = await fetch(
-        editing ? `/api/revisoes/${editing.id}` : "/api/revisoes",
+        editing && !semRegistro(editing) ? `/api/revisoes/${editing.id}` : "/api/revisoes",
         {
-          method: editing ? "PUT" : "POST",
+          method: editing && !semRegistro(editing) ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         },
       );
       if (!response.ok)
         throw new Error("Não foi possível salvar o acompanhamento.");
-      await carregar();
+      await Promise.all([carregar(), carregarPlano()]);
       setDialogOpen(false);
     } catch (error) {
       console.error(error);
@@ -352,7 +387,16 @@ export default function AcompRevisaoPage() {
   }
 
   const registros = useMemo(() => {
-    return revisoes
+    const comAcompanhamento = new Set(
+      revisoes
+        .filter((r) => lerObservacoes(r.observacoes).origem === "frota")
+        .map((r) => String(r.equipamento_id)),
+    );
+    // todo veículo cadastrado na Frota aparece no acompanhamento, mesmo antes da primeira preventiva
+    const novos: Revisao[] = equipamentos
+      .filter((e) => !comAcompanhamento.has(String(e.id)))
+      .map((e) => ({ id: `frota-${e.id}`, equipamento_id: e.id, observacoes: JSON.stringify({ origem: "frota" }) }));
+    return [...revisoes, ...novos]
       .map((revisao) => {
         const equipamento = equipamentos.find(
           (item) => String(item.id) === String(revisao.equipamento_id),
@@ -361,19 +405,30 @@ export default function AcompRevisaoPage() {
         // vale a maior leitura entre o acompanhamento e o cadastro da frota
         const kmAtual = Math.max(numero(dados.kmAtual), numero(equipamento?.km_atual));
         const hrAtual = Math.max(numero(dados.hrAtual), numero(equipamento?.horimetro));
-        const faltaKm =
+        // com plano cadastrado, a situação vem dos itens dele (a mesma conta dos alertas)
+        const itens = dados.origem === "frota"
+          ? plano.filter((i) => String(i.equipamentoId) === String(revisao.equipamento_id))
+          : [];
+        const ativos = itens.filter((i) => !i.adiado);
+        let faltaKm =
           revisao.km_proxima == null || !kmAtual
             ? null
             : numero(revisao.km_proxima) - kmAtual;
-        const faltaHr =
+        let faltaHr =
           revisao.horas_proxima == null || !hrAtual
             ? null
             : numero(revisao.horas_proxima) - hrAtual;
-        const vencida =
+        let vencida =
           (faltaKm !== null && faltaKm <= 0) ||
           (faltaHr !== null && faltaHr <= 0) ||
           revisao.status === "vencida";
-        return { revisao, equipamento, dados, faltaKm, faltaHr, vencida };
+        if (itens.length) {
+          faltaKm = menorFalta(ativos.map((i) => i.faltaKm));
+          faltaHr = menorFalta(ativos.map((i) => i.faltaHr));
+          vencida = ativos.some((i) => i.vencido);
+        }
+        const semPlano = dados.origem === "frota" && semRegistro(revisao) && !itens.length;
+        return { revisao, equipamento, dados, faltaKm, faltaHr, vencida, semPlano };
       })
       .filter(({ dados }) => (dados.origem === "frota" ? "frota" : "terceiro") === aba)
       .filter(
@@ -385,14 +440,15 @@ export default function AcompRevisaoPage() {
             .toLowerCase()
             .includes(busca.toLowerCase()),
       );
-  }, [revisoes, equipamentos, busca, aba]);
+  }, [revisoes, equipamentos, plano, busca, aba]);
   const {
     sortedItems: registrosOrdenados,
     sortKey,
     sortDirection,
     toggleSort,
   } = useSortableData(registros);
-  const selecao = useSelecaoLote(registrosOrdenados.map((r) => String(r.revisao.id)));
+  const idsGravados = registrosOrdenados.filter((r) => !semRegistro(r.revisao)).map((r) => String(r.revisao.id));
+  const selecao = useSelecaoLote(idsGravados);
 
   const vencidas = registros.filter((item) => item.vencida).length;
 
@@ -471,7 +527,7 @@ export default function AcompRevisaoPage() {
             ))}
             <p className="text-sm text-muted-foreground">
               {aba === "frota"
-                ? "Gerado automaticamente ao lançar uma manutenção PREVENTIVA da placa. Aqui você só informa KM/horímetro atuais, motorista e responsável."
+                ? "Todo veículo da Frota aparece aqui. Inclua o plano de manutenção e informe KM/horímetro atuais, motorista e responsável."
                 : "Veículos de terceiros: lançamento manual, com última revisão e intervalo informados por você."}
             </p>
           </div>
@@ -575,7 +631,7 @@ export default function AcompRevisaoPage() {
           ) : (
             <div className="space-y-3">
             <BarraSelecaoLote selecao={selecao} modulo="acomp_revisao" nome="acompanhamento" urlDe={(id) => `/api/revisoes/${id}`} aoConcluir={() => carregar()} />
-            <SelecionarTodos selecao={selecao} ids={registrosOrdenados.map((r) => String(r.revisao.id))} />
+            <SelecionarTodos selecao={selecao} ids={idsGravados} />
             <div className="grid gap-4 xl:grid-cols-2">
               {registrosOrdenados.map(
                 ({
@@ -585,6 +641,7 @@ export default function AcompRevisaoPage() {
                   faltaKm,
                   faltaHr,
                   vencida,
+                  semPlano,
                 }) => (
                   <Card
                     key={String(revisao.id)}
@@ -593,7 +650,9 @@ export default function AcompRevisaoPage() {
                     <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border">
                       <div>
                         <CardTitle className="flex items-center gap-2 text-base">
-                          <CaixaSelecao selecao={selecao} id={String(revisao.id)} rotulo={nomeEquipamento(equipamento, dados.placaManual)} />
+                          {!semRegistro(revisao) && (
+                            <CaixaSelecao selecao={selecao} id={String(revisao.id)} rotulo={nomeEquipamento(equipamento, dados.placaManual)} />
+                          )}
                           {nomeEquipamento(equipamento, dados.placaManual)}
                         </CardTitle>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -602,6 +661,16 @@ export default function AcompRevisaoPage() {
                         </p>
                       </div>
                       <div className="flex gap-2">
+                        {dados.origem === "frota" && equipamento && podeVerPlano && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            title="Plano de manutenção deste veículo"
+                            onClick={() => setPlanoDe({ id: equipamento.id, nome: equipamento.placa || "veículo", km: equipamento.km_atual, hr: equipamento.horimetro })}
+                          >
+                            Plano
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           variant="outline"
@@ -612,7 +681,7 @@ export default function AcompRevisaoPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button
+                        {!semRegistro(revisao) && <Button
                           type="button"
                           variant="outline"
                           size="icon"
@@ -623,7 +692,7 @@ export default function AcompRevisaoPage() {
                           onClick={() => excluir(revisao)}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </Button>
+                        </Button>}
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4 pt-5">
@@ -637,7 +706,9 @@ export default function AcompRevisaoPage() {
                         )}
                         {vencida
                           ? "REVISÃO VENCIDA"
-                          : realizacaoAntiga(revisao.data_realizacao)
+                          : semPlano
+                            ? "Incluir plano de manutenção"
+                            : realizacaoAntiga(revisao.data_realizacao)
                             ? "Entrar em contato"
                             : "Em dia"}
                       </div>
@@ -937,6 +1008,14 @@ export default function AcompRevisaoPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <PlanoManutencao
+        veiculo={planoDe}
+        onFechar={() => {
+          setPlanoDe(null);
+          carregarPlano();
+        }}
+      />
     </div>
   );
 }

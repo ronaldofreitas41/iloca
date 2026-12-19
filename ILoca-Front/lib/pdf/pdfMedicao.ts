@@ -1,5 +1,5 @@
 import jsPDF from "jspdf";
-import { carregarLogoEmpresa, desenharLogo } from "@/lib/pdf/empresa";
+import { CNPJ_PADRAO, carregarLogoEmpresa, desenharLogo } from "@/lib/pdf/empresa";
 import { entregarPdf } from "@/lib/pdf/entrega";
 import autoTable from "jspdf-autotable";
 import { obterPlacasMedicao } from "@/lib/medicoes";
@@ -62,7 +62,7 @@ export async function gerarPdfMedicao(
 
   const ehParceiro = medicao.papel === "parceiro";
   const nomeEmpresa = empresa?.razao_social || empresa?.nome || "";
-  const documento = [empresa?.cpf ? `CPF: ${empresa.cpf}` : "", empresa?.cnpj ? `CNPJ: ${empresa.cnpj}` : ""];
+  const documento = [empresa?.cpf ? `CPF: ${empresa.cpf}` : "", empresa?.cnpj || !empresa?.cpf ? `CNPJ: ${empresa?.cnpj || CNPJ_PADRAO}` : ""];
   const endereco = [empresa?.endereco, [empresa?.cidade, empresa?.estado].filter(Boolean).join("/")].filter(Boolean).join(" · ");
   const contato = [empresa?.telefone, empresa?.email].filter(Boolean).join(" · ");
 
