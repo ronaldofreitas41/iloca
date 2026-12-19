@@ -68,7 +68,13 @@ public class PlanoManutencaoService extends CrudService<PlanoItem, Long, PlanoIt
     @Override
     protected void aplicar(PlanoItem e, PlanoItemRequestDTO r) {
         if (r.equipamentoId() != null && e.getId() == null) e.setEquipamentoId(Conv.longo(r.equipamentoId(), "equipamentoId"));
-        if (r.nome() != null) e.setNome(r.nome().trim());
+        if (r.nome() != null) {
+            // trocar o nome não pode virar um jeito de adiar a revisão preventiva
+            if (e.getId() != null && ehPreventiva(e.getNome()) && !ehPreventiva(r.nome())) {
+                throw ApiException.invalido("A revisão preventiva não pode ser renomeada. Exclua o item se ele não se aplica ao veículo.");
+            }
+            e.setNome(r.nome().trim());
+        }
         // texto vazio limpa o campo
         if (r.intervaloKm() != null) e.setIntervaloKm(numero(r.intervaloKm(), "intervalo em KM"));
         if (r.intervaloHr() != null) e.setIntervaloHr(numero(r.intervaloHr(), "intervalo em horas"));

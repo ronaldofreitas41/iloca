@@ -7,6 +7,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sidebar } from "@/components/layout/sidebar";
+import { ehPreventiva } from "@/components/modules/plano-manutencao";
+import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { Button } from "@/components/ui/button";
 import {
   formatCurrency,
@@ -225,6 +227,20 @@ export function Pendencias() {
     carregar();
   }, []);
 
+  /** Item do plano vencido (menos a revisão preventiva): o aviso pode ser adiado daqui mesmo. */
+  async function adiarItemPlano(id: string, nome: string) {
+    const resposta = window.prompt(`Adiar o aviso de "${nome}" por quantos dias? (1 a 30)`, "30");
+    if (resposta === null) return;
+    const dias = Number(resposta);
+    if (!Number.isInteger(dias) || dias < 1 || dias > 30) return avisoAtencao("Informe de 1 a 30 dias.");
+    try {
+      await chamarApi(`/api/plano-manutencao/${id.replace("plano-", "")}/adiar`, "POST", { dias });
+      await carregar(true);
+    } catch (e) {
+      avisoErro(mensagemErro(e, "Não foi possível adiar o aviso."));
+    }
+  }
+
   async function confirmarAjuda(ajuda: AjudaPendente) {
     const chave = `${ajuda.ajudaId}-${ajuda.mes}`;
     setConfirmando(chave);
@@ -237,6 +253,9 @@ export function Pendencias() {
       setConfirmando(null);
     }
   }
+
+  const [podeAdiar, setPodeAdiar] = useState(false);
+  useEffect(() => setPodeAdiar(usuarioPode(usuarioLogado(), "manutencao:adiar_plano")), []);
 
   const total =
     dados.ajudas.length + dados.documentos.length + dados.seguros.length + dados.pneus.length + dados.romaneios.length + dados.revisoes.length + dados.manuais.length + dados.contratos.length + dados.medicoesAGerar.length + (dados.os?.length ?? 0);
@@ -413,7 +432,14 @@ export function Pendencias() {
                     {r.faltaKm === null && r.faltaHr === null && "Marcada como vencida"}
                   </span>
                 </span>
-                {dados.acesso.acomp_revisao && <Link className="text-xs text-primary underline" href="/acomp-revisao">Abrir revisões</Link>}
+                <span className="flex items-center gap-3">
+                  {String(r.id).startsWith("plano-") && (ehPreventiva(r.tipo) ? (
+                    <span className="text-xs">Não pode ser adiada</span>
+                  ) : podeAdiar && (
+                    <Button size="sm" variant="outline" className="text-foreground" onClick={() => adiarItemPlano(String(r.id), r.tipo || "item")}>Adiar aviso</Button>
+                  ))}
+                  {dados.acesso.acomp_revisao && <Link className="text-xs text-primary underline" href="/acomp-revisao">Abrir revisões</Link>}
+                </span>
               </li>
             ))}
           </Bloco>

@@ -32,7 +32,10 @@ type Item = {
 type Execucao = { itemId: number; nome: string; osId: string; osNum?: string | null; data: string; km?: number | null; hr?: number | null; usuario?: string | null };
 type Veiculo = { id: string | number; nome: string; km?: number | string | null; hr?: number | string | null };
 
-const SUGESTOES = ["Revisão preventiva", "Óleo do motor", "Óleo da transmissão", "Óleo do diferencial", "Óleo hidráulico", "Filtros", "Correias"];
+/** Item que já vem pronto para incluir e que nunca pode ser adiado. */
+const PREVENTIVA = "Revisão preventiva";
+export const ehPreventiva = (nome?: string | null) => (nome ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().includes("preventiva");
+const SUGESTOES = [PREVENTIVA, "Óleo do motor", "Óleo da transmissão", "Óleo do diferencial", "Óleo hidráulico", "Filtros", "Correias"];
 const numero = (v?: number | null) => (v == null ? "-" : v.toLocaleString("pt-BR"));
 const buscar = <T,>(url: string) => chamarApi<T>(url, "GET", undefined, { semBarra: true });
 
@@ -64,6 +67,8 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
       ]);
       // resposta vazia pode chegar sem corpo de lista
       setItens(Array.isArray(lista) ? lista : []);
+      // veículo sem a preventiva: o formulário já abre com ela, faltando só o intervalo
+      if (!(Array.isArray(lista) && lista.some((i) => ehPreventiva(i.nome)))) setForm((f) => (f.nome ? f : { ...f, nome: PREVENTIVA }));
       setHistorico(Array.isArray(feitas) ? feitas : []);
     } catch (erro) {
       avisoErro(mensagemErro(erro, "Não foi possível carregar o plano."));
@@ -190,6 +195,9 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         {podeEditar && (
           <div className="space-y-3 rounded-md border border-border p-3">
             <p className="text-sm font-semibold">{editando ? "Alterar item" : "Incluir item"}</p>
+            {!editando && !itens.some((i) => ehPreventiva(i.nome)) && (
+              <p className="text-xs text-amber-600">A revisão preventiva ainda não está no plano: informe o intervalo e clique em Incluir. Ela não pode ser adiada.</p>
+            )}
             <div className="space-y-1">
               <Label htmlFor="plano-nome">Item *</Label>
               <Input id="plano-nome" list="plano-sugestoes" maxLength={120} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
