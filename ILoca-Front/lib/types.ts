@@ -1448,7 +1448,7 @@ export type ContaBancaria = { id: string | number; nome?: string | null; banco?:
 export type ParcelaForm = { valor: string; data_vencimento: string };
 
 export type FinanciamentoState = {
-  situacao_financeira: "Quitado" | "Financiamento";
+  situacao_financeira: "Quitado" | "Financiamento" | "Incluso na placa";
   modalidade_financiamento: string;
   banco_financiamento: string;
   entrada: string;

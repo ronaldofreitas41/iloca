@@ -334,7 +334,7 @@ export function Equipamentos() {
     const financiado = String(item.situacao_financeira ?? "").toLowerCase().startsWith("financ");
     setImplFinanceiro({
       ...financiamentoInicial(),
-      situacao_financeira: financiado ? "Financiamento" : "Quitado",
+      situacao_financeira: financiado ? "Financiamento" : String(item.situacao_financeira ?? "").toLowerCase().startsWith("incluso") ? "Incluso na placa" : "Quitado",
       modalidade_financiamento: item.modalidade_financiamento || "",
       banco_financiamento: item.banco_financiamento || "",
       entrada: item.valor_entrada == null ? "" : String(item.valor_entrada),
@@ -348,6 +348,9 @@ export function Equipamentos() {
   async function salvarImplemento() {
     if (salvandoImpl) return;
     if (!implForm.descricao.trim()) return avisoAtencao("Informe o implemento (ex.: PIPA, CONCHA 1M3).");
+    if (implFinanceiro.situacao_financeira === "Incluso na placa" && !implVeiculo) {
+      return avisoAtencao("Selecione o veículo em que o implemento está incluso.");
+    }
     setSalvandoImpl(true);
     try {
       await chamarApi(implEditing ? `/api/implementos/${implEditing.id}` : "/api/implementos", implEditing ? "PUT" : "POST", {
@@ -841,7 +844,7 @@ export function Equipamentos() {
                   <Input type="date" value={implForm.data_aquisicao} onChange={(e) => setImplForm({ ...implForm, data_aquisicao: e.target.value })} />
                 </div>
               </div>
-              <FinanciamentoForm value={implFinanceiro} onChange={setImplFinanceiro} modalidades={MODALIDADES_IMPLEMENTO} />
+              <FinanciamentoForm value={implFinanceiro} onChange={setImplFinanceiro} modalidades={MODALIDADES_IMPLEMENTO} permiteIncluso />
             </section>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setImplDialog(false)}>Cancelar</Button>

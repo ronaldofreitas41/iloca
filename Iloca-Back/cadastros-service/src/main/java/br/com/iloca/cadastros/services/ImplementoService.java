@@ -124,8 +124,16 @@ public class ImplementoService extends CrudService<Implemento, Long, ImplementoR
         return "Implemento " + entidade.getId() + " - " + entidade.getNumero();
     }
 
+    /** "Incluso na placa": financiado junto com o caminhão, então precisa estar ligado a um veículo. */
+    private static void exigirVeiculoSeIncluso(Implemento e) {
+        if ("Incluso na placa".equals(e.getSituacaoFinanceira()) && e.getEquipamentoId() == null) {
+            throw ApiException.invalido("Selecione o veículo em que o implemento está incluso.");
+        }
+    }
+
     @Override
     protected void antesDeCriar(Implemento entidade, ImplementoRequestDTO r, Sessao sessao) {
+        exigirVeiculoSeIncluso(entidade);
         if (entidade.getNumero() == null || entidade.getNumero().isBlank()) {
             entidade.setNumero(sequencias.proximo(entidade.getEmpresaId(), "IMP"));
         }
@@ -137,6 +145,8 @@ public class ImplementoService extends CrudService<Implemento, Long, ImplementoR
 
     @Override
     protected void antesDeAtualizar(Implemento entidade, ImplementoRequestDTO r, Sessao sessao) {
+        // só quando a tela mexe no financeiro: desvincular o implemento na venda do veículo não passa por aqui
+        if (r.situacaoFinanceira() != null) exigirVeiculoSeIncluso(entidade);
         if (entidade.getEquipamentoId() != null) {
             repoEquipamento.findByIdAndEmpresaId(entidade.getEquipamentoId(), entidade.getEmpresaId())
                     .orElseThrow(() -> ApiException.invalido("Vínculo inválido: equipamento_id."));

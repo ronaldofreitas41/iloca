@@ -73,10 +73,13 @@ export function FinanciamentoForm({
   value,
   onChange,
   modalidades = MODALIDADES_VEICULO,
+  permiteIncluso = false,
 }: {
   value: FinanciamentoState;
   onChange: (valor: FinanciamentoState) => void;
   modalidades?: string[];
+  /** Implemento financiado junto com o caminhão: não lança parcelas próprias. */
+  permiteIncluso?: boolean;
 }) {
   const financiado = value.situacao_financeira === "Financiamento";
   // na fábrica/vendedor o campo do banco guarda quem financiou
@@ -118,6 +121,7 @@ export function FinanciamentoForm({
             <SelectContent>
               <SelectItem value="Quitado">Quitado</SelectItem>
               <SelectItem value="Financiamento">Financiamento</SelectItem>
+              {permiteIncluso && <SelectItem value="Incluso na placa">Incluso na placa</SelectItem>}
             </SelectContent>
           </Select>
         </div>
@@ -141,6 +145,12 @@ export function FinanciamentoForm({
           </div>
         )}
       </div>
+
+      {value.situacao_financeira === "Incluso na placa" && (
+        <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+          Financiado junto com o veículo: as parcelas são as do financiamento do veículo e já contam no resultado da placa. Nada é lançado para o implemento.
+        </p>
+      )}
 
       {financiado && (
         <>
