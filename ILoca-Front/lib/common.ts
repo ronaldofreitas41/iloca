@@ -302,7 +302,7 @@ export const permissoesExtras: Record<
   manutencao: [
     { chave: "manutencao:reabrir", label: "Reabrir OS finalizada" },
     { chave: "manutencao:adiar_plano", label: "Adiar aviso do plano de manutenção (até 30 dias)" },
-    { chave: "manutencao:os_preventiva", label: "Tipo de OS: Preventiva" },
+    { chave: "manutencao:os_preventiva", label: "Tipo de OS: Plano de Manutenção" },
     { chave: "manutencao:os_corretiva", label: "Tipo de OS: Manutenção / Corretiva" },
     { chave: "manutencao:os_pneus", label: "Tipo de OS: Troca de pneus" },
   ],

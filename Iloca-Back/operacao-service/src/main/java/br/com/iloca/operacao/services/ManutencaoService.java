@@ -172,7 +172,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     private static void exigirTipoDeOs(Sessao sessao, String tipo) {
         String t = tipo == null ? "" : tipo.trim().toUpperCase();
         if (t.isEmpty()) return;
-        if (t.contains("PREVENTIVA")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PREVENTIVA, "abrir OS preventiva");
+        if (t.contains("PREVENTIVA")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PREVENTIVA, "abrir OS de Plano de Manutenção");
         else if (t.contains("PNEU")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PNEUS, "abrir OS de troca de pneus");
         else sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_CORRETIVA, "abrir OS de manutenção/corretiva");
     }

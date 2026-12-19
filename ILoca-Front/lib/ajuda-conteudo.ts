@@ -515,11 +515,11 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
   {
     "g": "Operacional",
     "t": "Plano de manutenção e OS",
-    "b": "Na frota, abra Plano e cadastre cada item e intervalo de KM e/ou horas. Exemplo ilustrativo: óleo de transmissão a cada 10.000 km ou 2.000 horas. Use OS preventiva para serviços do plano e finalize a OS para atualizar a próxima revisão. Corretiva é para falhas e quebras. Troca de pneus é a modalidade para retirada de pneus do estoque.",
+    "b": "Na frota, abra Plano e cadastre cada item e intervalo de KM e/ou horas. Exemplo ilustrativo: óleo de transmissão a cada 10.000 km ou 2.000 horas. Use OS de Plano de Manutenção para serviços do plano e finalize a OS para atualizar a próxima revisão. Corretiva é para falhas e quebras. Troca de pneus é a modalidade para retirada de pneus do estoque.",
     "q": [
       {
         "t": "O que é manutenção preventiva?",
-        "b": "É a manutenção programada conforme o plano cadastrado. Exemplo: troca de óleo em intervalo definido pela empresa conforme orientação técnica. Registre a OS preventiva e finalize após a execução. A última OS preventiva finalizada fornece a referência para a próxima revisão."
+        "b": "É a manutenção programada conforme o plano cadastrado. Exemplo: troca de óleo em intervalo definido pela empresa conforme orientação técnica. Registre a OS de Plano de Manutenção e finalize após a execução. A última OS de Plano de Manutenção finalizada fornece a referência para a próxima revisão."
       },
       {
         "t": "O que é manutenção corretiva?",
@@ -530,7 +530,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
         "b": "Na frota, abra o plano do veículo. Cadastre o item e intervalo em KM e/ou horas. Exemplo didático: 10.000 km ou 500 horas. Para máquina controlada por horas, informe apenas o intervalo aplicável. Use a recomendação técnica real do equipamento, não os valores deste exemplo."
       },
       {
-        "t": "Por que finalizar a OS preventiva?",
+        "t": "Por que finalizar a OS de Plano de Manutenção?",
         "b": "A OS aberta não comprova que o serviço foi concluído. Finalize após executar e conferir KM ou horas. O cálculo utiliza a última preventiva finalizada e o intervalo do plano de manutenção."
       },
       {
@@ -566,18 +566,18 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
   {
     "g": "Operacional",
     "t": "Acompanhamento de revisão",
-    "b": "Todo veículo cadastrado na Frota aparece na aba Acomp. Frota; inclua o plano de manutenção pelo botão Plano. A referência inicial vem do cadastro da frota. Depois, a última OS preventiva correspondente finalizada atualiza automaticamente a referência. Informe KM e horímetro atuais periodicamente no Acompanhamento de revisão. O primeiro limite atingido gera alerta nesse painel e na Gestão à Vista. Também é possível acompanhar manualmente uma placa de terceiro sem cadastrá-la na frota.",
+    "b": "Todo veículo cadastrado na Frota aparece na aba Acomp. Frota; inclua o plano de manutenção pelo botão Plano. A referência inicial vem do cadastro da frota. Depois, a última OS de Plano de Manutenção correspondente finalizada atualiza automaticamente a referência. Informe KM e horímetro atuais periodicamente no Acompanhamento de revisão. O primeiro limite atingido gera alerta nesse painel e na Gestão à Vista. Também é possível acompanhar manualmente uma placa de terceiro sem cadastrá-la na frota.",
     "q": [
       {
         "t": "Como é calculada a próxima revisão?",
-        "b": "Última OS preventiva finalizada: 120.000 km. Intervalo do plano: 10.000 km. Próxima revisão: 130.000 km. No acompanhamento, informe KM atual: 128.000 km, faltam 2.000 km. Ao atingir 130.000 km, gera alerta na Gestão à Vista. Se houver limite em horas também, vale o primeiro atingido."
+        "b": "Última OS de Plano de Manutenção finalizada: 120.000 km. Intervalo do plano: 10.000 km. Próxima revisão: 130.000 km. No acompanhamento, informe KM atual: 128.000 km, faltam 2.000 km. Ao atingir 130.000 km, gera alerta na Gestão à Vista. Se houver limite em horas também, vale o primeiro atingido."
       },
       {
         "t": "Como acompanhar veículo de parceiro?",
         "b": "Para equipamento não cadastrado na frota, utilize acompanhamento manual. Informe e atualize os dados de revisão e leitura conforme o controle disponível. Não espere a integração automática de OS da frota própria."
       },
       {
-        "t": "O que acontece após finalizar uma OS preventiva?",
+        "t": "O que acontece após finalizar uma OS de Plano de Manutenção?",
         "b": "Exemplo: revisão realizada a 1.000 km e 200 horas. Ao finalizar a OS, esses valores passam a aparecer como última revisão. Com intervalo ilustrativo de 1.000 km ou 200 horas, a próxima revisão será a 2.000 km ou 400 horas. Continue atualizando as leituras; não precisa recriar o plano."
       },
       {

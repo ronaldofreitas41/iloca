@@ -61,7 +61,7 @@ const formularioInicial: RevisaoForm = {
 };
 
 /** Item do plano de manutenção, já calculado pelo servidor. */
-type ItemPlano = { equipamentoId: number; faltaKm?: number | null; faltaHr?: number | null; vencido: boolean; adiado?: boolean };
+type ItemPlano = { equipamentoId: number; nome: string; faltaKm?: number | null; faltaHr?: number | null; vencido: boolean; adiado?: boolean };
 
 /** Veículo da frota que ainda não tem acompanhamento gravado: o registro nasce na primeira leitura salva. */
 const semRegistro = (revisao: Revisao) => String(revisao.id).startsWith("frota-");
@@ -247,7 +247,7 @@ export default function AcompRevisaoPage() {
         placaManual: "",
         ultimaRevisaoKm: String(ultima.km || ""),
         ultimaRevisaoHr: String(ultima.hr || ""),
-        observacoes: `Última OS preventiva: ${ultima.osNum || "não informada"}`,
+        observacoes: `Última OS de plano: ${ultima.osNum || "não informada"}`,
       }));
     }
 
@@ -308,7 +308,7 @@ export default function AcompRevisaoPage() {
     setDialogOpen(true);
   }
 
-  /** Acompanhamento da frota é gerado pela Manutenção preventiva: só leituras e contatos são editáveis. */
+  /** Acompanhamento da frota é gerado pela OS de Plano de Manutenção: só leituras e contatos são editáveis. */
   const editandoFrota = editing ? lerObservacoes(editing.observacoes).origem === "frota" : false;
 
   async function salvar() {
@@ -392,7 +392,7 @@ export default function AcompRevisaoPage() {
         .filter((r) => lerObservacoes(r.observacoes).origem === "frota")
         .map((r) => String(r.equipamento_id)),
     );
-    // todo veículo cadastrado na Frota aparece no acompanhamento, mesmo antes da primeira preventiva
+    // todo veículo cadastrado na Frota aparece no acompanhamento, mesmo antes da primeira OS de plano
     const novos: Revisao[] = equipamentos
       .filter((e) => !comAcompanhamento.has(String(e.id)))
       .map((e) => ({ id: `frota-${e.id}`, equipamento_id: e.id, observacoes: JSON.stringify({ origem: "frota" }) }));
@@ -428,7 +428,8 @@ export default function AcompRevisaoPage() {
           vencida = ativos.some((i) => i.vencido);
         }
         const semPlano = dados.origem === "frota" && semRegistro(revisao) && !itens.length;
-        return { revisao, equipamento, dados, faltaKm, faltaHr, vencida, semPlano };
+        const aRealizar = itens.filter((i) => i.vencido).map((i) => i.nome);
+        return { revisao, equipamento, dados, faltaKm, faltaHr, vencida, semPlano, aRealizar };
       })
       .filter(({ dados }) => (dados.origem === "frota" ? "frota" : "terceiro") === aba)
       .filter(
@@ -585,7 +586,7 @@ export default function AcompRevisaoPage() {
               <div className="flex flex-col gap-2 md:items-end">
                 <p className="text-sm text-muted-foreground">
                   Frota: a próxima revisão vem do Plano de Manutenção do veículo
-                  (base no maior KM/horímetro lançado em OS preventiva).
+                  (base no maior KM/horímetro lançado em OS de Plano de Manutenção).
                 </p>
                 <SortableListControls
                   options={[
@@ -642,6 +643,7 @@ export default function AcompRevisaoPage() {
                   faltaHr,
                   vencida,
                   semPlano,
+                  aRealizar,
                 }) => (
                   <Card
                     key={String(revisao.id)}
@@ -656,7 +658,7 @@ export default function AcompRevisaoPage() {
                           {nomeEquipamento(equipamento, dados.placaManual)}
                         </CardTitle>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          Última OS preventiva:{" "}
+                          Última OS de plano:{" "}
                           {dados.ultimaOs || "Não informada"}
                         </p>
                       </div>
@@ -712,6 +714,9 @@ export default function AcompRevisaoPage() {
                             ? "Entrar em contato"
                             : "Em dia"}
                       </div>
+                      {aRealizar.length > 0 && (
+                        <p className="text-sm font-semibold text-destructive">Plano a realizar: {aRealizar.join(", ")}</p>
+                      )}
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="rounded-lg bg-muted/50 p-3">
                           <p className="text-xs text-muted-foreground">
@@ -863,7 +868,7 @@ export default function AcompRevisaoPage() {
               />
             </div>
             <div className="border-t border-border pt-4 sm:col-span-2">
-              <p className="text-sm font-semibold">Última revisão preventiva</p>
+              <p className="text-sm font-semibold">Última revisão do plano</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Pode ser lançada manualmente quando não houver registro
                 anterior.

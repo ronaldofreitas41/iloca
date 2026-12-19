@@ -131,7 +131,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         <DialogHeader>
           <DialogTitle>Plano de manutenção — {veiculo?.nome}</DialogTitle>
           <DialogDescription>
-            A contagem começa no KM/horímetro da Frota e passa a valer a partir da última OS preventiva, que reinicia todos os itens. O alerta usa a maior leitura entre a Frota e o Acompanhamento de Revisão. Itens vencidos (exceto a revisão preventiva) podem ter o aviso adiado por até 30 dias, renovável.
+            A contagem começa no KM/horímetro da Frota e passa a valer a partir da última OS de Plano de Manutenção, que reinicia todos os itens. O alerta usa a maior leitura entre a Frota e o Acompanhamento de Revisão. Itens vencidos (exceto a revisão preventiva) podem ter o aviso adiado por até 30 dias, renovável.
           </DialogDescription>
         </DialogHeader>
 
@@ -224,26 +224,33 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
   );
 }
 
-/** Na OS preventiva: avisa que os itens do plano do veículo serão reiniciados. */
-export function PlanoNaOS({ equipamentoId }: { equipamentoId: string }) {
-  const [total, setTotal] = useState(0);
+/** Na OS: alerta os itens do plano que venceram com o KM/horímetro atual ou o informado na própria OS. */
+export function PlanoNaOS({ equipamentoId, km, hr, ehPlano }: { equipamentoId: string; km?: string | number; hr?: string | number; ehPlano: boolean }) {
+  const [itens, setItens] = useState<Item[]>([]);
 
   useEffect(() => {
     let ativo = true;
-    setTotal(0);
+    setItens([]);
     if (!equipamentoId) return;
     buscar<Item[]>(`/api/plano-manutencao?equipamentoId=${equipamentoId}`)
-      .then((lista) => ativo && Array.isArray(lista) && setTotal(lista.length))
+      .then((lista) => ativo && Array.isArray(lista) && setItens(lista))
       .catch(() => undefined);
     return () => {
       ativo = false;
     };
   }, [equipamentoId]);
 
-  if (!total) return null;
+  const passou = (leitura: string | number | undefined, base?: number | null, intervalo?: number | null) =>
+    base != null && Boolean(intervalo) && Number(leitura) >= base + Number(intervalo);
+  const vencidos = itens.filter((i) => i.vencido || passou(km, i.ultimaKm, i.intervaloKm) || passou(hr, i.ultimaHr, i.intervaloHr));
+
+  if (!itens.length || (!ehPlano && !vencidos.length)) return null;
   return (
-    <p className="rounded-lg border border-border p-3 text-xs text-muted-foreground sm:col-span-2">
-      Plano de manutenção: ao salvar, os itens do plano ({total}) recomeçam a contar do KM/horímetro desta OS.
-    </p>
+    <div className={`rounded-lg border p-3 text-xs sm:col-span-2 ${vencidos.length ? "border-red-300 bg-red-50 text-red-800" : "border-border text-muted-foreground"}`}>
+      <p className="font-semibold">
+        {vencidos.length ? `Plano a realizar: ${vencidos.map((i) => i.nome).join(", ")}` : "Nenhum item do plano vencido."}
+      </p>
+      {ehPlano && <p>Ao salvar, os itens do plano ({itens.length}) recomeçam a contar do KM/horímetro desta OS.</p>}
+    </div>
   );
 }

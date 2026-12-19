@@ -142,7 +142,7 @@ const OPCOES_STATUS_OS = [
 ];
 
 const ROTULO_TIPO_OS: Record<string, string> = {
-  PREVENTIVA: "Preventiva",
+  PREVENTIVA: "Plano de Manutenção",
   "MANUTENÇÃO": "Manutenção / Corretiva",
   "TROCA DE PNEUS": "Troca de pneus",
 };
@@ -582,8 +582,8 @@ export function Manutencoes() {
     }
     // sem veículo da frota e sem leitura o Acompanhamento de Revisão não tem como ser atualizado
     if (form.tipo === "PREVENTIVA") {
-      if (!form.eqId) return avisoAtencao("Na preventiva, selecione um veículo da frota para atualizar o Acompanhamento de Revisão.");
-      if (!form.km && !form.hr) return avisoAtencao("Na preventiva, informe o KM ou o horímetro atual.");
+      if (!form.eqId) return avisoAtencao("No plano de manutenção, selecione um veículo da frota para atualizar o Acompanhamento de Revisão.");
+      if (!form.km && !form.hr) return avisoAtencao("No plano de manutenção, informe o KM ou o horímetro atual.");
     }
 
     // o servidor recusa pedidos acima de 10 MB
@@ -1084,7 +1084,7 @@ export function Manutencoes() {
                   <Select value={form.tipo} onValueChange={(value) => alterarCampo("tipo", value)}>
                     <SelectTrigger className="h-10 bg-muted/20"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="PREVENTIVA">Preventiva</SelectItem>
+                      <SelectItem value="PREVENTIVA">Plano de Manutenção</SelectItem>
                       <SelectItem value="MANUTENÇÃO">Manutenção / Corretiva</SelectItem>
                       <SelectItem value="TROCA DE PNEUS">Troca de pneus</SelectItem>
                     </SelectContent>
@@ -1175,7 +1175,7 @@ export function Manutencoes() {
                   <Input type="number" value={form.hr} onChange={(event) => alterarCampo("hr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
 
-                {form.tipo === "PREVENTIVA" && <PlanoNaOS equipamentoId={form.eqId} />}
+                <PlanoNaOS equipamentoId={form.eqId} km={form.km} hr={form.hr} ehPlano={form.tipo === "PREVENTIVA"} />
 
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Custo desta OS</Label>

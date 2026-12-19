@@ -187,7 +187,7 @@ export async function printManutencaoPDF(
 
   const fields: [string, string][] = [
     ["Nº OS", os.osNum || `OS-${os.id}`],
-    ["TIPO", os.tipo || "—"],
+    ["TIPO", os.tipo === "PREVENTIVA" ? "PLANO DE MANUTENÇÃO" : os.tipo || "—"],
     ["VEÍCULO / EQUIPAMENTO", os.placa || os.eqLbl || "—"],
     ["STATUS", os.status || "—"],
     ["ENTRADA | SAÍDA", `${dataCurta(os.en)} | ${dataCurta(os.sa)}`],
