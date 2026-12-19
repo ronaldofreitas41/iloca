@@ -22,12 +22,15 @@ import {
   GripVertical,
   Menu,
   Plus,
+  Printer,
   Search,
   Trash2,
   X,
 } from "lucide-react";
 import type { ChecklistModel, ChecklistItemTela } from "@/lib/types";
 import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
+import { gerarPdfChecklist } from "@/lib/pdf/pdfChecklist";
+import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 
 const emptyModel = { nome: "", categoria: "" };
 
@@ -86,6 +89,16 @@ export function ComponenteChecklist() {
     toggleSort,
   } = useSortableData(modelosFiltrados);
   const selecao = useSelecaoLote(modelosOrdenados.map((m) => m.id));
+
+  async function imprimir(escolhidos: ChecklistModel[]) {
+    const orientacao = await escolherOrientacaoPdf({ empresa: true });
+    if (!orientacao) return;
+    try {
+      await gerarPdfChecklist(escolhidos, itens, orientacao);
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível gerar o checklist para impressão."));
+    }
+  }
 
   function openNewModel() {
     setEditingModel(null);
@@ -223,7 +236,15 @@ export function ComponenteChecklist() {
           </div>
           <div className="space-y-3">
             <BarraSelecaoLote selecao={selecao} modulo="checklist" nome="modelo" urlDe={(id) => `/api/checklists/${id}`} aoConcluir={() => fetchData()} />
-            {modelosOrdenados.length > 0 && <SelecionarTodos selecao={selecao} ids={modelosOrdenados.map((m) => m.id)} />}
+            {modelosOrdenados.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SelecionarTodos selecao={selecao} ids={modelosOrdenados.map((m) => m.id)} />
+                <Button type="button" variant="outline" size="sm" disabled={selecao.quantidade === 0} onClick={() => imprimir(modelosOrdenados.filter((m) => selecao.marcado(m.id)))}>
+                  <Printer className="mr-1 h-4 w-4" />
+                  Imprimir selecionados{selecao.quantidade ? ` (${selecao.quantidade})` : ""}
+                </Button>
+              </div>
+            )}
             {modelosOrdenados.map((modelo) => {
               const modeloItens = itens.filter((item) => item.checklist_id === modelo.id);
               return (
@@ -242,6 +263,7 @@ export function ComponenteChecklist() {
                     </div>
                     <div className="flex items-center gap-2 text-[10px]">
                       <span className="text-slate-400">{modeloItens.length} itens</span>
+                      <button type="button" onClick={() => imprimir([modelo])} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-600 hover:bg-slate-100">Imprimir</button>
                       <button type="button" onClick={() => openEditModel(modelo)} className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 font-semibold text-orange-500 hover:bg-orange-100">✎ Editar</button>
                       <button type="button" disabled={deletingId !== null} onClick={() => handleDeleteModel(modelo.id)} className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-500 hover:bg-rose-100 disabled:opacity-50">Excluir</button>
                     </div>
