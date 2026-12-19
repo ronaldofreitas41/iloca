@@ -307,6 +307,25 @@ export async function deleteRegistros(urls: string[]): Promise<number> {
   return excluidos;
 }
 
+/** Implementos sem vínculo com veículo: o código automático (IMP-000001) faz o papel da placa nas despesas e OS. */
+export async function getImplementosAvulsos(): Promise<{ numero: string; descricao: string }[]> {
+  try {
+    const token = getToken();
+    const res = await fetch("/api/implementos", {
+      credentials: "include",
+      headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    });
+    const corpo = await res.json();
+    const lista = corpo?.data || corpo;
+    if (!res.ok || !Array.isArray(lista)) return [];
+    return lista
+      .filter((i: { numero?: string | null; equipamento_id?: unknown }) => i.numero && !i.equipamento_id)
+      .map((i: { numero: string; descricao?: string | null }) => ({ numero: i.numero, descricao: i.descricao ?? "" }));
+  } catch {
+    return [];
+  }
+}
+
 export async function getPlacas(): Promise<string[]> {
   try {
     const token = getToken();

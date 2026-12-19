@@ -161,12 +161,18 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         m.setPhr(p.hr());
     }
 
-    /** Toda OS, menos a de despesa, precisa do KM ou do horímetro. */
+    /** Toda OS precisa do KM ou do horímetro, menos a de despesa e a de implemento sem veículo (só gera despesa). */
     private static void exigirLeitura(Manutencao m) {
         if (m.getTipo() != null && m.getTipo().trim().equalsIgnoreCase("DESPESA")) return;
+        if (implementoAvulso(m)) return;
         if ((m.getKm() == null || m.getKm().signum() <= 0) && (m.getHr() == null || m.getHr().signum() <= 0)) {
             throw ApiException.invalido("Informe o KM ou o horímetro na entrada.");
         }
+    }
+
+    /** Implemento sem placa: a OS vai pelo código automático (IMP-000001), sem veículo da frota. */
+    private static boolean implementoAvulso(Manutencao m) {
+        return (m.getEqId() == null || m.getEqId().isBlank()) && m.getPlaca() != null && m.getPlaca().matches("IMP-\\d+");
     }
 
     private static boolean preventiva(Manutencao m) {

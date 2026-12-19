@@ -70,6 +70,7 @@ import {
   lerImagemComprimida,
   avisoAtencao,
   avisoErro,
+  getImplementosAvulsos,
 } from "@/lib/utils";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { printManutencaoPDF } from "@/lib/pdf/pdfManutencao";
@@ -179,6 +180,10 @@ export function Manutencoes() {
   const [salvando, setSalvando] = useState(false);
   const [usuarioLogado, setUsuarioLogado] = useState("");
   const [podeReabrir, setPodeReabrir] = useState(false);
+  const [implementosAvulsos, setImplementosAvulsos] = useState<{ numero: string; descricao: string }[]>([]);
+  useEffect(() => {
+    getImplementosAvulsos().then(setImplementosAvulsos);
+  }, []);
   const [reabertura, setReabertura] = useState<ManutencaoApi | null>(null);
   const [motivoReabertura, setMotivoReabertura] = useState("");
 
@@ -614,6 +619,10 @@ export function Manutencoes() {
     event.target.value = "";
   }
 
+  const implementoAvulso = !form.eqId && /^IMP-\d+$/.test(form.placa);
+  // despesa e implemento sem veículo não têm KM nem horímetro
+  const exigeLeitura = form.tipo !== "DESPESA" && !implementoAvulso;
+
   async function salvar() {
     if (salvando) return;
     if (!form.placa) return avisoAtencao("Selecione a placa do veículo cadastrado na frota.");
@@ -621,7 +630,7 @@ export function Manutencoes() {
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
       return avisoAtencao("Na troca de pneus, informe os pneus do estoque que serão retirados.");
     }
-    if (form.tipo !== "DESPESA" && !(Number(form.km) > 0) && !(Number(form.hr) > 0)) {
+    if (exigeLeitura && !(Number(form.km) > 0) && !(Number(form.hr) > 0)) {
       return avisoAtencao("Informe o KM ou o horímetro na entrada.");
     }
     // sem veículo da frota o Acompanhamento de Revisão não tem como ser atualizado
@@ -1111,7 +1120,8 @@ export function Manutencoes() {
                       if (equipamento) {
                         selecionarEquipamento(String(equipamento.id));
                       } else {
-                        setForm((atual) => ({ ...atual, eqId: "", eqLbl: "", placa }));
+                        const implemento = implementosAvulsos.find((i) => i.numero === placa);
+                        setForm((atual) => ({ ...atual, eqId: "", eqLbl: implemento?.descricao ?? "", placa, ...(implemento ? { km: "", hr: "" } : {}) }));
                       }
                     }}
                     disabled={carregandoEquipamentos}
@@ -1123,6 +1133,11 @@ export function Manutencoes() {
                     {Array.from(new Set(equipamentos.map((equipamento) => equipamento.placa).filter((placa): placa is string => Boolean(placa)))).map((placa) => (
                       <option key={placa} value={placa}>
                         {placa}
+                      </option>
+                    ))}
+                    {implementosAvulsos.map((i) => (
+                      <option key={i.numero} value={i.numero}>
+                        {i.numero} — {i.descricao || "implemento"}
                       </option>
                     ))}
                   </select>
@@ -1217,7 +1232,7 @@ export function Manutencoes() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">KM na entrada{form.tipo !== "DESPESA" && " (KM ou horímetro obrigatório)"}</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">KM na entrada{exigeLeitura && " (KM ou horímetro obrigatório)"}</Label>
                   <Input type="number" value={form.km} onChange={(event) => alterarCampo("km", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
                 <div className="space-y-1.5">

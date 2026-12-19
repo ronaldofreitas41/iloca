@@ -40,6 +40,7 @@ import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import {
   deleteRegistro,
   getPlacas,
+  getImplementosAvulsos,
   formatCurrency,
   dataCurta,
   chamarApi,
@@ -102,7 +103,7 @@ export function ContasPagar() {
 
   useEffect(() => {
     fetchDespesas();
-    getPlacas().then(setPlacas);
+    Promise.all([getPlacas(), getImplementosAvulsos()]).then(([frota, avulsos]) => setPlacas([...frota, ...avulsos.map((i) => i.numero)]));
   }, []);
 
   const [formData, setFormData] = useState({
@@ -762,7 +763,7 @@ export function ContasPagar() {
               <RateioPlacas linhas={rateio} onChange={setRateio} placas={placas} total={totalDespesa} />
             ) : (
               <div className="space-y-2">
-                <Label htmlFor="placa" className="text-foreground">Placa (opcional)</Label>
+                <Label htmlFor="placa" className="text-foreground">Placa ou código do implemento (opcional)</Label>
                 <Input
                   id="placa"
                   list="placas-form"

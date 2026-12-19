@@ -248,7 +248,8 @@ export function Equipamentos() {
   }
 
   async function salvar() {
-    if (!form.placa.trim() && !form.serie.trim() && !form.frota.trim()) return avisoAtencao("Informe a identificação do veículo (placa, série ou nº da frota).");
+    // veículo novo sem placa nem série recebe o código automático; na edição ele não pode ficar sem identificação
+    if (editing && !form.placa.trim() && !form.serie.trim() && !form.frota.trim()) return avisoAtencao("Informe a identificação do veículo (placa, série ou nº da frota).");
     const obrigatorios = [
       ["empresa_emitente_id", "Empresa do grupo"],
       ["chassi", "Chassi"],
@@ -643,7 +644,7 @@ export function Equipamentos() {
               </div>
               <div className="space-y-2">
                 <Label>Nº da frota</Label>
-                <Input value={form.frota} onChange={(e) => campo("frota", e.target.value)} />
+                <Input value={form.frota} placeholder={editing ? "" : "Automático se ficar em branco"} onChange={(e) => campo("frota", e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label>Situação</Label>

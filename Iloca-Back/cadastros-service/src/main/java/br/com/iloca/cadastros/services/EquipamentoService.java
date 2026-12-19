@@ -2,6 +2,7 @@ package br.com.iloca.cadastros.services;
 
 import io.micronaut.serde.annotation.Serdeable;
 import java.math.BigDecimal;
+import br.com.iloca.shared.sequence.SequenciaService;
 import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.AcoesPermissao;
 import io.micronaut.transaction.annotation.Transactional;
@@ -36,8 +37,10 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
 
     private final EquipamentoRepository repository;
     private final FinanciamentoProducer producer;
+    private final SequenciaService sequencias;
 
-    public EquipamentoService(EquipamentoRepository repository, Auditor auditor, FinanciamentoProducer producer) {
+    public EquipamentoService(EquipamentoRepository repository, Auditor auditor, FinanciamentoProducer producer, SequenciaService sequencias) {
+        this.sequencias = sequencias;
         super(repository, auditor, "frota");
         this.repository = repository;
         this.producer = producer;
@@ -265,6 +268,10 @@ public class EquipamentoService extends CrudService<Equipamento, Long, Equipamen
         exigir(r.kmAtual(), "KM");
         exigir(r.horimetro(), "Horímetro");
         validar(entidade);
+        // código automático do veículo, quando o nº da frota não é informado
+        if (entidade.getFrota() == null || entidade.getFrota().isBlank()) {
+            entidade.setFrota(sequencias.proximo(entidade.getEmpresaId(), "FRT"));
+        }
     }
 
     @Override
