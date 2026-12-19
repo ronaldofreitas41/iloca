@@ -2,7 +2,7 @@
 
 import { NomeCadastroInput, useNomesCadastro, nomeNoCadastro } from "@/components/ui/nome-cadastro-input";
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Menu, Plus, RotateCcw, ShoppingCart, Trash2, X } from "lucide-react";
+import { CheckCircle2, FileText, Menu, Plus, RotateCcw, ShoppingCart, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,8 @@ import {
   formatarTelefone,
 } from "@/lib/utils";
 import type { ItemCompra } from "@/lib/types";
+import { gerarPdfListaCompras } from "@/lib/pdf/pdfListaCompras";
+import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
 import { BarraSelecaoLote, CaixaSelecao, SelecionarTodos, useSelecaoLote } from "@/components/ui/selecao-lote";
 
 const SEM_FORNECEDOR = "Sem fornecedor";
@@ -62,6 +64,17 @@ export function ListaCompras() {
   const selecao = useSelecaoLote(idsVisiveis);
 
   const pendentes = itens.filter((i) => i.status !== "comprada").length;
+
+  /** O relatório leva o que está na tela: com "Mostrar já comprados" marcado, eles também saem. */
+  async function relatorio(selecionados: [string, ItemCompra[]][]) {
+    const orientacao = await escolherOrientacaoPdf({ empresa: true });
+    if (!orientacao) return;
+    try {
+      await gerarPdfListaCompras(selecionados, orientacao);
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível gerar o relatório."));
+    }
+  }
 
   async function salvar() {
     if (!form.descricao.trim()) return avisoAtencao("Informe a descrição do item.");
@@ -138,15 +151,21 @@ export function ListaCompras() {
             </button>
             <h1 className="truncate text-lg font-bold tracking-tight sm:text-2xl">Lista de Compras</h1>
           </div>
-          <Button
-            onClick={() => {
-              setForm({ ...vazio, data: hojeISO() });
-              setDialogOpen(true);
-            }}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Novo item
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => relatorio(grupos)} disabled={grupos.length === 0}>
+              <FileText className="mr-2 h-4 w-4" />
+              Relatório geral
+            </Button>
+            <Button
+              onClick={() => {
+                setForm({ ...vazio, data: hojeISO() });
+                setDialogOpen(true);
+              }}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Novo item
+            </Button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
@@ -171,11 +190,15 @@ export function ListaCompras() {
 
           {grupos.map(([fornecedor, lista]) => (
             <Card key={fornecedor}>
-              <CardHeader>
+              <CardHeader className="flex flex-row items-center justify-between gap-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <ShoppingCart className="h-4 w-4 text-primary" />
                   {fornecedor} ({lista.length})
                 </CardTitle>
+                <Button size="sm" variant="outline" onClick={() => relatorio([[fornecedor, lista]])}>
+                  <FileText className="mr-1 h-4 w-4" />
+                  Relatório
+                </Button>
               </CardHeader>
               <CardContent>
                 <ul className="divide-y divide-border">

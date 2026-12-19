@@ -490,7 +490,9 @@ export function Vendas() {
             />
           </div>
           <BarraSelecaoLote selecao={selecao} modulo="venda_avaria" nome="venda" urlDe={(id) => `/api/vendas/${id}`} aoConcluir={() => fetchVendas()} />
-          <div className="bg-card rounded-lg border border-border overflow-hidden">
+          <div className="bg-card rounded-lg border border-border overflow-x-auto">
+            {/* as colunas têm largura fixa: em tela estreita a lista rola para o lado */}
+            <div className="min-w-[1040px]">
             {/* Cabeçalho da tabela */}
             <div className="grid grid-cols-[24px_90px_1fr_100px_60px_110px_130px_140px_auto] gap-2 px-4 py-2 border-b border-border bg-muted/30 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
               <div><SelecionarTodos selecao={selecao} ids={vendasOrdenadas.map((v) => v.id)} semTexto /></div>
@@ -689,6 +691,7 @@ export function Vendas() {
                 </div>
               );
             })}
+            </div>
           </div>
         </main>
       </div>
