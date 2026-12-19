@@ -8,5 +8,8 @@ public final class Topics {
     /** Publicado pelo cadastros-service quando um veículo/implemento financiado recebe as parcelas. */
     public static final String FINANCIAMENTO_GERADO = "iloca.financiamento.gerado";
 
+    /** Publicado pelo cadastros-service quando um veículo da frota é vendido. */
+    public static final String ATIVO_VENDIDO = "iloca.ativo.vendido";
+
     private Topics() {}
 }

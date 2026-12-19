@@ -388,7 +388,7 @@ export function ContasReceber() {
                           <TableCell className="font-mono text-xs">
                             {conta.numero || "-"}
                             <span className="block font-sans text-[11px] text-muted-foreground">
-                              {conta.medicao_id ? "Origem: medição" : conta.venda_id ? "Origem: venda" : conta.prejuizo_id ? "Origem: renegociação" : "Lançamento manual"}
+                              {conta.medicao_id ? "Origem: medição" : String(conta.venda_id ?? "").startsWith("AT-") ? "Origem: venda de ativo" : conta.venda_id ? "Origem: venda" : conta.prejuizo_id ? "Origem: renegociação" : "Lançamento manual"}
                             </span>
                           </TableCell>
                           <TableCell className="w-64 min-w-48 max-w-64 whitespace-normal break-words text-xs" title={conta.observacoes || undefined}>
@@ -443,7 +443,7 @@ export function ContasReceber() {
                                   <RotateCcw className="h-4 w-4 text-amber-600" />
                                 </Button>
                               )}
-                              {status === "pendente" && !conta.medicao_id && !conta.venda_id && !conta.prejuizo_id && (
+                              {status === "pendente" && !conta.medicao_id && (!conta.venda_id || String(conta.venda_id).startsWith("AT-")) && !conta.prejuizo_id && (
                                 <Button variant="ghost" size="icon" title="Excluir lançamento manual" disabled={deletingId === conta.id} onClick={() => excluir(conta.id)}>
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>

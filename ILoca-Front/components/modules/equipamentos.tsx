@@ -1,6 +1,7 @@
 "use client";
 
 import { PlanoManutencao } from "@/components/modules/plano-manutencao";
+import { VendaAtivo } from "@/components/modules/venda-ativo";
 import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
@@ -124,6 +125,7 @@ export function Equipamentos() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
+  const [vendendo, setVendendo] = useState<(typeof equipamentos)[number] | null>(null);
   const [planoDe, setPlanoDe] = useState<{ id: string | number; nome: string; km?: number | string | null; hr?: number | string | null } | null>(null);
 
   // Implemento em edição dentro do veículo
@@ -504,6 +506,13 @@ export function Equipamentos() {
                               <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Plano de manutenção deste veículo" onClick={() => setPlanoDe({ id: eq.id, nome: eq.placa || eq.frota || "veículo", km: eq.km_atual, hr: eq.horimetro })}>
                                 Plano
                               </Button>
+                              {String(eq.status ?? "").toLowerCase() === "vendido" ? (
+                                <span className="rounded bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">Vendido</span>
+                              ) : (
+                                <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Venda de ativo" onClick={() => setVendendo(eq)}>
+                                  Vender
+                                </Button>
+                              )}
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600" onClick={() => editar(eq)}>
                                 <Edit className="h-4 w-4" />
                               </Button>
@@ -827,6 +836,13 @@ export function Equipamentos() {
       </Dialog>
 
       <PlanoManutencao veiculo={planoDe} onFechar={() => setPlanoDe(null)} />
+
+      <VendaAtivo
+        veiculo={vendendo}
+        implementos={vendendo ? implementos.filter((i) => String(i.equipamento_id) === String(vendendo.id)) : []}
+        onFechar={() => setVendendo(null)}
+        onVendido={carregar}
+      />
     </div>
   );
 }

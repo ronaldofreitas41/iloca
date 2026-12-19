@@ -61,7 +61,7 @@ public class AlertasCadastrosService {
         List<Documento> saida = new ArrayList<>();
         for (Map<String, Object> e : jdbc.linhas("""
                 SELECT id, placa, cronotacografo_venc, inmetro_venc, outros_nome, outros_venc, vencimento_licenca_antt
-                FROM equipamentos WHERE empresa_id = ?
+                FROM equipamentos WHERE empresa_id = ? AND lower(coalesce(status, '')) <> 'vendido'
                   AND (cronotacografo_venc < ? OR inmetro_venc < ? OR outros_venc < ? OR vencimento_licenca_antt < ?)
                 ORDER BY placa""", tenant, exclusivo, exclusivo, exclusivo, exclusivo)) {
             String id = String.valueOf(e.get("id"));

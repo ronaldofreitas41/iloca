@@ -160,6 +160,7 @@ public class PendenciaService {
         List<Revisao> saida = new ArrayList<>();
         for (OperacaoClient.RevisaoBruta r : brutas) {
             Map<String, Object> eq = r.equipamentoId() == null ? null : porId.get(r.equipamentoId());
+            if (eq != null && "vendido".equalsIgnoreCase(String.valueOf(eq.get("status")))) continue; // saiu da frota
             String placa = eq == null ? null : (String) eq.get("placa");
             // máquinas e equipamentos sem placa: vale o ID digitado no acompanhamento
             if (placa == null || placa.isBlank()) placa = r.identificacao();

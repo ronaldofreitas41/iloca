@@ -71,6 +71,8 @@ const menorFalta = (valores: (number | null | undefined)[]) => {
   return informados.length ? Math.min(...informados) : null;
 };
 
+const vendido = (e?: EquipamentoRevisao) => String((e as { status?: string } | undefined)?.status ?? "").toLowerCase() === "vendido";
+
 function numero(valor?: string | number | null) {
   const resultado = Number(valor);
   return Number.isFinite(resultado) ? resultado : 0;
@@ -394,7 +396,7 @@ export default function AcompRevisaoPage() {
     );
     // todo veículo cadastrado na Frota aparece no acompanhamento, mesmo antes da primeira OS de plano
     const novos: Revisao[] = equipamentos
-      .filter((e) => !comAcompanhamento.has(String(e.id)))
+      .filter((e) => !comAcompanhamento.has(String(e.id)) && !vendido(e))
       .map((e) => ({ id: `frota-${e.id}`, equipamento_id: e.id, observacoes: JSON.stringify({ origem: "frota" }) }));
     return [...revisoes, ...novos]
       .map((revisao) => {
@@ -431,6 +433,7 @@ export default function AcompRevisaoPage() {
         const aRealizar = itens.filter((i) => i.vencido).map((i) => i.nome);
         return { revisao, equipamento, dados, faltaKm, faltaHr, vencida, semPlano, aRealizar };
       })
+      .filter(({ equipamento }) => !vendido(equipamento))
       .filter(({ dados }) => (dados.origem === "frota" ? "frota" : "terceiro") === aba)
       .filter(
         ({ equipamento, dados }) =>

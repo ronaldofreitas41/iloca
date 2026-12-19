@@ -23,9 +23,19 @@ public class EquipamentoController {
 
     private final EquipamentoFotoService fotos;
 
-    public EquipamentoController(EquipamentoService service, EquipamentoFotoService fotos) {
+    private final br.com.iloca.cadastros.services.VendaAtivoService vendas;
+
+    public EquipamentoController(EquipamentoService service, EquipamentoFotoService fotos,
+                                 br.com.iloca.cadastros.services.VendaAtivoService vendas) {
         this.service = service;
+        this.vendas = vendas;
         this.fotos = fotos;
+    }
+
+    @Post("/{id}/venda")
+    public Mensagem vender(Authentication auth, @PathVariable Long id, @Body br.com.iloca.cadastros.common.equipamento.VendaAtivoRequestDTO body) {
+        vendas.vender(Sessao.de(auth), id, body);
+        return new Mensagem("Venda registrada.");
     }
 
     @Get("/{id}/fotos")

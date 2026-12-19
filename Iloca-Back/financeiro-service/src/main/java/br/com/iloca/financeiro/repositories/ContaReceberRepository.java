@@ -11,4 +11,6 @@ public interface ContaReceberRepository extends TenantRepository<ContaReceber, S
 
     /** Contas ligadas a uma inadimplência: a de origem e as parcelas negociadas. */
     List<ContaReceber> findByEmpresaIdAndPrejuizoId(Long empresaId, Long prejuizoId);
+
+    List<ContaReceber> findByEmpresaIdAndVendaId(Long empresaId, String vendaId);
 }
