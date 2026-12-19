@@ -168,12 +168,13 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         }
     }
 
-    /** Cada tipo de OS tem o seu interruptor em Permissões (preventiva, manutenção/corretiva, troca de pneus). */
+    /** Cada tipo de OS tem o seu interruptor em Permissões (preventiva, manutenção/corretiva, troca de pneus, despesa). */
     private static void exigirTipoDeOs(Sessao sessao, String tipo) {
         String t = tipo == null ? "" : tipo.trim().toUpperCase();
         if (t.isEmpty()) return;
         if (t.contains("PREVENTIVA")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PREVENTIVA, "abrir OS de Plano de Manutenção");
         else if (t.contains("PNEU")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_PNEUS, "abrir OS de troca de pneus");
+        else if (t.equals("DESPESA")) sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_DESPESA, "abrir OS de despesa");
         else sessao.exigirAcao(AcoesPermissao.MANUTENCAO_OS_CORRETIVA, "abrir OS de manutenção/corretiva");
     }
 

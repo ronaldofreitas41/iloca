@@ -146,6 +146,7 @@ const ROTULO_TIPO_OS: Record<string, string> = {
   PREVENTIVA: "Plano de Manutenção",
   "MANUTENÇÃO": "Manutenção / Corretiva",
   "TROCA DE PNEUS": "Troca de pneus",
+  DESPESA: "Despesa",
 };
 
 function statusDaOS(status?: string | null) {
@@ -1112,6 +1113,7 @@ export function Manutencoes() {
                       <SelectItem value="PREVENTIVA">Plano de Manutenção</SelectItem>
                       <SelectItem value="MANUTENÇÃO">Manutenção / Corretiva</SelectItem>
                       <SelectItem value="TROCA DE PNEUS">Troca de pneus</SelectItem>
+                      <SelectItem value="DESPESA">Despesa</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

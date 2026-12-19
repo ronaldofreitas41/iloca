@@ -305,6 +305,7 @@ export const permissoesExtras: Record<
     { chave: "manutencao:os_preventiva", label: "Tipo de OS: Plano de Manutenção" },
     { chave: "manutencao:os_corretiva", label: "Tipo de OS: Manutenção / Corretiva" },
     { chave: "manutencao:os_pneus", label: "Tipo de OS: Troca de pneus" },
+    { chave: "manutencao:os_despesa", label: "Tipo de OS: Despesa" },
   ],
   frota: [
     { chave: "frota:vencimentos", label: "Alterar datas de vencimento (tacógrafo, INMETRO, ANTT e outros)" },

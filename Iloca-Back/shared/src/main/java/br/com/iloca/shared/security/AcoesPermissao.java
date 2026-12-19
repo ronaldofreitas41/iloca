@@ -23,6 +23,7 @@ public final class AcoesPermissao {
     public static final String MANUTENCAO_OS_PREVENTIVA = "manutencao:os_preventiva";
     public static final String MANUTENCAO_OS_CORRETIVA = "manutencao:os_corretiva";
     public static final String MANUTENCAO_OS_PNEUS = "manutencao:os_pneus";
+    public static final String MANUTENCAO_OS_DESPESA = "manutencao:os_despesa";
     /** Alterar datas de vencimento do veículo (tacógrafo, INMETRO, CRLV, seguro e outros). */
     public static final String FROTA_VENCIMENTOS = "frota:vencimentos";
     public static final String FROTA_FOTO_INCLUIR = "frota:foto_incluir";
@@ -51,7 +52,8 @@ public final class AcoesPermissao {
     public static Map<String, List<String>> porModulo() {
         Map<String, List<String>> mapa = new LinkedHashMap<>();
         mapa.put("pneus", List.of(PNEUS_CADASTRAR, PNEUS_ROMANEIO, PNEUS_ROMANEIO_RETORNO, PNEUS_INUTILIZAR, PNEUS_RETORNO_ESTOQUE));
-        mapa.put("manutencao", List.of(MANUTENCAO_REABRIR, MANUTENCAO_ADIAR_PLANO, MANUTENCAO_OS_PREVENTIVA, MANUTENCAO_OS_CORRETIVA, MANUTENCAO_OS_PNEUS));
+        mapa.put("manutencao", List.of(MANUTENCAO_REABRIR, MANUTENCAO_ADIAR_PLANO, MANUTENCAO_OS_PREVENTIVA, MANUTENCAO_OS_CORRETIVA, MANUTENCAO_OS_PNEUS,
+                MANUTENCAO_OS_DESPESA));
         mapa.put("frota", List.of(FROTA_VENCIMENTOS, FROTA_FOTO_INCLUIR, FROTA_FOTO_ALTERAR, FROTA_FOTO_EXCLUIR));
         mapa.put("contas_pagar", List.of(CONTAS_PAGAR_ESTORNAR));
         mapa.put("contas_receber", List.of(CONTAS_RECEBER_ESTORNAR));
