@@ -2,6 +2,7 @@
 
 import { PlanoManutencao } from "@/components/modules/plano-manutencao";
 import { VendaAtivo } from "@/components/modules/venda-ativo";
+import { HistoricoVeiculo, arquivado, DIAS_ATE_ARQUIVAR } from "@/components/modules/historico-veiculo";
 import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
@@ -113,6 +114,8 @@ export function Equipamentos() {
   const [empresas, setEmpresas] = useState<EmpresaEquipamento[]>([]);
   const [implementos, setImplementos] = useState<Implemento[]>([]);
   const [search, setSearch] = useState("");
+  const [verArquivados, setVerArquivados] = useState(false);
+  const [historicoDe, setHistoricoDe] = useState<EquipamentoApi | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -158,13 +161,15 @@ export function Equipamentos() {
     return e ? e.razao_social || e.nome : "-";
   };
 
+  const arquivados = equipamentos.filter(arquivado).length;
   const filtrados = equipamentos.filter((e) => {
+    if (arquivado(e) !== verArquivados) return false;
     const termo = search.toLowerCase();
     return [e.placa, e.frota, e.tipo, e.marca, e.modelo, e.status]
       .some((v) => (v?.toLowerCase() || "").includes(termo));
   });
   const { sortedItems, sortKey, sortDirection, toggleSort } = useSortableData(filtrados);
-  useEffect(() => setPage(1), [search, pageSize]);
+  useEffect(() => setPage(1), [search, pageSize, verArquivados]);
   const paginados = paginate(sortedItems, page, pageSize);
   const selecao = useSelecaoLote(sortedItems.map((x) => x.id));
 
@@ -441,8 +446,14 @@ export function Equipamentos() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <Truck className="h-5 w-5 text-primary" />
-                Veículos cadastrados ({filtrados.length})
+                {verArquivados ? "Veículos arquivados" : "Veículos cadastrados"} ({filtrados.length})
               </CardTitle>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setVerArquivados((v) => !v)}>
+                  {verArquivados ? "Voltar para a frota" : `Consultar arquivados (${arquivados})`}
+                </Button>
+                {verArquivados && <span className="text-xs text-muted-foreground">Vendidos há mais de {DIAS_ATE_ARQUIVAR} dias.</span>}
+              </div>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -507,7 +518,12 @@ export function Equipamentos() {
                                 Plano
                               </Button>
                               {String(eq.status ?? "").toLowerCase() === "vendido" ? (
-                                <span className="rounded bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">Vendido</span>
+                                <>
+                                  <span className="rounded bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">Vendido</span>
+                                  <Button variant="outline" size="sm" className="h-8 px-2 text-xs" title="Despesas e manutenções deste veículo" onClick={() => setHistoricoDe(eq)}>
+                                    Histórico
+                                  </Button>
+                                </>
                               ) : (
                                 <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Venda de ativo" onClick={() => setVendendo(eq)}>
                                   Vender
@@ -836,6 +852,7 @@ export function Equipamentos() {
       </Dialog>
 
       <PlanoManutencao veiculo={planoDe} onFechar={() => setPlanoDe(null)} />
+      <HistoricoVeiculo veiculo={historicoDe} onFechar={() => setHistoricoDe(null)} />
 
       <VendaAtivo
         veiculo={vendendo}
