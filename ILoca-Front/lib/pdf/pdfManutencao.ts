@@ -30,7 +30,7 @@ function formatCost(value?: string | null) {
   return formatarReais(lerNumero(value));
 }
 
-function getChecklist(value: unknown): ChecklistEntry[] {
+export function getChecklist(value: unknown): ChecklistEntry[] {
   const parsed = parseJson(value);
   const root = parsed && typeof parsed === "object" && !Array.isArray(parsed)
     ? parsed as Record<string, unknown>
@@ -62,7 +62,7 @@ function getChecklist(value: unknown): ChecklistEntry[] {
   });
 }
 
-function getProducts(value: unknown): ProductEntry[] {
+export function getProducts(value: unknown): ProductEntry[] {
   const parsed = parseJson(value);
   const root = parsed && typeof parsed === "object" && !Array.isArray(parsed)
     ? parsed as Record<string, unknown>

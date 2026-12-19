@@ -1,9 +1,10 @@
 "use client";
 
 import { PlanoNaOS } from "@/components/modules/plano-manutencao";
+import { gerarRelatorioManutencao } from "@/lib/pdf/pdfRelatorioManutencao";
 import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
-import {
+import { FileText,
   Calculator,
   Check,
   Edit,
@@ -435,6 +436,24 @@ export function Manutencoes() {
       avisoErro(error instanceof Error ? error.message : "Não foi possível carregar a manutenção.");
     } finally {
       setCarregandoDetalheId(null);
+    }
+  }
+
+  /** Sai com as OS que estão na tela: mês, status e busca. Com OS marcadas, só as marcadas. */
+  async function gerarRelatorio() {
+    const marcadas = manutencoesOrdenadas.filter((m) => selecao.marcado(m.id));
+    const lista = marcadas.length ? marcadas : manutencoesOrdenadas;
+    const orientacao = await escolherOrientacaoPdf({ empresa: true });
+    if (!orientacao) return;
+    const filtros = [
+      mes ? `Mês ${mes.split("-").reverse().join("/")}` : "Todos os meses",
+      marcadas.length ? "OS selecionadas" : filtroStatus === "pendentes" ? "Em aberto" : filtroStatus === "concluidas" ? "Finalizadas" : "Todos os status",
+      busca.trim() ? `busca "${busca.trim()}"` : "",
+    ].filter(Boolean).join(" · ");
+    try {
+      await gerarRelatorioManutencao(lista, filtros, orientacao);
+    } catch (error) {
+      avisoErro(error instanceof Error ? error.message : "Não foi possível gerar o relatório.");
     }
   }
 
@@ -926,13 +945,19 @@ export function Manutencoes() {
             </h1>
           </div>
 
-          <Button
-            onClick={novaManutencao}
-            className="h-10"
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            Nova manutenção
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={gerarRelatorio} disabled={filtradas.length === 0} className="h-10">
+              <FileText className="mr-1.5 h-4 w-4" />
+              Relatório
+            </Button>
+            <Button
+              onClick={novaManutencao}
+              className="h-10"
+            >
+              <Plus className="mr-1.5 h-4 w-4" />
+              Nova manutenção
+            </Button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-375 space-y-6 p-4 sm:p-6 lg:p-9">
