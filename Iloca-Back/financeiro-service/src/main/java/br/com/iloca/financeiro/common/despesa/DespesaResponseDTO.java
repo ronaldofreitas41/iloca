@@ -32,4 +32,5 @@ public record DespesaResponseDTO(
         @JsonProperty("antigo") Boolean antigo,
         @JsonProperty("num_desp") String numDesp,
         @JsonProperty("os_id") String osId,
-        @JsonProperty("os_item_id") String osItemId) {}
+        @JsonProperty("os_item_id") String osItemId,
+        @JsonProperty("rateio") java.util.List<RateioItem> rateio) {}

@@ -1,6 +1,7 @@
 package br.com.iloca.financeiro.services;
 
 import br.com.iloca.financeiro.common.despesa.Despesa;
+import br.com.iloca.financeiro.common.despesa.Rateio;
 import br.com.iloca.financeiro.common.despesa.DespesaRequestDTO;
 import br.com.iloca.financeiro.common.despesa.DespesaResponseDTO;
 import br.com.iloca.financeiro.repositories.DespesaRepository;
@@ -16,10 +17,12 @@ import br.com.iloca.shared.sequence.SequenciaService;
 public class DespesaService extends CrudService<Despesa, Long, DespesaRequestDTO, DespesaResponseDTO> {
 
     private final SequenciaService sequencias;
+    private final RateioJson rateios;
 
-    public DespesaService(DespesaRepository repository, Auditor auditor, SequenciaService sequencias) {
+    public DespesaService(DespesaRepository repository, Auditor auditor, SequenciaService sequencias, RateioJson rateios) {
         super(repository, auditor, "contas_pagar");
         this.sequencias = sequencias;
+        this.rateios = rateios;
     }
 
     @Override
@@ -48,6 +51,13 @@ public class DespesaService extends CrudService<Despesa, Long, DespesaRequestDTO
         if (r.numDesp() != null) entidade.setNumDesp(r.numDesp());
         if (r.osId() != null) entidade.setOsId(r.osId());
         if (r.osItemId() != null) entidade.setOsItemId(r.osItemId());
+        // lista vazia desfaz o rateio; ausente mantém, desde que o valor continue fechando com as placas
+        if (r.rateio() != null) {
+            entidade.setRateio(r.rateio().isEmpty() ? null : rateios.texto(Rateio.validar(r.rateio(), entidade.getValor())));
+        } else if (r.valor() != null && entidade.getRateio() != null) {
+            Rateio.validar(rateios.ler(entidade.getRateio()), entidade.getValor());
+        }
+        if (entidade.getRateio() != null) entidade.setPlaca(null);
     }
 
     @Override
@@ -76,7 +86,8 @@ public class DespesaService extends CrudService<Despesa, Long, DespesaRequestDTO
                 entidade.getAntigo(),
                 entidade.getNumDesp(),
                 entidade.getOsId(),
-                entidade.getOsItemId());
+                entidade.getOsItemId(),
+                rateios.ler(entidade.getRateio()));
     }
 
     @Override

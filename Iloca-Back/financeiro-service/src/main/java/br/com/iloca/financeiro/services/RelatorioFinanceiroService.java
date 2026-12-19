@@ -134,10 +134,17 @@ public class RelatorioFinanceiroService {
         List<Map<String, Object>> linhas = new ArrayList<>();
         for (Map<String, Object> d : jdbc.linhas("""
                 SELECT * FROM (
-                  SELECT UPPER(REGEXP_REPLACE(placa, '[^A-Za-z0-9]', '', 'g')) AS placa,
+                  SELECT UPPER(REGEXP_REPLACE(COALESCE(r.placa, d.placa), '[^A-Za-z0-9]', '', 'g')) AS placa,
                     COALESCE(data_competencia, data_vencimento) AS data, num_desp AS numero, descricao, categoria, fornecedor,
-                    status_disp AS status, CASE WHEN status_disp = 'pago' THEN COALESCE(valor_pago, valor) ELSE valor END AS valor, id
-                  FROM despesas WHERE empresa_id = ? AND status_disp <> 'cancelado'
+                    status_disp AS status,
+                    ROUND((CASE WHEN status_disp = 'pago' THEN COALESCE(valor_pago, valor) ELSE valor END)
+                          * COALESCE(r.valor / NULLIF(r.total, 0), 1), 2) AS valor, id
+                  FROM despesas d
+                  LEFT JOIN LATERAL (
+                    SELECT x.placa, x.valor, SUM(x.valor) OVER () AS total
+                    FROM jsonb_to_recordset(d.rateio::jsonb) AS x(placa text, valor numeric)
+                  ) r ON TRUE
+                  WHERE empresa_id = ? AND status_disp <> 'cancelado'
                 ) d
                 WHERE d.placa <> '' AND d.data >= ? AND d.data < ? AND (? = '' OR d.placa = ?)
                 ORDER BY d.placa, d.data, d.id""", t, p.inicio(), p.fimExclusivo(), filtro, filtro)) {

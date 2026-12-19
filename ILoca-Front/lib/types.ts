@@ -70,6 +70,7 @@ export interface Despesa {
   conta_banco_id: string | null;
   conta_banco: string | null;
   placa: string | null;
+  rateio?: { placa: string; valor: number }[] | null;
   antigo: boolean;
   num_desp: string | null;
   valor_pago?: string | number | null;

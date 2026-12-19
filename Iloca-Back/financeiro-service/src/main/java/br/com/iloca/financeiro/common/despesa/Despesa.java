@@ -93,6 +93,10 @@ public class Despesa extends TenantEntity {
     @Column(name = "os_item_id", length = 50)
     private String osItemId;
 
+    /** Divisão entre placas em JSON; quando existe, "placa" fica vazia. */
+    @Column(name = "rateio", columnDefinition = "text")
+    private String rateio;
+
     @PreUpdate
     void tocarAtualizadoEm() {
         this.atualizadoEm = LocalDateTime.now();

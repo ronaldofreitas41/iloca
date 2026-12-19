@@ -18,4 +18,5 @@ public record DespesaParceladaRequestDTO(
         @JsonProperty("observacoes") String observacoes,
         @JsonProperty("placa") String placa,
         @JsonProperty("origem") String origem,
-        @JsonProperty("parcelas") List<ParcelaDTO> parcelas) {}
+        @JsonProperty("parcelas") List<ParcelaDTO> parcelas,
+        @JsonProperty("rateio") List<RateioItem> rateio) {}

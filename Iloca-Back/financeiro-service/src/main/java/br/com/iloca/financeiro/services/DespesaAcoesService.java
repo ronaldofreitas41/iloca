@@ -5,6 +5,8 @@ import br.com.iloca.financeiro.common.acao.AcaoFinanceiraRequestDTO.ParcelaDTO;
 import br.com.iloca.financeiro.common.contabancaria.ContaBancaria;
 import br.com.iloca.financeiro.common.despesa.Despesa;
 import br.com.iloca.financeiro.common.despesa.DespesaParceladaRequestDTO;
+import br.com.iloca.financeiro.common.despesa.Rateio;
+import br.com.iloca.financeiro.common.despesa.RateioItem;
 import br.com.iloca.financeiro.repositories.DespesaLockRepository;
 import br.com.iloca.financeiro.repositories.DespesaRepository;
 import br.com.iloca.shared.error.ApiException;
@@ -35,9 +37,12 @@ public class DespesaAcoesService {
     private final SequenciaService sequencias;
     private final Auditor auditor;
     private final ConfirmacaoSenha confirmacaoSenha;
+    private final RateioJson rateios;
 
     public DespesaAcoesService(DespesaRepository despesas, DespesaLockRepository travadas, ContaBancariaAcoesService contas,
-                               SequenciaService sequencias, Auditor auditor, ConfirmacaoSenha confirmacaoSenha) {
+                               SequenciaService sequencias, Auditor auditor, ConfirmacaoSenha confirmacaoSenha,
+                               RateioJson rateios) {
+        this.rateios = rateios;
         this.confirmacaoSenha = confirmacaoSenha;
         this.despesas = despesas;
         this.travadas = travadas;
@@ -55,6 +60,17 @@ public class DespesaAcoesService {
         int total = Math.max(parcelas.size(), 1);
         String grupo = total > 1 ? "G" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase() : null;
         List<Long> ids = new ArrayList<>();
+        // o rateio é informado sobre o total do boleto; cada parcela recebe a mesma proporção
+        List<RateioItem> rateio = null;
+        if (r.rateio() != null && !r.rateio().isEmpty()) {
+            BigDecimal soma = BigDecimal.ZERO;
+            for (Object bruto : parcelas.isEmpty() ? java.util.Collections.singletonList(r.valor()) : parcelas.stream().map(ParcelaDTO::valor).toList()) {
+                BigDecimal v = Conv.decimal(bruto, "valor");
+                if (v == null || v.signum() <= 0) throw ApiException.invalido("Informe o valor de todos os pagamentos.");
+                soma = soma.add(v);
+            }
+            rateio = Rateio.validar(r.rateio(), soma);
+        }
         for (int i = 0; i < total; i++) {
             Object valorBruto = parcelas.isEmpty() ? r.valor() : parcelas.get(i).valor();
             Object vencBruto = parcelas.isEmpty() ? r.dataVencimento() : parcelas.get(i).dataVencimento();
@@ -73,7 +89,8 @@ public class DespesaAcoesService {
             d.setValor(valor);
             d.setStatusDisp("pendente");
             d.setObservacoes(r.observacoes());
-            d.setPlaca(r.placa());
+            d.setPlaca(rateio == null ? r.placa() : null);
+            if (rateio != null) d.setRateio(rateios.texto(Rateio.proporcional(rateio, valor)));
             d.setAntigo(false);
             d.setOrigem(r.origem());
             d.setNumDesp(sequencias.proximo(tenant, "DESP"));
@@ -159,7 +176,9 @@ public class DespesaAcoesService {
         LocalDate vencimentoAnterior = d.getDataVencimento();
         String nota = "Renegociada em %s: valor R$ %s venc. %s".formatted(dataBr(LocalDate.now()), valorAnterior, dataBr(vencimentoAnterior));
 
+        List<RateioItem> rateio = rateios.ler(d.getRateio());
         if (pago.signum() == 0) {
+            if (rateio != null) d.setRateio(rateios.texto(Rateio.proporcional(rateio, restante)));
             d.setValor(restante);
             d.setDataVencimento(vencimento);
             d.setObservacoes(juntar(d.getObservacoes(), nota));
@@ -176,6 +195,7 @@ public class DespesaAcoesService {
         resto.setCategoria(d.getCategoria());
         resto.setFornecedor(d.getFornecedor());
         resto.setPlaca(d.getPlaca());
+        if (rateio != null) resto.setRateio(rateios.texto(Rateio.proporcional(rateio, restante)));
         resto.setDataCompetencia(d.getDataCompetencia());
         resto.setDataVencimento(vencimento);
         resto.setValor(restante);
@@ -193,6 +213,7 @@ public class DespesaAcoesService {
         Despesa salvo = despesas.save(resto);
 
         d.setValor(pago);
+        if (rateio != null) d.setRateio(rateios.texto(Rateio.proporcional(rateio, pago)));
         d.setObservacoes(juntar(d.getObservacoes(), nota + ". Pagamento parcial; restante em " + salvo.getNumDesp()));
         despesas.update(d);
         baixar(s, id, r);

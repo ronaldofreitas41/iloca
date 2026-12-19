@@ -35,6 +35,7 @@ import { Receipt, Plus, Search, Edit, Trash2, Menu, X, CheckCircle2, RotateCcw }
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Despesa } from "@/lib/types";
+import { RateioPlacas, emCentavos, type LinhaRateio } from "@/components/ui/rateio-placas";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import {
   deleteRegistro,
@@ -52,6 +53,9 @@ import { AutoriaCelula } from "@/components/ui/autoria-celula";
 import { PageSizeSelect, PaginationControls } from "@/components/ui/pagination";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
 import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
+
+/** Placas da despesa: a única, ou todas as do rateio. */
+const placasDe = (d: Despesa) => (d.rateio?.length ? d.rateio.map((r) => r.placa).join(", ") : d.placa || "");
 
 // Funções auxiliares de formatação
 export function ContasPagar() {
@@ -73,6 +77,7 @@ export function ContasPagar() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [parcelas, setParcelas] = useState<{ valor: string; data_vencimento: string }[]>([{ valor: "", data_vencimento: "" }]);
   const [qtdTexto, setQtdTexto] = useState("1");
+  const [rateio, setRateio] = useState<LinhaRateio[] | null>(null); // null = uma placa só
   const [baixa, setBaixa] = useState<{ tipo: "pagar" | "estornar"; despesa: Despesa } | null>(null);
   const [baixaConta, setBaixaConta] = useState("");
   const [baixaValor, setBaixaValor] = useState("");
@@ -116,9 +121,9 @@ export function ContasPagar() {
       (d.descricao?.toLowerCase() || "").includes(search.toLowerCase()) ||
       (d.num_desp?.toLowerCase() || "").includes(search.toLowerCase()) ||
       (d.fornecedor?.toLowerCase() || "").includes(search.toLowerCase()) ||
-      (d.placa?.toLowerCase() || "").includes(search.toLowerCase());
+      placasDe(d).toLowerCase().includes(search.toLowerCase());
 
-    const matchesPlaca = !placaFilter || (d.placa || "").toLowerCase().includes(placaFilter.trim().toLowerCase());
+    const matchesPlaca = !placaFilter || placasDe(d).toLowerCase().includes(placaFilter.trim().toLowerCase());
 
     const matchesCategory =
       categoryFilter === "all" || d.categoria === categoryFilter;
@@ -146,6 +151,11 @@ export function ContasPagar() {
   const paginatedDespesas = paginate(sortedDespesas, page, pageSize);
   const selecao = useSelecaoLote(sortedDespesas.map((x) => x.id));
 
+  // com várias parcelas, o rateio é sobre a soma delas
+  const totalDespesa = !editingDespesa && parcelas.length > 1
+    ? emCentavos(parcelas.map((p) => Number(p.valor) || 0)) / 100
+    : Number(formData.valor) || 0;
+
   const openNewDespesa = () => {
     setEditingDespesa(null);
     setFormData({
@@ -160,6 +170,7 @@ export function ContasPagar() {
     });
     setParcelas([{ valor: "", data_vencimento: "" }]);
     setQtdTexto("1");
+    setRateio(null);
     setDialogOpen(true);
   };
 
@@ -235,16 +246,23 @@ export function ContasPagar() {
       observacoes: despesa.observacoes || "",
       placa: despesa.placa || "",
     });
+    setRateio(despesa.rateio?.length ? despesa.rateio.map((r) => ({ placa: r.placa, valor: Number(r.valor).toFixed(2) })) : null);
     setDialogOpen(true);
   };
 
   const handleSave = async () => {
     if (!formData.descricao.trim()) return avisoAtencao("Informe a descrição.");
-    if (formData.placa.trim() && !editingDespesa && !confirm("Atenção: esta despesa com placa entra no histórico do veículo. Se o mesmo gasto já foi lançado em Manutenção, ele será DUPLICADO. Deseja continuar?")) return;
+    const itens = (rateio ?? []).map((l) => ({ placa: l.placa.trim(), valor: Number(l.valor) || 0 }));
+    if (rateio) {
+      if (!itens.length || itens.some((l) => !l.placa || !(l.valor > 0))) return avisoAtencao("Informe placa e valor em todas as linhas do rateio.");
+      if (emCentavos(itens.map((l) => l.valor)) !== emCentavos([totalDespesa])) return avisoAtencao(`A soma das placas precisa ser igual a ${formatCurrency(totalDespesa)}.`);
+    }
+    if ((rateio || formData.placa.trim()) && !editingDespesa && !confirm("Atenção: esta despesa com placa entra no histórico do veículo. Se o mesmo gasto já foi lançado em Manutenção, ele será DUPLICADO. Deseja continuar?")) return;
     try {
       if (editingDespesa) {
         await chamarApi(`/api/despesas/${editingDespesa.id}`, "PUT", {
           ...formData,
+          rateio: itens,
           data_competencia: formData.data_competencia ? new Date(formData.data_competencia).toISOString() : null,
           data_vencimento: formData.data_vencimento ? new Date(formData.data_vencimento).toISOString() : null,
         });
@@ -257,6 +275,7 @@ export function ContasPagar() {
         }
         await chamarApi("/api/despesas/lancamento", "POST", {
           ...formData,
+          rateio: itens,
           parcelas: lista.map((p) => ({ valor: Number(p.valor), data_vencimento: p.data_vencimento })),
         });
       }
@@ -517,7 +536,11 @@ export function ContasPagar() {
                       {despesa.fornecedor || "-"}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
-                      {despesa.placa || "-"}
+                      {despesa.rateio?.length ? (
+                        <span title={despesa.rateio.map((r) => `${r.placa}: ${formatCurrency(r.valor)}`).join("\n")}>
+                          {despesa.rateio.map((r) => <span key={r.placa} className="block whitespace-nowrap">{r.placa}</span>)}
+                        </span>
+                      ) : despesa.placa || "-"}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {dataCurta(despesa.data_vencimento, "-")}
@@ -617,7 +640,7 @@ export function ContasPagar() {
 
       {/* Modal / Dialog de Cadastro/Edição */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="bg-card border-border max-w-md">
+        <DialogContent className={`bg-card border-border ${rateio ? "max-w-lg" : "max-w-md"}`}>
           <DialogHeader>
             <DialogTitle className="text-foreground">
               {editingDespesa ? "Editar Despesa" : "Nova Despesa"}
@@ -662,25 +685,6 @@ export function ContasPagar() {
                 <Label htmlFor="fornecedor" className="text-foreground">Fornecedor</Label>
                 <NomeCadastroInput id="fornecedor" fontes={["fornecedores", "parceiros"]} value={formData.fornecedor} onChange={(v) => setFormData({ ...formData, fornecedor: v })} className="bg-input border-border" aviso="Fornecedor não encontrado no cadastro (fornecedores/parceiros). Confira o nome." />
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="placa" className="text-foreground">Placa (opcional)</Label>
-              <Input
-                id="placa"
-                list="placas-form"
-                value={formData.placa}
-                onChange={(e) => setFormData({ ...formData, placa: e.target.value.toUpperCase() })}
-                className="bg-input border-border"
-              />
-              <datalist id="placas-form">
-                {placas.map((p) => <option key={p} value={p} />)}
-              </datalist>
-              {formData.placa.trim() && (
-                <p className="text-xs text-amber-600">
-                  Com placa, a despesa entra no histórico do veículo. Se este gasto já foi lançado em Manutenção, vai duplicar.
-                </p>
-              )}
             </div>
 
             {!editingDespesa && (
@@ -746,6 +750,34 @@ export function ContasPagar() {
                     className="bg-input border-border"
                   />
                 </div>
+              </div>
+            )}
+
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input type="checkbox" checked={!!rateio} onChange={(e) => setRateio(e.target.checked ? [] : null)} />
+              Dividir o valor entre várias placas
+            </label>
+
+            {rateio ? (
+              <RateioPlacas linhas={rateio} onChange={setRateio} placas={placas} total={totalDespesa} />
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="placa" className="text-foreground">Placa (opcional)</Label>
+                <Input
+                  id="placa"
+                  list="placas-form"
+                  value={formData.placa}
+                  onChange={(e) => setFormData({ ...formData, placa: e.target.value.toUpperCase() })}
+                  className="bg-input border-border"
+                />
+                <datalist id="placas-form">
+                  {placas.map((p) => <option key={p} value={p} />)}
+                </datalist>
+                {formData.placa.trim() && (
+                  <p className="text-xs text-amber-600">
+                    Com placa, a despesa entra no histórico do veículo. Se este gasto já foi lançado em Manutenção, vai duplicar.
+                  </p>
+                )}
               </div>
             )}
 

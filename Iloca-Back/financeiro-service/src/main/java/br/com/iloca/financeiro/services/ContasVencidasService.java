@@ -46,7 +46,9 @@ public class ContasVencidasService {
             List<ContasVencidasDTO.Pagar> despesas = new ArrayList<>();
             if (pagar) {
                 try (PreparedStatement ps = c.prepareStatement("""
-                        SELECT id, num_desp, descricao, categoria, fornecedor, placa, data_vencimento, valor FROM despesas
+                        SELECT id, num_desp, descricao, categoria, fornecedor,
+                            COALESCE((SELECT string_agg(x->>'placa', ', ') FROM jsonb_array_elements(rateio::jsonb) x), placa) AS placa,
+                            data_vencimento, valor FROM despesas
                         WHERE empresa_id = ? AND status_disp = 'pendente' AND data_vencimento IS NOT NULL AND data_vencimento <= ?
                         ORDER BY data_vencimento, id""")) {
                     ps.setLong(1, tenant);
