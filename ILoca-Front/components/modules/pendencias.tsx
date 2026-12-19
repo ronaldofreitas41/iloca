@@ -337,7 +337,7 @@ export function Pendencias() {
             ))}
           </Bloco>
 
-          <Bloco titulo="Contratos próximos do vencimento" descricao="Faltam 15 dias ou menos para o fim do período. Combine um novo contrato com o cliente: depois de vencido, o contrato não gera mais medições." quantidade={dados.contratos.length}>
+          <Bloco titulo="Contratos próximos do vencimento" descricao="Faltam 15 dias ou menos para o fim do período. Combine um novo contrato com o cliente. O alerta para quando o prazo termina ou o contrato é finalizado." quantidade={dados.contratos.length}>
             {dados.contratos.map((c) => (
               <li key={c.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${vencido(c.diasParaVencer) ? FUNDO_VENCIDO : ""}`}>
                 <span>

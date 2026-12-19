@@ -63,6 +63,7 @@ const textoModo = (p?: PropostaCobranca) => (!p ? "" : p.cobrancaModo === "hora"
 const CICLOS = ["01 a 30/31", "21 a 20", "Conforme calendário do contratante"];
 
 function situacao(c: Contrato) {
+  if (c.status === "finalizado") return { texto: "Finalizado", cor: "bg-slate-200 text-slate-800" };
   if (c.vencido) return { texto: "Vencido", cor: "bg-red-100 text-red-800" };
   if (c.status === "aprovado") return { texto: "Aprovado", cor: "bg-emerald-100 text-emerald-800" };
   if (c.status === "completo") return { texto: "Completo — aguardando aprovação", cor: "bg-blue-100 text-blue-800" };
@@ -229,8 +230,10 @@ export function Contratos() {
     }
   }
 
-  async function acao(c: Contrato, tipo: "aprovar" | "reabrir" | "renovar" | "devolver") {
+  async function acao(c: Contrato, tipo: "aprovar" | "reabrir" | "renovar" | "devolver" | "finalizar" | "reativar") {
     const mensagens = {
+      finalizar: `Finalizar o contrato ${c.numero}? Ele deixa de gerar medições e alertas. Gere antes a medição do último período, se ainda faltar.`,
+      reativar: `Reativar o contrato ${c.numero}?`,
       devolver: `Devolver o contrato ${c.numero} para a proposta ${c.proposta_numero ?? ""}? O contrato é apagado e a proposta volta para "Em análise", liberada para edição. Ao aprová-la de novo, um novo contrato é gerado.`,
       aprovar: `Aprovar o contrato ${c.numero}? Depois de aprovado ele passa a gerar medições.`,
       reabrir: `Desfazer a aprovação do contrato ${c.numero}? Ele deixa de gerar medições até ser aprovado de novo.`,
@@ -256,6 +259,8 @@ export function Contratos() {
       avisoErro(mensagemErro(erro));
     }
   }
+
+  const travado = editando?.status === "aprovado" || editando?.status === "finalizado";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -330,16 +335,19 @@ export function Contratos() {
                           <TableCell className="text-sm">{c.ciclo_medicao || "-"}</TableCell>
                           <TableCell>
                             <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.cor}`}>{s.texto}</span>
-                            {!c.vencido && c.status !== "aprovado" && c.pendencias.length > 0 && <span className="mt-1 block text-xs text-muted-foreground">Falta: {c.pendencias.join(", ")}</span>}
-                            {c.vencido && <span className="mt-1 block text-xs text-red-700">Combine um novo contrato: não gera mais medições.</span>}
+                            {!c.vencido && c.status !== "aprovado" && c.status !== "finalizado" && c.pendencias.length > 0 && <span className="mt-1 block text-xs text-muted-foreground">Falta: {c.pendencias.join(", ")}</span>}
+                            {c.vencido && c.status !== "finalizado" && <span className="mt-1 block text-xs text-red-700">Combine um novo contrato: não gera mais medições.</span>}
                           </TableCell>
                           <TableCell><AutoriaCelula autoria={autoria[String(c.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
+                              {(c.status === "aprovado" || (c.vencido && c.status !== "finalizado")) && (
+                                <Button size="sm" variant="outline" onClick={() => acao(c, "finalizar")}>Finalizar</Button>
+                              )}
                               {c.vencido && (
                                 <Button size="sm" variant="outline" onClick={() => acao(c, "renovar")}><FilePlus2 className="mr-1 h-4 w-4" />Novo contrato</Button>
                               )}
-                              <Button size="sm" variant="outline" onClick={() => abrir(c)}>{c.status === "aprovado" ? "Ver" : "Completar"}</Button>
+                              <Button size="sm" variant="outline" onClick={() => abrir(c)}>{c.status === "aprovado" || c.status === "finalizado" ? "Ver" : "Completar"}</Button>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -359,13 +367,14 @@ export function Contratos() {
             <DialogTitle>Contrato {editando?.numero}</DialogTitle>
             <DialogDescription>
               {editando?.proposta_numero ? `Gerado pela proposta ${editando.proposta_numero}. ` : ""}Complete os dados para o contrato poder ser aprovado.
+              {editando?.status === "finalizado" && " Contrato finalizado: reative para editar."}
               {editando?.status === "aprovado" && " Contrato aprovado (assinado) não pode ser alterado: desfaça a aprovação para editar."}
             </DialogDescription>
           </DialogHeader>
           {form && editando && (
             <div className="space-y-4">
               {/* Contrato aprovado (assinado) fica só para leitura até desfazer a aprovação. */}
-              <fieldset disabled={editando.status === "aprovado"} className="min-w-0 space-y-4">
+              <fieldset disabled={travado} className="min-w-0 space-y-4">
 
               {editando.vencido && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">O período deste contrato venceu. Combine um novo contrato com o cliente; este não gera mais medições.</p>}
               {(() => {
@@ -478,16 +487,18 @@ export function Contratos() {
 
               <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
                 <div className="flex flex-wrap gap-2">
-                  {editando.status !== "aprovado" && <Button variant="outline" onClick={() => excluir(editando)}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button>}
-                  {editando.status !== "aprovado" && editando.proposta_numero && (
+                  {!travado && <Button variant="outline" onClick={() => excluir(editando)}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button>}
+                  {!travado && editando.proposta_numero && (
                     <Button variant="outline" onClick={() => acao(editando, "devolver")}><Undo2 className="mr-1 h-4 w-4" />Devolver para proposta</Button>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  {editando.status === "finalizado" && <Button variant="outline" onClick={() => acao(editando, "reativar")}><RotateCcw className="mr-1 h-4 w-4" />Reativar</Button>}
+                  {editando.status === "aprovado" && <Button onClick={() => acao(editando, "finalizar")}>Finalizar contrato</Button>}
                   {editando.status === "aprovado" && <Button variant="outline" onClick={() => acao(editando, "reabrir")}><RotateCcw className="mr-1 h-4 w-4" />Desfazer aprovação</Button>}
-                  <Button variant="outline" onClick={() => setEditando(null)}>{editando.status === "aprovado" ? "Fechar" : "Cancelar"}</Button>
-                  {editando.status !== "aprovado" && <Button variant="outline" onClick={() => salvar()} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>}
-                  {editando.status !== "aprovado" && <Button onClick={() => salvar(true)} disabled={salvando}><BadgeCheck className="mr-1 h-4 w-4" />{salvando ? "Salvando..." : "Salvar e aprovar"}</Button>}
+                  <Button variant="outline" onClick={() => setEditando(null)}>{travado ? "Fechar" : "Cancelar"}</Button>
+                  {!travado && <Button variant="outline" onClick={() => salvar()} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>}
+                  {!travado && <Button onClick={() => salvar(true)} disabled={salvando}><BadgeCheck className="mr-1 h-4 w-4" />{salvando ? "Salvando..." : "Salvar e aprovar"}</Button>}
                 </div>
               </div>
             </div>

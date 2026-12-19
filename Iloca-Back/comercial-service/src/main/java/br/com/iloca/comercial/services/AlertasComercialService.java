@@ -89,7 +89,7 @@ public class AlertasComercialService {
         return anterior.atDay(Math.max(1, Math.min(dia, anterior.lengthOfMonth())));
     }
 
-    /** Contratos vencidos ou a até 15 dias de vencer e ainda sem renovação: hora de combinar um novo com o cliente. */
+    /** Contratos a até 15 dias de vencer e sem renovação. Finalizado ou com o prazo encerrado não alerta mais. */
     public List<ContratoAVencer> contratos(Sessao s) {
         Long tenant = s.exigir("contratos", Acao.VER);
         LocalDate hoje = Hoje.data();
@@ -100,8 +100,8 @@ public class AlertasComercialService {
         List<ContratoAVencer> saida = new ArrayList<>();
         for (Map<String, Object> c : jdbc.linhas("""
                 SELECT id, numero, contratante, obra, data_fim FROM contratos
-                WHERE empresa_id = ? AND data_fim IS NOT NULL AND data_fim <= ? AND (status IS NULL OR status <> 'dados_incompletos')
-                ORDER BY data_fim""", tenant, hoje.plusDays(DIAS_CONTRATO))) {
+                WHERE empresa_id = ? AND data_fim BETWEEN ? AND ? AND (status IS NULL OR status NOT IN ('dados_incompletos', 'finalizado'))
+                ORDER BY data_fim""", tenant, hoje, hoje.plusDays(DIAS_CONTRATO))) {
             String numero = c.get("numero") == null ? null : String.valueOf(c.get("numero"));
             if (renovados.contains("Renovação do contrato " + numero)) continue;
             LocalDate fim = LocalDate.parse(String.valueOf(c.get("data_fim")));

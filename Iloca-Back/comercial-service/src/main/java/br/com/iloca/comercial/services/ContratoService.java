@@ -66,7 +66,12 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
     public ContratoResponseDTO atualizar(Sessao sessao, Long id, ContratoRequestDTO r) {
         Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
         Contrato contrato = carregar(tenant, id);
+        boolean finalizado = "finalizado".equals(contrato.getStatus());
+        if (finalizado && r.acao() != null && !List.of("reativar", "renovar").contains(r.acao())) {
+            throw ApiException.conflito("Contrato finalizado. Reative o contrato antes.");
+        }
         if (r.acao() == null) {
+            if (finalizado) throw ApiException.conflito("Contrato finalizado não pode ser alterado. Reative o contrato para editar.");
             // Contrato aprovado (assinado) não se edita: é preciso desfazer a aprovação antes.
             if ("aprovado".equals(contrato.getStatus())) {
                 throw ApiException.conflito("Contrato aprovado não pode ser alterado. Desfaça a aprovação para editar.");
@@ -76,6 +81,8 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
         switch (r.acao()) {
             case "aprovar" -> aprovar(contrato, sessao);
             case "reabrir" -> reabrir(contrato);
+            case "finalizar" -> finalizar(contrato);
+            case "reativar" -> reativar(contrato);
             case "renovar" -> {
                 return renovar(contrato, sessao);
             }
@@ -104,6 +111,20 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
         c.setAprovadoPor(null);
         c.setAprovadoEm(null);
         marcarProposta(c, false);
+    }
+
+    /** Encerrado: não gera mais medições nem alertas. */
+    private void finalizar(Contrato c) {
+        if (!"aprovado".equals(c.getStatus()) && !vencido(c)) {
+            throw ApiException.invalido("Só contrato aprovado ou vencido pode ser finalizado.");
+        }
+        c.setStatus("finalizado");
+    }
+
+    /** Desfaz a finalização: volta a aprovado se já tinha sido aprovado. */
+    private void reativar(Contrato c) {
+        if (!"finalizado".equals(c.getStatus())) throw ApiException.invalido("Este contrato não está finalizado.");
+        c.setStatus(c.getAprovadoEm() != null ? "aprovado" : situacao(c));
     }
 
     /**
@@ -376,6 +397,9 @@ public class ContratoService extends CrudService<Contrato, Long, ContratoRequest
 
     @Override
     protected void antesDeExcluir(Contrato entidade, Sessao sessao) {
+        if ("finalizado".equals(entidade.getStatus())) {
+            throw ApiException.conflito("Contrato finalizado não pode ser excluído. Ele fica como histórico.");
+        }
         if ("aprovado".equals(entidade.getStatus())) {
             throw ApiException.conflito("Contrato aprovado não pode ser excluído. Desfaça a aprovação primeiro.");
         }
