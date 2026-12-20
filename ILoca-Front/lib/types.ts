@@ -1222,7 +1222,7 @@ export type RomaneioPneus = {
 
 export type PendenciaReposicao = { id: string; os_num?: string | null; placa?: string | null; pneu_saida_id?: string | null; status: string; criado_em?: string };
 
-export type RetornoItem = { resultado: "" | "reformado" | "recusado"; pct_borracha: string; valor_reforma: string; reformas: string };
+export type RetornoItem = { resultado: "" | "reformado" | "recusado"; pct_borracha: string; valor_reforma: string; reformas: string; modelo: string };
 
 export type AbaPneus = "estoque" | "romaneios" | "pendencias";
 

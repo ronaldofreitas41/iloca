@@ -121,6 +121,12 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
         BigDecimal valor = Conv.decimal(m.get("valor_reforma"), "valor_reforma");
         if (valor != null && valor.signum() < 0) throw ApiException.invalido("O valor da reforma não pode ser negativo.");
 
+        // tipo (liso, borrachudo ou misto) em que o pneu voltou; atualiza o cadastro
+        String modelo = m.get("modelo") == null ? "" : String.valueOf(m.get("modelo")).trim();
+        if (!modelo.isEmpty() && !List.of("Liso", "Borrachudo", "Misto").contains(modelo)) {
+            throw ApiException.invalido("O tipo do pneu deve ser Liso, Borrachudo ou Misto.");
+        }
+
         item.setResultado(resultado);
         item.setPctBorracha(borracha);
         item.setValorReforma(valor == null ? null : valor.setScale(2, RoundingMode.HALF_UP));
@@ -133,6 +139,7 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
             Integer reformas = Conv.inteiro(m.get("reformas"), "reformas");
             pneu.setReformas(reformas != null ? reformas : (pneu.getReformas() == null ? 0 : pneu.getReformas()) + 1);
             pneu.setCondicao("reformado");
+            if (!modelo.isEmpty()) pneu.setModelo(modelo);
         } else {
             // recusado pela reformadora não é pneu bom: sai do estoque até ser inutilizado ou devolvido manualmente
             pneu.setSituacao("recusado");
@@ -144,7 +151,8 @@ public class RomaneioService extends CrudService<Romaneio, Long, RomaneioRequest
         historico.setEmpresaId(item.getEmpresaId());
         historico.setPneuId(pneu.getId());
         historico.setTipo("retorno_reforma");
-        historico.setDescricao("Retorno do romaneio " + romaneio.getNumero() + ": " + resultado);
+        historico.setDescricao("Retorno do romaneio " + romaneio.getNumero() + ": " + resultado
+                + ("reformado".equals(resultado) && !modelo.isEmpty() ? " (" + modelo.toLowerCase() + ")" : ""));
         historico.setUsuario(sessao.nome());
         historico.setRomaneioId(romaneio.getId());
         repoHistorico.save(historico);

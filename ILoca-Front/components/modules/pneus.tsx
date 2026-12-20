@@ -57,6 +57,8 @@ import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } fro
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 const MODELOS_PNEU = ["Liso", "Borrachudo", "Misto"] as const;
+/** Tipo já cadastrado, se for um dos três; senão o usuário precisa escolher no retorno. */
+const tipoDoPneu = (modelo?: string | null) => MODELOS_PNEU.find((m) => m.toLowerCase() === modelo?.trim().toLowerCase()) ?? "";
 
 const CONDICOES = [
   { valor: "novo", rotulo: "Novo" },
@@ -320,7 +322,7 @@ export function Pneus() {
     setRetornando(r);
     const inicial: Record<string, RetornoItem> = {};
     for (const i of r.itens) {
-      if (!i.resultado) inicial[i.id] = { resultado: "", pct_borracha: i.pneu?.pct_borracha == null ? "" : String(i.pneu.pct_borracha), valor_reforma: "", reformas: "" };
+      if (!i.resultado) inicial[i.id] = { resultado: "", pct_borracha: i.pneu?.pct_borracha == null ? "" : String(i.pneu.pct_borracha), valor_reforma: "", reformas: "", modelo: tipoDoPneu(i.pneu?.modelo) };
     }
     setRetorno(inicial);
   }
@@ -335,8 +337,10 @@ export function Pneus() {
         pct_borracha: v.pct_borracha === "" ? null : Number(v.pct_borracha),
         valor_reforma: v.valor_reforma === "" ? null : Number(v.valor_reforma),
         reformas: v.resultado === "reformado" && v.reformas !== "" ? Number(v.reformas) : undefined,
+        modelo: v.resultado === "reformado" ? v.modelo : undefined,
       }));
     if (!itens.length) return avisoAtencao("Marque o resultado (reformado ou recusado) de ao menos um pneu.");
+    if (itens.some((i) => i.resultado === "reformado" && !i.modelo)) return avisoAtencao("Informe o tipo (liso, borrachudo ou misto) de cada pneu reformado.");
     try {
       await chamarApi(`/api/romaneios/${retornando.id}`, "PUT", { itens });
       setRetornando(null);
@@ -811,15 +815,15 @@ export function Pneus() {
               <DialogHeader>
                 <DialogTitle>Retorno do romaneio {retornando.numero}</DialogTitle>
                 <DialogDescription>
-                  Informe, para cada pneu que voltou, se foi reformado ou recusado, a % de borracha e qual reforma foi esta (1ª, 2ª ou 3ª). Pode lançar parcialmente.
+                  Informe, para cada pneu que voltou, se foi reformado ou recusado, o tipo (liso, borrachudo ou misto), a % de borracha e qual reforma foi esta (1ª, 2ª ou 3ª). O tipo atualiza o cadastro do pneu. Pode lançar parcialmente.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-2">
                 {retornando.itens.filter((i) => !i.resultado).map((i) => {
-                  const atual = retorno[i.id] ?? { resultado: "", pct_borracha: "", valor_reforma: "", reformas: "" };
+                  const atual = retorno[i.id] ?? { resultado: "", pct_borracha: "", valor_reforma: "", reformas: "", modelo: "" };
                   const atualizar = (parcial: Partial<RetornoItem>) => setRetorno((r) => ({ ...r, [i.id]: { ...atual, ...parcial } }));
                   return (
-                    <div key={i.id} className="grid items-center gap-2 rounded-md border border-border p-2 sm:grid-cols-[1.4fr_1fr_0.8fr_0.9fr_0.9fr]">
+                    <div key={i.id} className="grid items-center gap-2 rounded-md border border-border p-2 sm:grid-cols-[1.4fr_1fr_1fr_0.8fr_0.9fr_0.9fr]">
                       <span className="text-sm">Nº {i.pneu?.numero} — {i.pneu?.marca} {i.pneu?.medida}</span>
                       <Select
                         value={atual.resultado}
@@ -833,6 +837,14 @@ export function Pneus() {
                         <SelectContent>
                           <SelectItem value="reformado">Reformado</SelectItem>
                           <SelectItem value="recusado">Recusado</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Select value={atual.modelo} disabled={atual.resultado !== "reformado"} onValueChange={(v) => atualizar({ modelo: v ?? "" })}>
+                        <SelectTrigger title="Tipo do pneu após a reforma"><SelectValue placeholder="Tipo" /></SelectTrigger>
+                        <SelectContent>
+                          {MODELOS_PNEU.map((m) => (
+                            <SelectItem key={m} value={m}>{m}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <Input type="number" min="0" max="100" placeholder="% borracha" value={atual.pct_borracha} onChange={(e) => atualizar({ pct_borracha: e.target.value })} />
