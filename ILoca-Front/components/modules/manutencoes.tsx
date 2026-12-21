@@ -70,9 +70,9 @@ import {
   lerImagemComprimida,
   avisoAtencao,
   avisoErro,
-  getImplementosAvulsos,
 } from "@/lib/utils";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
+import { BuscaCadastro, type OpcaoBusca } from "@/components/ui/busca-cadastro";
 import { printManutencaoPDF } from "@/lib/pdf/pdfManutencao";
 import { normalizarPermissoes } from "@/lib/utils";
 import {
@@ -143,9 +143,16 @@ const OPCOES_STATUS_OS = [
   { value: "finalizada", label: "Finalizada", cor: "bg-emerald-100 text-emerald-800" },
 ];
 
+/** OS de implemento: vai pelo código automático do implemento (IMP-000001), sem veículo e sem KM/horímetro. */
+const TIPO_IMPLEMENTO = "MANUTENÇÃO IMPLEMENTO";
+const ehCodigoImplemento = (texto?: string | null) => /^IMP-\d+$/.test(String(texto ?? "").trim());
+
+type ImplementoOS = { id: string | number; numero?: string | null; descricao?: string | null; placa?: string | null; marca?: string | null; modelo?: string | null; niev?: string | null; equipamento_id?: string | number | null };
+
 const ROTULO_TIPO_OS: Record<string, string> = {
   PREVENTIVA: "Plano de Manutenção",
   "MANUTENÇÃO": "Manutenção / Corretiva",
+  [TIPO_IMPLEMENTO]: "Manutenção de implemento",
   "TROCA DE PNEUS": "Troca de pneus",
   DESPESA: "Despesa",
 };
@@ -182,9 +189,11 @@ export function Manutencoes() {
   const [salvando, setSalvando] = useState(false);
   const [usuarioLogado, setUsuarioLogado] = useState("");
   const [podeReabrir, setPodeReabrir] = useState(false);
-  const [implementosAvulsos, setImplementosAvulsos] = useState<{ numero: string; descricao: string }[]>([]);
+  const [implementos, setImplementos] = useState<ImplementoOS[]>([]);
   useEffect(() => {
-    getImplementosAvulsos().then(setImplementosAvulsos);
+    chamarApi<{ data?: ImplementoOS[] } | ImplementoOS[]>("/api/implementos", "GET")
+      .then((r) => setImplementos((Array.isArray(r) ? r : r.data ?? []).filter((i) => ehCodigoImplemento(i.numero))))
+      .catch(() => setImplementos([]));
   }, []);
   const [reabertura, setReabertura] = useState<ManutencaoApi | null>(null);
   const [motivoReabertura, setMotivoReabertura] = useState("");
@@ -627,13 +636,68 @@ export function Manutencoes() {
     event.target.value = "";
   }
 
-  const implementoAvulso = !form.eqId && /^IMP-\d+$/.test(form.placa);
-  // despesa e implemento sem veículo não têm KM nem horímetro
-  const exigeLeitura = form.tipo !== "DESPESA" && !implementoAvulso;
+  const osDeImplemento = form.tipo === TIPO_IMPLEMENTO;
+  const implementoAvulso = !form.eqId && ehCodigoImplemento(form.placa);
+  // despesa e implemento não têm KM nem horímetro
+  const exigeLeitura = form.tipo !== "DESPESA" && !osDeImplemento && !implementoAvulso;
+
+  /** Busca da OS: na de implemento, todos os implementos pelo código; nas demais, veículos da frota e implementos sem veículo. */
+  const placaDoVeiculo = (id?: string | number | null) => equipamentos.find((e) => String(e.id) === String(id))?.placa || "";
+  const identificacaoImplemento = (i: ImplementoOS) => {
+    const vinculo = i.equipamento_id ? placaDoVeiculo(i.equipamento_id) || i.placa : "";
+    return [i.descricao, i.marca, i.modelo, i.niev, vinculo ? `no veículo ${vinculo}` : "sem veículo"].filter(Boolean).join(" · ");
+  };
+  const opcoesBusca: OpcaoBusca[] = osDeImplemento
+    ? implementos.map((i) => ({ valor: String(i.numero), codigo: i.numero, identificacao: identificacaoImplemento(i), grupo: "Implementos" }))
+    : [
+        ...equipamentos
+          .filter((e) => e.placa || e.frota)
+          .map((e) => ({
+            valor: `eq:${e.id}`,
+            codigo: e.frota,
+            placa: e.placa,
+            identificacao: [e.tipo, e.marca, e.modelo, e.serie].filter(Boolean).join(" "),
+            grupo: "Veículos da frota",
+          })),
+        ...implementos
+          .filter((i) => !i.equipamento_id)
+          .map((i) => ({ valor: String(i.numero), codigo: i.numero, identificacao: identificacaoImplemento(i), grupo: "Implementos sem veículo" })),
+      ];
+  const valorBusca = form.eqId ? `eq:${form.eqId}` : form.placa;
+
+  function selecionarNaBusca(valor: string) {
+    if (valor.startsWith("eq:")) return selecionarEquipamento(valor.slice(3));
+    const implemento = implementos.find((i) => i.numero === valor);
+    setForm((atual) => ({
+      ...atual,
+      eqId: "",
+      placa: valor,
+      eqLbl: implemento ? identificacaoImplemento(implemento) : "",
+      // implemento não tem leitura; ao limpar, a leitura do veículo anterior também sai
+      km: "",
+      hr: "",
+      pkm: "",
+      phr: "",
+    }));
+  }
+
+  /** Trocar para/de OS de implemento tira a seleção que não serve no outro tipo. */
+  function mudarTipo(tipo: string) {
+    setForm((atual) => {
+      const paraImplemento = tipo === TIPO_IMPLEMENTO;
+      const selecaoServe = paraImplemento
+        ? !atual.eqId && ehCodigoImplemento(atual.placa)
+        : Boolean(atual.eqId) || !atual.placa || implementos.some((i) => i.numero === atual.placa && !i.equipamento_id);
+      return selecaoServe ? { ...atual, tipo } : { ...atual, tipo, eqId: "", eqLbl: "", placa: "", km: "", hr: "", pkm: "", phr: "" };
+    });
+  }
 
   async function salvar() {
     if (salvando) return;
-    if (!form.placa) return avisoAtencao("Selecione a placa do veículo cadastrado na frota.");
+    if (!form.placa) {
+      return avisoAtencao(osDeImplemento ? "Selecione o implemento pelo código." : "Selecione a placa do veículo cadastrado na frota.");
+    }
+    if (osDeImplemento && !ehCodigoImplemento(form.placa)) return avisoAtencao("Na manutenção de implemento, selecione o implemento pelo código.");
     if (!form.tipo) return avisoAtencao("Selecione o tipo da OS.");
     if (form.tipo === "TROCA DE PNEUS" && form.pneus.length === 0) {
       return avisoAtencao("Na troca de pneus, informe os pneus do estoque que serão retirados.");
@@ -1121,46 +1185,34 @@ export function Manutencoes() {
             {abaAtiva === "geral" && (
               <div role="tabpanel" className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Veículo/equipamento</Label>
-                  <select
+                  <Label htmlFor="equipamento-os" className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                    {osDeImplemento ? "Implemento (código)" : "Veículo/equipamento"}
+                  </Label>
+                  <BuscaCadastro
                     id="equipamento-os"
-                    value={equipamentos.find((equipamento) => String(equipamento.id) === form.eqId)?.placa || form.placa || ""}
-                    onChange={(event) => {
-                      const placa = event.target.value;
-                      const equipamento = equipamentos.find((item) => item.placa?.toUpperCase() === placa.trim().toUpperCase());
-                      if (equipamento) {
-                        selecionarEquipamento(String(equipamento.id));
-                      } else {
-                        const implemento = implementosAvulsos.find((i) => i.numero === placa);
-                        setForm((atual) => ({ ...atual, eqId: "", eqLbl: implemento?.descricao ?? "", placa, ...(implemento ? { km: "", hr: "" } : {}) }));
-                      }
-                    }}
+                    opcoes={opcoesBusca}
+                    valor={valorBusca}
+                    onSelecionar={selecionarNaBusca}
                     disabled={carregandoEquipamentos}
-                    className="flex h-10 w-full rounded-md border border-input bg-muted/20 px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <option value="">
-                      {carregandoEquipamentos ? "Carregando placas..." : "Selecione uma placa"}
-                    </option>
-                    {Array.from(new Set(equipamentos.map((equipamento) => equipamento.placa).filter((placa): placa is string => Boolean(placa)))).map((placa) => (
-                      <option key={placa} value={placa}>
-                        {placa}
-                      </option>
-                    ))}
-                    {implementosAvulsos.map((i) => (
-                      <option key={i.numero} value={i.numero}>
-                        {i.numero} — {i.descricao || "implemento"}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder={
+                      carregandoEquipamentos
+                        ? "Carregando..."
+                        : osDeImplemento
+                          ? "Buscar implemento por código ou identificação"
+                          : "Buscar por código, placa ou identificação"
+                    }
+                    vazio={osDeImplemento ? "Nenhum implemento com esse código ou identificação." : "Nenhum veículo ou implemento encontrado."}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Tipo de OS</Label>
-                  <Select value={form.tipo} onValueChange={(value) => alterarCampo("tipo", value)}>
+                  <Select value={form.tipo} onValueChange={(value) => mudarTipo(String(value ?? ""))}>
                     <SelectTrigger className="h-10 bg-muted/20"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="PREVENTIVA">Plano de Manutenção</SelectItem>
                       <SelectItem value="MANUTENÇÃO">Manutenção / Corretiva</SelectItem>
+                      <SelectItem value={TIPO_IMPLEMENTO}>Manutenção de implemento</SelectItem>
                       <SelectItem value="TROCA DE PNEUS">Troca de pneus</SelectItem>
                       <SelectItem value="DESPESA">Despesa</SelectItem>
                     </SelectContent>

@@ -108,6 +108,17 @@ function lerObservacoes(
   }
 }
 
+/**
+ * Dados do acompanhamento com a origem resolvida. Registros anteriores ao campo "origem" (sem ele),
+ * ligados a um veículo cadastrado e sem placa digitada, são da frota: não podem ser excluídos.
+ */
+function lerRevisao(revisao?: { observacoes?: string | null; equipamento_id?: string | number | null } | null) {
+  const dados = lerObservacoes(revisao?.observacoes);
+  const temVeiculo = revisao?.equipamento_id != null && String(revisao.equipamento_id) !== "";
+  if (!dados.origem && temVeiculo && !String(dados.placaManual || "").trim()) return { ...dados, origem: "frota" };
+  return dados;
+}
+
 /** Data de realização há mais de um mês em relação a hoje. */
 function realizacaoAntiga(data?: string | null) {
   const iso = data?.slice(0, 10);
@@ -227,7 +238,7 @@ export default function AcompRevisaoPage() {
    * Se a leitura voltar ao que estava salvo, a data salva também volta.
    */
   function alterarLeitura(campo: "kmAtual" | "hrAtual", valor: string) {
-    const salvo = editing ? lerObservacoes(editing.observacoes) : {};
+    const salvo = editing ? lerRevisao(editing) : {};
     setForm((atual) => {
       const novo = { ...atual, [campo]: valor };
       const informou = (["kmAtual", "hrAtual"] as const).some(
@@ -255,7 +266,7 @@ export default function AcompRevisaoPage() {
     const registro = revisoes.find(
       (item) => String(item.equipamento_id) === id,
     );
-    const dados = lerObservacoes(registro?.observacoes);
+    const dados = lerRevisao(registro);
 
     if (ultima && !registro) {
       setForm((atual) => ({
@@ -302,7 +313,7 @@ export default function AcompRevisaoPage() {
 
   function abrirEdicao(revisao: Revisao) {
     setEditing(revisao);
-    const dados = lerObservacoes(revisao.observacoes);
+    const dados = lerRevisao(revisao);
     setForm({
       ...formularioInicial,
       equipamentoId: String(revisao.equipamento_id || ""),
@@ -326,7 +337,7 @@ export default function AcompRevisaoPage() {
   }
 
   /** Acompanhamento da frota é gerado pela OS de Plano de Manutenção: só leituras e contatos são editáveis. */
-  const editandoFrota = editing ? lerObservacoes(editing.observacoes).origem === "frota" : false;
+  const editandoFrota = editing ? lerRevisao(editing).origem === "frota" : false;
 
   async function salvar() {
     if (salvando) return;
@@ -337,7 +348,7 @@ export default function AcompRevisaoPage() {
     }
     setSalvando(true);
     const calculo = calcularSituacao(form);
-    const dadosAnteriores = editing ? lerObservacoes(editing.observacoes) : {};
+    const dadosAnteriores = editing ? lerRevisao(editing) : {};
     const dados = {
       ...dadosAnteriores,
       origem: editandoFrota ? "frota" : "terceiro",
@@ -390,7 +401,7 @@ export default function AcompRevisaoPage() {
   }
 
   async function excluir(revisao: Revisao) {
-    if (excluindoId || lerObservacoes(revisao.observacoes).origem === "frota") return;
+    if (excluindoId || lerRevisao(revisao).origem === "frota") return;
     if (!confirm("Excluir este acompanhamento de revisão?")) return;
     setExcluindoId(String(revisao.id));
     try {
@@ -406,7 +417,7 @@ export default function AcompRevisaoPage() {
   const registros = useMemo(() => {
     const comAcompanhamento = new Set(
       revisoes
-        .filter((r) => lerObservacoes(r.observacoes).origem === "frota")
+        .filter((r) => lerRevisao(r).origem === "frota")
         .map((r) => String(r.equipamento_id)),
     );
     // todo veículo cadastrado na Frota aparece no acompanhamento, mesmo antes da primeira OS de plano
@@ -418,7 +429,7 @@ export default function AcompRevisaoPage() {
         const equipamento = equipamentos.find(
           (item) => String(item.id) === String(revisao.equipamento_id),
         );
-        const dados = lerObservacoes(revisao.observacoes);
+        const dados = lerRevisao(revisao);
         // vale a maior leitura entre o acompanhamento e o cadastro da frota
         const kmAtual = Math.max(numero(dados.kmAtual), numero(equipamento?.km_atual));
         const hrAtual = Math.max(numero(dados.hrAtual), numero(equipamento?.horimetro));

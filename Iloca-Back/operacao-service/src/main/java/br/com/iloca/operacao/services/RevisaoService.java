@@ -113,10 +113,22 @@ public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO
     /** Acompanhamento da frota nunca é excluído: sai do painel só com a venda ou a exclusão do veículo. Terceiro pode. */
     @Override
     protected void antesDeExcluir(Revisao entidade, Sessao sessao) {
-        if (json.paraObjeto(entidade.getObservacoes()) instanceof Map<?, ?> dados && "frota".equals(dados.get("origem"))) {
+        if (ehDaFrota(entidade)) {
             throw ApiException.conflito("Acompanhamento de veículo da frota não pode ser excluído. "
                     + "Ele sai do painel quando o veículo for vendido ou excluído.");
         }
+    }
+
+    /**
+     * Origem "frota"; ou registro anterior ao campo origem (sem ele) ligado a um veículo e sem placa digitada,
+     * que também é da frota cadastrada.
+     */
+    private boolean ehDaFrota(Revisao entidade) {
+        Map<?, ?> dados = json.paraObjeto(entidade.getObservacoes()) instanceof Map<?, ?> m ? m : Map.of();
+        Object origem = dados.get("origem");
+        if (origem != null && !String.valueOf(origem).isBlank()) return "frota".equals(origem);
+        Object placaManual = dados.get("placaManual");
+        return entidade.getEquipamentoId() != null && (placaManual == null || String.valueOf(placaManual).isBlank());
     }
 
     @Override

@@ -128,7 +128,11 @@ export function Relatorios() {
         const respostaFrota = await fetch("/api/equipamentos").catch(() => null);
         const frota = respostaFrota?.ok ? await respostaFrota.json() : null;
         const lista2 = Array.isArray(frota) ? frota : frota?.data || [];
-        setPlacasFrota([...new Set<string>(lista2.map((e: { placa?: string }) => (e.placa || "").toUpperCase()).filter(Boolean))].sort());
+        // implementos entram pelo código automático (IMP-000001), que é a "placa" das OS de implemento
+        const respostaImpl = await fetch("/api/implementos").catch(() => null);
+        const impl = respostaImpl?.ok ? await respostaImpl.json().catch(() => null) : null;
+        const codigos = (Array.isArray(impl) ? impl : impl?.data || []).map((i: { numero?: string }) => i.numero || "").filter((n: string) => /^IMP-\d+$/.test(n));
+        setPlacasFrota([...new Set<string>([...lista2.map((e: { placa?: string }) => (e.placa || "").toUpperCase()).filter(Boolean), ...codigos])].sort());
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Não foi possível carregar os relatórios.");
       }

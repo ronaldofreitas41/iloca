@@ -937,6 +937,10 @@ export type ItemCompra = {
 export type EquipamentoManutencao = {
   id: string | number;
   placa?: string | null;
+  /** código automático da frota (FRT-000001) */
+  frota?: string | null;
+  serie?: string | null;
+  status?: string | null;
   tipo?: string | null;
   marca?: string | null;
   modelo?: string | null;

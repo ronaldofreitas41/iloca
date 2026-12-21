@@ -5,6 +5,8 @@ import br.com.iloca.financeiro.common.acao.AcaoFinanceiraRequestDTO.ParcelaDTO;
 import br.com.iloca.financeiro.common.contabancaria.ContaBancaria;
 import br.com.iloca.financeiro.common.despesa.Despesa;
 import br.com.iloca.financeiro.common.despesa.DespesaParceladaRequestDTO;
+import br.com.iloca.financeiro.common.despesa.QuitacaoLoteRequestDTO;
+import br.com.iloca.financeiro.common.despesa.QuitacaoLoteResponseDTO;
 import br.com.iloca.financeiro.common.despesa.Rateio;
 import br.com.iloca.financeiro.common.despesa.RateioItem;
 import br.com.iloca.financeiro.repositories.DespesaLockRepository;
@@ -21,6 +23,9 @@ import io.micronaut.transaction.annotation.Transactional;
 import jakarta.inject.Singleton;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -115,6 +120,57 @@ public class DespesaAcoesService {
         BigDecimal valorPago = r.valorPago() == null ? d.getValor() : Conv.decimal(r.valorPago(), "valor_pago");
         if (valorPago == null || valorPago.signum() <= 0) throw ApiException.invalido("Informe o valor pago.");
         LocalDate data = Conv.data(r.dataPagamento(), "data_pagamento");
+        pagar(s, d, conta, valorPago, data, "");
+    }
+
+    /**
+     * Quita várias despesas de uma vez, tudo ou nada. O valor pago (pode ser menor que a soma: desconto na quitação)
+     * é dividido entre as contas na proporção do valor de cada uma; o centavo que sobra do arredondamento vai na última.
+     * Cada conta fica paga com a sua parte, então o estorno continua sendo feito conta a conta.
+     */
+    @Transactional
+    public QuitacaoLoteResponseDTO quitarEmLote(Sessao s, QuitacaoLoteRequestDTO r) {
+        Long tenant = s.exigir(RECURSO, Acao.EDITAR);
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        for (Object id : r.ids() == null ? List.of() : r.ids()) ids.add(Conv.longo(id, "ids"));
+        ids.remove(null);
+        if (ids.isEmpty()) throw ApiException.invalido("Selecione as contas a quitar.");
+        if (ids.size() > 500) throw ApiException.invalido("Selecione no máximo 500 contas por vez.");
+        BigDecimal valorPago = Conv.decimal(r.valorPago(), "valor_pago");
+        if (valorPago == null || valorPago.signum() <= 0) throw ApiException.invalido("Informe o valor pago.");
+        valorPago = valorPago.setScale(2, RoundingMode.HALF_UP);
+        LocalDate data = Conv.data(r.dataPagamento(), "data_pagamento");
+
+        // ordem fixa (vencimento, id) para a divisão ser sempre a mesma e evitar travas cruzadas
+        List<Despesa> lista = new ArrayList<>();
+        for (Long id : ids.stream().sorted().toList()) lista.add(carregar(tenant, id));
+        List<String> pagas = lista.stream().filter(d -> "pago".equals(d.getStatusDisp())).map(Despesa::getNumDesp).toList();
+        if (!pagas.isEmpty()) throw ApiException.conflito("Já estão pagas: " + String.join(", ", pagas) + ". Tire-as da seleção.");
+        lista.sort(Comparator.comparing(Despesa::getDataVencimento, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Despesa::getId));
+        BigDecimal total = lista.stream().map(d -> d.getValor() == null ? BigDecimal.ZERO : d.getValor()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (total.signum() <= 0) throw ApiException.invalido("As contas selecionadas não têm valor a pagar.");
+        if (valorPago.compareTo(total) > 0) {
+            throw ApiException.invalido("O valor pago (R$ %s) não pode ser maior que o total das contas (R$ %s).".formatted(valorPago, total));
+        }
+
+        ContaBancaria conta = contas.travar(tenant, Conv.longo(r.contaBancoId(), "conta_banco_id"));
+        String lote = " (quitação em lote de %d contas: previsto R$ %s, pago R$ %s)".formatted(lista.size(), total, valorPago);
+        BigDecimal distribuido = BigDecimal.ZERO;
+        for (int i = 0; i < lista.size(); i++) {
+            Despesa d = lista.get(i);
+            BigDecimal parte = i == lista.size() - 1
+                    ? valorPago.subtract(distribuido)
+                    : valorPago.multiply(d.getValor() == null ? BigDecimal.ZERO : d.getValor()).divide(total, 2, RoundingMode.HALF_UP);
+            if (parte.signum() <= 0) throw ApiException.invalido("Valor pago muito baixo para dividir entre " + lista.size() + " contas.");
+            distribuido = distribuido.add(parte);
+            pagar(s, d, conta, parte, data, lote);
+        }
+        return new QuitacaoLoteResponseDTO(lista.size(), total, valorPago, total.subtract(valorPago));
+    }
+
+    /** Baixa uma despesa: tira o valor da conta bancária e marca como paga. */
+    private void pagar(Sessao s, Despesa d, ContaBancaria conta, BigDecimal valorPago, LocalDate data, String complemento) {
+        Long id = d.getId();
         contas.movimentar(conta, valorPago.negate(), "saida", "Pagamento %s: %s".formatted(d.getNumDesp(), d.getDescricao()), s, "despesa", String.valueOf(id));
         d.setStatusDisp("pago");
         d.setValorPago(valorPago);
@@ -122,7 +178,7 @@ public class DespesaAcoesService {
         d.setContaBancoId(String.valueOf(conta.getId()));
         d.setContaBanco(conta.getNome() != null ? conta.getNome() : conta.getBanco());
         despesas.update(d);
-        auditor.registrar(s, "PAGAR", "despesas", id, "%s paga: R$ %s (previsto R$ %s) conta %s".formatted(d.getNumDesp(), valorPago, d.getValor(), d.getContaBanco()));
+        auditor.registrar(s, "PAGAR", "despesas", id, "%s paga: R$ %s (previsto R$ %s) conta %s%s".formatted(d.getNumDesp(), valorPago, d.getValor(), d.getContaBanco(), complemento));
     }
 
     @Transactional

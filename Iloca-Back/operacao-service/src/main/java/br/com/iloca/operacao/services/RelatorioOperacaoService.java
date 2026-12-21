@@ -149,6 +149,7 @@ public class RelatorioOperacaoService {
     private static String rotuloTipoOs(Object tipo) {
         String t = tipo == null ? "" : String.valueOf(tipo).trim().toUpperCase(java.util.Locale.ROOT);
         if (t.contains("PREVENTIVA")) return "Plano de Manutenção";
+        if (t.contains("IMPLEMENTO")) return "Manutenção de implemento";
         if (t.startsWith("MANUTEN")) return "Manutenção / Corretiva";
         if (t.equals("TROCA DE PNEUS")) return "Troca de pneus";
         if (t.equals("DESPESA")) return "Despesa";
@@ -190,7 +191,8 @@ public class RelatorioOperacaoService {
             String tipo = rotuloTipoOs(m.get("tipo"));
             Map<String, Object> l = new LinkedHashMap<>();
             l.put("empresa", GERAL);
-            l.put("placa", chave.isEmpty() ? txt(m.get("eq_lbl")) : chave);
+            // exibe como foi cadastrada (RNC-1F80, IMP-000001); a chave sem hífen só serve para comparar
+            l.put("placa", chave.isEmpty() ? txt(m.get("eq_lbl")) : String.valueOf(m.get("placa")).trim().toUpperCase(java.util.Locale.ROOT));
             l.put("data", m.get("en"));
             l.put("os", txt(m.get("os_num")));
             l.put("tipo", tipo);

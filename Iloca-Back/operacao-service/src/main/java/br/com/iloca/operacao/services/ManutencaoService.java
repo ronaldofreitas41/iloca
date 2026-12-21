@@ -161,8 +161,18 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         m.setPhr(p.hr());
     }
 
-    /** Toda OS precisa do KM ou do horímetro, menos a de despesa e a de implemento sem veículo (só gera despesa). */
+    /**
+     * Toda OS precisa do KM ou do horímetro, menos a de despesa e a de implemento (só gera despesa).
+     * A OS de implemento vai pelo código automático do implemento (IMP-000001), sem veículo da frota.
+     */
     private static void exigirLeitura(Manutencao m) {
+        if (osDeImplemento(m)) {
+            if (m.getPlaca() == null || !m.getPlaca().trim().matches("IMP-\\d+")) {
+                throw ApiException.invalido("Na manutenção de implemento, selecione o implemento pelo código (IMP-...).");
+            }
+            m.setEqId(null);
+            return;
+        }
         if (m.getTipo() != null && m.getTipo().trim().equalsIgnoreCase("DESPESA")) return;
         if (implementoAvulso(m)) return;
         if ((m.getKm() == null || m.getKm().signum() <= 0) && (m.getHr() == null || m.getHr().signum() <= 0)) {
@@ -173,6 +183,11 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     /** Implemento sem placa: a OS vai pelo código automático (IMP-000001), sem veículo da frota. */
     private static boolean implementoAvulso(Manutencao m) {
         return (m.getEqId() == null || m.getEqId().isBlank()) && m.getPlaca() != null && m.getPlaca().matches("IMP-\\d+");
+    }
+
+    /** Tipo "MANUTENÇÃO IMPLEMENTO" (com ou sem acento, qualquer caixa). */
+    static boolean osDeImplemento(Manutencao m) {
+        return m.getTipo() != null && m.getTipo().toUpperCase(java.util.Locale.ROOT).contains("IMPLEMENTO");
     }
 
     private static boolean preventiva(Manutencao m) {

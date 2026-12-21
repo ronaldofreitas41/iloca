@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Receipt, Plus, Search, Edit, Trash2, Menu, X, CheckCircle2, RotateCcw } from "lucide-react";
+import { Receipt, Plus, Search, Edit, Trash2, Menu, X, CheckCircle2, RotateCcw, CheckCheck } from "lucide-react";
 import { ContaBancariaSelect } from "@/components/ui/conta-bancaria-select";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Despesa } from "@/lib/types";
@@ -48,6 +48,7 @@ import {
   paginate,
   avisoAtencao,
   avisoErro,
+  avisoSucesso,
 } from "@/lib/utils";
 import { useAutoria } from "@/lib/use-autoria";
 import { AutoriaCelula } from "@/components/ui/autoria-celula";
@@ -151,6 +152,47 @@ export function ContasPagar() {
 
   const paginatedDespesas = paginate(sortedDespesas, page, pageSize);
   const selecao = useSelecaoLote(sortedDespesas.map((x) => x.id));
+
+  // ---------- quitação de várias contas de uma vez (ex.: as parcelas de uma placa) ----------
+  const [quitacaoAberta, setQuitacaoAberta] = useState(false);
+  const [quitacao, setQuitacao] = useState({ conta: "", valor: "", data: "" });
+  const pendentesDaLista = sortedDespesas.filter((d) => d.status_disp !== "pago");
+  const selecionadasPendentes = pendentesDaLista.filter((d) => selecao.marcado(d.id));
+  const selecionadasPagas = selecao.quantidade - selecionadasPendentes.length;
+  const totalSelecionado = emCentavos(selecionadasPendentes.map((d) => Number(d.valor) || 0)) / 100;
+  const diferencaQuitacao = totalSelecionado - (Number(quitacao.valor) || 0);
+
+  const abrirQuitacao = () => {
+    if (!selecionadasPendentes.length) return avisoAtencao("Selecione ao menos uma conta pendente.");
+    setQuitacao({ conta: "", valor: totalSelecionado.toFixed(2), data: new Date().toISOString().slice(0, 10) });
+    setQuitacaoAberta(true);
+  };
+
+  const confirmarQuitacao = async () => {
+    const valor = Number(quitacao.valor) || 0;
+    if (!quitacao.conta) return avisoAtencao("Selecione de qual conta sai o recurso.");
+    if (!(valor > 0)) return avisoAtencao("Informe o valor pago.");
+    if (valor > totalSelecionado) return avisoAtencao("O valor pago não pode ser maior que o valor total das contas selecionadas.");
+    setProcessando(true);
+    try {
+      const resumo = await chamarApi<{ quantidade: number; diferenca: number }>("/api/despesas/quitar-lote", "POST", {
+        ids: selecionadasPendentes.map((d) => d.id),
+        conta_banco_id: quitacao.conta,
+        valor_pago: valor,
+        data_pagamento: quitacao.data,
+      });
+      setQuitacaoAberta(false);
+      selecao.limpar();
+      await fetchDespesas();
+      avisoSucesso(
+        `${resumo.quantidade} conta(s) quitada(s)` + (Number(resumo.diferenca) > 0 ? ` com desconto de ${formatCurrency(resumo.diferenca)}.` : "."),
+      );
+    } catch (erro) {
+      avisoErro(mensagemErro(erro, "Não foi possível quitar as contas."));
+    } finally {
+      setProcessando(false);
+    }
+  };
 
   // com várias parcelas, o rateio é sobre a soma delas
   const totalDespesa = !editingDespesa && parcelas.length > 1
@@ -500,7 +542,27 @@ export function ContasPagar() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <BarraSelecaoLote selecao={selecao} modulo="contas_pagar" nome="conta a pagar" nomePlural="contas a pagar" urlDe={(id) => `/api/despesas/${id}`} aoConcluir={() => fetchDespesas()} />
+            <BarraSelecaoLote
+              selecao={selecao}
+              modulo="contas_pagar"
+              nome="conta a pagar"
+              nomePlural="contas a pagar"
+              urlDe={(id) => `/api/despesas/${id}`}
+              aoConcluir={() => fetchDespesas()}
+              acoes={
+                <>
+                  {selecionadasPendentes.length < pendentesDaLista.length && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => selecao.alternarVarios(pendentesDaLista.map((d) => d.id), true)}>
+                      Selecionar todas as pendentes da lista ({pendentesDaLista.length})
+                    </Button>
+                  )}
+                  <Button type="button" size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={abrirQuitacao} disabled={!selecionadasPendentes.length}>
+                    <CheckCheck className="mr-1 h-4 w-4" />
+                    Quitar selecionadas ({selecionadasPendentes.length})
+                  </Button>
+                </>
+              }
+            />
             <Table>
               <TableHeader>
                 <TableRow className="border-border">
@@ -845,6 +907,54 @@ export function ContasPagar() {
               </div>
             </>
           )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={quitacaoAberta} onOpenChange={(aberto) => !aberto && setQuitacaoAberta(false)}>
+        <DialogContent className="bg-card border-border max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-foreground">Quitar contas selecionadas</DialogTitle>
+            <DialogDescription>
+              {selecionadasPendentes.length} conta(s) pendente(s)
+              {selecionadasPagas > 0 ? ` — ${selecionadasPagas} já paga(s) na seleção será(ão) ignorada(s)` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-md border border-border bg-muted/40 p-3">
+              <p className="text-xs text-muted-foreground">Valor total das contas</p>
+              <p className="text-2xl font-bold">{formatCurrency(totalSelecionado)}</p>
+            </div>
+            <div className="space-y-2">
+              <Label>De qual conta sai o recurso?</Label>
+              <ContaBancariaSelect value={quitacao.conta} onChange={(conta) => setQuitacao((q) => ({ ...q, conta }))} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Valor pago (R$)</Label>
+                <InputMoeda value={quitacao.valor} onValueChange={(valor) => setQuitacao((q) => ({ ...q, valor }))} className="bg-input border-border" />
+              </div>
+              <div className="space-y-2">
+                <Label>Data do pagamento</Label>
+                <Input type="date" value={quitacao.data} onChange={(e) => setQuitacao((q) => ({ ...q, data: e.target.value }))} className="bg-input border-border" />
+              </div>
+            </div>
+            {diferencaQuitacao > 0.004 && (
+              <p className="text-sm text-emerald-700">Desconto na quitação: {formatCurrency(diferencaQuitacao)}</p>
+            )}
+            {diferencaQuitacao < -0.004 && (
+              <p className="text-sm text-destructive">O valor pago não pode ser maior que o total ({formatCurrency(totalSelecionado)}).</p>
+            )}
+            <p className="text-[11px] text-muted-foreground">
+              Todas as contas selecionadas ficam pagas. O valor pago é dividido entre elas na proporção do valor de cada uma;
+              para desfazer, estorne conta a conta.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setQuitacaoAberta(false)}>Cancelar</Button>
+              <Button onClick={confirmarQuitacao} disabled={processando}>
+                {processando ? "Processando..." : `Quitar ${selecionadasPendentes.length} conta(s)`}
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 

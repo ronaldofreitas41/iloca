@@ -3,6 +3,8 @@ package br.com.iloca.financeiro.controllers;
 import br.com.iloca.financeiro.common.acao.AcaoFinanceiraRequestDTO;
 import br.com.iloca.financeiro.common.despesa.BaixasMedicaoDTO;
 import br.com.iloca.financeiro.common.despesa.DespesaParceladaRequestDTO;
+import br.com.iloca.financeiro.common.despesa.QuitacaoLoteRequestDTO;
+import br.com.iloca.financeiro.common.despesa.QuitacaoLoteResponseDTO;
 import br.com.iloca.financeiro.services.*;
 import br.com.iloca.shared.crud.Ok;
 import br.com.iloca.shared.error.ApiException;
@@ -40,6 +42,12 @@ public class FinanceiroAcoesController {
     @Status(HttpStatus.CREATED)
     public Map<String, List<Long>> lancarDespesa(Authentication auth, @Body DespesaParceladaRequestDTO body) {
         return Map.of("ids", despesas.lancar(Sessao.de(auth), body));
+    }
+
+    /** Quita várias despesas de uma vez; o valor pago pode ser menor que a soma (desconto na quitação). */
+    @Post("/despesas/quitar-lote")
+    public QuitacaoLoteResponseDTO quitarLote(Authentication auth, @Body QuitacaoLoteRequestDTO body) {
+        return despesas.quitarEmLote(Sessao.de(auth), body);
     }
 
     /** { "acao": "baixar" | "estornar" | "renegociar", ... } */

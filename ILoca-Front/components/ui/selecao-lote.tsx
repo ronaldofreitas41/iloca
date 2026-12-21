@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Loader2, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableHead } from "@/components/ui/table";
@@ -157,6 +157,7 @@ export function BarraSelecaoLote({
   nome = "registro",
   nomePlural,
   modulo,
+  acoes,
 }: {
   selecao: SelecaoLote;
   urlDe: (id: string) => string;
@@ -165,6 +166,8 @@ export function BarraSelecaoLote({
   nomePlural?: string;
   /** Chave do módulo (ex.: "clientes"): sem a permissão "modulo:excluir" o botão fica bloqueado. */
   modulo?: string;
+  /** Outras ações sobre os selecionados (ex.: "Quitar selecionadas"), antes do botão de excluir. */
+  acoes?: ReactNode;
 }) {
   const [confirmando, setConfirmando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
@@ -203,6 +206,7 @@ export function BarraSelecaoLote({
           <Button type="button" variant="ghost" size="sm" onClick={selecao.limpar} disabled={excluindo}>
             <X className="mr-1 h-4 w-4" /> Limpar seleção
           </Button>
+          {acoes}
           <Button type="button" variant="destructive" size="sm" onClick={() => setConfirmando(true)} disabled={excluindo || !permitido} title={permitido ? undefined : "Seu usuário não tem permissão para excluir neste módulo."}>
             {excluindo ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Trash2 className="mr-1 h-4 w-4" />}
             {excluindo ? "Excluindo..." : permitido ? "Excluir selecionados" : "Sem permissão para excluir"}
