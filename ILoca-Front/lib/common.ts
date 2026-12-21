@@ -332,6 +332,7 @@ export const permissoesExtras: Record<
     { chave: "rel:parceiros", label: "Parceiros" },
     { chave: "rel:pendencias", label: "Pendências" },
     { chave: "rel:frota", label: "Frota (posição atual)" },
+    { chave: "rel:historico-manutencao", label: "Histórico de manutenção" },
   ],
   pneus: [
     { chave: "pneus:cadastrar", label: "Cadastrar pneu (entrada)" },
@@ -372,6 +373,7 @@ export const RELATORIO_PERMISSOES_ANTIGAS: Record<string, string[]> = {
   parceiros: ["rel-cpagar"],
   pendencias: ["rel-estq"],
   frota: ["rel-estq"],
+  "historico-manutencao": ["rel-os"],
 };
 
 /**

@@ -7,7 +7,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sidebar } from "@/components/layout/sidebar";
-import { ehPreventiva } from "@/components/modules/plano-manutencao";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,6 +71,16 @@ const PRIORIDADES = {
   media: { rotulo: "MÉDIA", fundo: "bg-amber-200 text-black [&_.text-muted-foreground]:text-neutral-700", selo: "bg-amber-600 text-white" },
   baixa: { rotulo: "BAIXA", fundo: "bg-sky-100 text-black [&_.text-muted-foreground]:text-neutral-700", selo: "bg-sky-700 text-white" },
 } as const;
+
+/** Agrupa os alertas pela placa, na ordem em que a placa aparece primeiro. */
+function porPlaca<T extends { placa?: string | null; equipamento?: string | null }>(lista: T[]): [string, T[]][] {
+  const grupos = new Map<string, T[]>();
+  for (const item of lista) {
+    const chave = item.placa || item.equipamento || "Sem identificação";
+    grupos.set(chave, [...(grupos.get(chave) ?? []), item]);
+  }
+  return [...grupos.entries()];
+}
 
 function Bloco({ titulo, descricao, quantidade, children, destaque = false }: { titulo: string; descricao: string; quantidade: number; children: ReactNode; destaque?: boolean }) {
   if (quantidade === 0) return null;
@@ -227,7 +236,7 @@ export function Pendencias() {
     carregar();
   }, []);
 
-  /** Item do plano vencido (menos a revisão preventiva): o aviso pode ser adiado daqui mesmo. */
+  /** Item do plano vencido: o aviso pode ser adiado daqui mesmo. */
   async function adiarItemPlano(id: string, nome: string) {
     const resposta = window.prompt(`Adiar o aviso de "${nome}" por quantos dias? (1 a 30)`, "30");
     if (resposta === null) return;
@@ -420,26 +429,34 @@ export function Pendencias() {
             ))}
           </Bloco>
 
-          <Bloco titulo="Revisões vencidas" descricao="Equipamentos que alcançaram o km ou horímetro da próxima revisão. Saem daqui quando a revisão for atualizada." quantidade={dados.revisoes.length}>
-            {dados.revisoes.map((r) => (
-              <li key={r.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm ${FUNDO_VENCIDO}`}>
-                <span>
-                  <strong>{r.placa || r.equipamento || "Sem identificação"}</strong> — {String(r.id).startsWith("plano-") ? `Plano: ${r.tipo}` : (r.placa && r.equipamento) || r.tipo || "Revisão"}
-                  <span className="block text-xs text-red-700">
-                    {r.faltaKm !== null && `Km: ${r.faltaKm <= 0 ? `passou ${Math.abs(r.faltaKm).toLocaleString("pt-BR")} km` : "no limite"}`}
-                    {r.faltaKm !== null && r.faltaHr !== null && " · "}
-                    {r.faltaHr !== null && `Horímetro: ${r.faltaHr <= 0 ? `passou ${Math.abs(r.faltaHr).toLocaleString("pt-BR")} h` : "no limite"}`}
-                    {r.faltaKm === null && r.faltaHr === null && "Marcada como vencida"}
+          <Bloco titulo="Revisões vencidas" descricao="Por placa: itens do plano de manutenção e revisões que alcançaram o km ou horímetro. Saem daqui quando a OS de Plano de Manutenção for lançada ou a revisão for atualizada." quantidade={dados.revisoes.length}>
+            {porPlaca(dados.revisoes).map(([placa, alertas]) => (
+              <li key={placa} className={`px-4 py-3 text-sm ${FUNDO_VENCIDO}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="text-base">{placa}</strong>
+                  <span className="flex items-center gap-3">
+                    <span className="text-xs">{alertas.length} {alertas.length === 1 ? "alerta" : "alertas"}</span>
+                    {dados.acesso.acomp_revisao && <Link className="text-xs text-primary underline" href="/acomp-revisao">Abrir revisões</Link>}
                   </span>
-                </span>
-                <span className="flex items-center gap-3">
-                  {String(r.id).startsWith("plano-") && (ehPreventiva(r.tipo) ? (
-                    <span className="text-xs">Não pode ser adiada</span>
-                  ) : podeAdiar && (
-                    <Button size="sm" variant="outline" className="text-foreground" onClick={() => adiarItemPlano(String(r.id), r.tipo || "item")}>Adiar aviso</Button>
+                </div>
+                <ul className="mt-2 space-y-1.5">
+                  {alertas.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-red-300 pl-3">
+                      <span>
+                        {String(r.id).startsWith("plano-") ? `Plano: ${r.tipo}` : r.tipo || "Revisão"}
+                        <span className="block text-xs text-red-700">
+                          {r.faltaKm !== null && `Km: ${r.faltaKm <= 0 ? `passou ${Math.abs(r.faltaKm).toLocaleString("pt-BR")} km` : "no limite"}`}
+                          {r.faltaKm !== null && r.faltaHr !== null && " · "}
+                          {r.faltaHr !== null && `Horímetro: ${r.faltaHr <= 0 ? `passou ${Math.abs(r.faltaHr).toLocaleString("pt-BR")} h` : "no limite"}`}
+                          {r.faltaKm === null && r.faltaHr === null && "Marcada como vencida"}
+                        </span>
+                      </span>
+                      {String(r.id).startsWith("plano-") && podeAdiar && (
+                        <Button size="sm" variant="outline" className="text-foreground" onClick={() => adiarItemPlano(String(r.id), r.tipo || "item")}>Adiar aviso</Button>
+                      )}
+                    </li>
                   ))}
-                  {dados.acesso.acomp_revisao && <Link className="text-xs text-primary underline" href="/acomp-revisao">Abrir revisões</Link>}
-                </span>
+                </ul>
               </li>
             ))}
           </Bloco>

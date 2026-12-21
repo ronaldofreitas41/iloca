@@ -133,8 +133,8 @@ export function Fluxo() {
     nome: "",
     conta: "",
     tipo: "",
-    saldo: "",
-    saldo_polpanca: "",
+    saldo: "0.00",
+    saldo_polpanca: "0.00",
     fluxo: true,
     agencia: "",
   });
@@ -175,8 +175,8 @@ export function Fluxo() {
       nome: "",
       conta: "",
       tipo: "",
-      saldo: "",
-      saldo_polpanca: "",
+      saldo: "0.00",
+      saldo_polpanca: "0.00",
       fluxo: true,
       agencia: "",
     });

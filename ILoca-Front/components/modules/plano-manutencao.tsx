@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Edit, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -32,10 +32,8 @@ type Item = {
 type Execucao = { itemId: number; nome: string; osId: string; osNum?: string | null; data: string; km?: number | null; hr?: number | null; usuario?: string | null };
 type Veiculo = { id: string | number; nome: string; km?: number | string | null; hr?: number | string | null };
 
-/** Item que já vem pronto para incluir e que nunca pode ser adiado. */
-const PREVENTIVA = "Revisão preventiva";
-export const ehPreventiva = (nome?: string | null) => (nome ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().includes("preventiva");
-const SUGESTOES = [PREVENTIVA, "Óleo do motor", "Óleo da transmissão", "Óleo do diferencial", "Óleo hidráulico", "Filtros", "Correias"];
+/** Sugestões de nome; todo item do plano funciona igual (nenhum é obrigatório ou especial). */
+const SUGESTOES = ["Revisão geral", "Óleo do motor", "Óleo da transmissão", "Óleo do diferencial", "Óleo hidráulico", "Filtros", "Correias"];
 const numero = (v?: number | null) => (v == null ? "-" : v.toLocaleString("pt-BR"));
 const buscar = <T,>(url: string) => chamarApi<T>(url, "GET", undefined, { semBarra: true });
 
@@ -67,8 +65,6 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
       ]);
       // resposta vazia pode chegar sem corpo de lista
       setItens(Array.isArray(lista) ? lista : []);
-      // veículo sem a preventiva: o formulário já abre com ela, faltando só o intervalo
-      if (!(Array.isArray(lista) && lista.some((i) => ehPreventiva(i.nome)))) setForm((f) => (f.nome ? f : { ...f, nome: PREVENTIVA }));
       setHistorico(Array.isArray(feitas) ? feitas : []);
     } catch (erro) {
       avisoErro(mensagemErro(erro, "Não foi possível carregar o plano."));
@@ -136,7 +132,7 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         <DialogHeader>
           <DialogTitle>Plano de manutenção — {veiculo?.nome}</DialogTitle>
           <DialogDescription>
-            A contagem começa no KM/horímetro da Frota e passa a valer a partir da última OS de Plano de Manutenção, que reinicia todos os itens. O alerta usa a maior leitura entre a Frota e o Acompanhamento de Revisão. Itens vencidos (exceto a revisão preventiva) podem ter o aviso adiado por até 30 dias, renovável.
+            A contagem começa no KM/horímetro da Frota. Cada item recomeça a contar quando for marcado como realizado numa OS de Plano de Manutenção. O alerta usa a maior leitura entre a Frota e o Acompanhamento de Revisão. Itens vencidos podem ter o aviso adiado por até 30 dias, renovável.
           </DialogDescription>
         </DialogHeader>
 
@@ -165,9 +161,6 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
                     Adiado até {dataCurta(item.adiadoAte, "")}{item.adiadoPor ? ` por ${item.adiadoPor}` : ""}
                   </span>
                 )}
-                {item.vencido && item.adiavel === false && (
-                  <span className="block text-xs">Revisão preventiva não pode ser adiada: sai da pendência quando a OS for lançada.</span>
-                )}
                 </span>
               </span>
               <span className="flex gap-1">
@@ -195,9 +188,6 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
         {podeEditar && (
           <div className="space-y-3 rounded-md border border-border p-3">
             <p className="text-sm font-semibold">{editando ? "Alterar item" : "Incluir item"}</p>
-            {!editando && !itens.some((i) => ehPreventiva(i.nome)) && (
-              <p className="text-xs text-amber-600">A revisão preventiva ainda não está no plano: informe o intervalo e clique em Incluir. Ela não pode ser adiada.</p>
-            )}
             <div className="space-y-1">
               <Label htmlFor="plano-nome">Item *</Label>
               <Input id="plano-nome" list="plano-sugestoes" maxLength={120} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />
@@ -232,33 +222,110 @@ export function PlanoManutencao({ veiculo, onFechar }: { veiculo: Veiculo | null
   );
 }
 
-/** Na OS: alerta os itens do plano que venceram com o KM/horímetro atual ou o informado na própria OS. */
-export function PlanoNaOS({ equipamentoId, km, hr, ehPlano }: { equipamentoId: string; km?: string | number; hr?: string | number; ehPlano: boolean }) {
+/** Itens do plano vencidos agora ou que vencem com a leitura informada (KM/horímetro). */
+export function itensAVencer<T extends { vencido: boolean; ultimaKm?: number | null; ultimaHr?: number | null; intervaloKm?: number | null; intervaloHr?: number | null }>(
+  itens: T[], km?: string | number | null, hr?: string | number | null,
+): T[] {
+  const alcancou = (leitura: string | number | null | undefined, base?: number | null, intervalo?: number | null) =>
+    leitura !== "" && leitura != null && Number(leitura) > 0 && base != null && Boolean(intervalo) && Number(leitura) >= base + Number(intervalo);
+  return itens.filter((i) => i.vencido || alcancou(km, i.ultimaKm, i.intervaloKm) || alcancou(hr, i.ultimaHr, i.intervaloHr));
+}
+
+/** Itens realizados na OS de Plano de Manutenção. manual = o usuário mexeu; pronto = a lista já carregou. */
+export type SelecaoPlano = { ids: number[]; manual: boolean; pronto: boolean };
+export const SELECAO_PLANO_VAZIA: SelecaoPlano = { ids: [], manual: false, pronto: false };
+
+/**
+ * Na OS: mostra os itens do plano do veículo. Os vencidos pelo KM/horímetro da OS já vêm marcados como
+ * "a realizar"; o usuário pode desmarcar ou marcar outro que adiantou. Só os marcados recomeçam a contar.
+ * Em OS que não é de plano, só alerta os vencidos.
+ */
+export function PlanoNaOS({ equipamentoId, osId, km, hr, ehPlano, selecao, onSelecao }: {
+  equipamentoId: string;
+  osId?: string | null;
+  km?: string | number;
+  hr?: string | number;
+  ehPlano: boolean;
+  selecao: SelecaoPlano;
+  onSelecao: (s: SelecaoPlano) => void;
+}) {
   const [itens, setItens] = useState<Item[]>([]);
+  const [carregado, setCarregado] = useState(false);
+  // a aba da OS desmonta este bloco: a seleção mora no pai e não é refeita ao voltar
+  const atual = useRef(selecao);
+  atual.current = selecao;
 
   useEffect(() => {
     let ativo = true;
     setItens([]);
+    setCarregado(false);
     if (!equipamentoId) return;
-    buscar<Item[]>(`/api/plano-manutencao?equipamentoId=${equipamentoId}`)
-      .then((lista) => ativo && Array.isArray(lista) && setItens(lista))
+    Promise.all([
+      buscar<Item[]>(`/api/plano-manutencao?equipamentoId=${equipamentoId}`),
+      osId ? buscar<Execucao[]>(`/api/plano-manutencao/historico?equipamentoId=${equipamentoId}`) : Promise.resolve(null),
+    ])
+      .then(([lista, feitas]) => {
+        if (!ativo) return;
+        setItens(Array.isArray(lista) ? lista : []);
+        setCarregado(true);
+        // OS já gravada: vêm marcados os itens que ela realizou (se a seleção ainda não foi feita)
+        if (osId && Array.isArray(feitas) && !atual.current.pronto) {
+          const ids = feitas.filter((x) => x.osId === osId).map((x) => x.itemId);
+          // OS sem item lançado (ex.: era corretiva e virou plano): a marcação segue a leitura, como numa OS nova
+          onSelecao({ ids, manual: ids.length > 0, pronto: true });
+        }
+      })
       .catch(() => undefined);
     return () => {
       ativo = false;
     };
-  }, [equipamentoId]);
+    // onSelecao muda a cada render do pai; a lista só recarrega quando muda o veículo ou a OS
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [equipamentoId, osId]);
 
-  const passou = (leitura: string | number | undefined, base?: number | null, intervalo?: number | null) =>
-    base != null && Boolean(intervalo) && Number(leitura) >= base + Number(intervalo);
-  const vencidos = itens.filter((i) => i.vencido || passou(km, i.ultimaKm, i.intervaloKm) || passou(hr, i.ultimaHr, i.intervaloHr));
+  const vencidos = itensAVencer(itens, km, hr);
+  const idsVencidos = vencidos.map((i) => i.id).join(",");
+
+  // enquanto o usuário não mexe, a marcação acompanha o KM/horímetro digitado
+  useEffect(() => {
+    if (!carregado || selecao.manual || (osId && !selecao.pronto)) return;
+    onSelecao({ ids: idsVencidos ? idsVencidos.split(",").map(Number) : [], manual: false, pronto: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carregado, selecao.manual, selecao.pronto, idsVencidos]);
 
   if (!itens.length || (!ehPlano && !vencidos.length)) return null;
+
+  if (!ehPlano) {
+    return (
+      <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800 sm:col-span-2">
+        <p className="font-semibold">Plano a realizar: {vencidos.map((i) => i.nome).join(", ")}</p>
+      </div>
+    );
+  }
+
+  const marcados = new Set(selecao.ids);
+  const alternar = (id: number) =>
+    onSelecao({ ids: marcados.has(id) ? selecao.ids.filter((x) => x !== id) : [...selecao.ids, id], manual: true, pronto: true });
+
   return (
     <div className={`rounded-lg border p-3 text-xs sm:col-span-2 ${vencidos.length ? "border-red-300 bg-red-50 text-red-800" : "border-border text-muted-foreground"}`}>
       <p className="font-semibold">
-        {vencidos.length ? `Plano a realizar: ${vencidos.map((i) => i.nome).join(", ")}` : "Nenhum item do plano vencido."}
+        {vencidos.length ? `Plano a realizar: ${vencidos.map((i) => i.nome).join(", ")}` : "Nenhum item do plano vencido com esta leitura."}
       </p>
-      {ehPlano && <p>Ao salvar, os itens do plano ({itens.length}) recomeçam a contar do KM/horímetro desta OS.</p>}
+      <p className="mb-2">Marque os itens realizados nesta OS. Só eles recomeçam a contar do KM/horímetro desta OS.</p>
+      <ul className="space-y-1">
+        {itens.map((i) => (
+          <li key={i.id}>
+            <label className="flex cursor-pointer items-center gap-2 text-foreground">
+              <input type="checkbox" className="h-4 w-4" checked={marcados.has(i.id)} onChange={() => alternar(i.id)} />
+              <span>
+                {i.nome}
+                {vencidos.includes(i) && <strong className="ml-1 text-red-700">(vencido)</strong>}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

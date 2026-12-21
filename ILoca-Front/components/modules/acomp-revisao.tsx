@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 import { Sidebar } from "@/components/layout/sidebar";
-import { PlanoManutencao } from "@/components/modules/plano-manutencao";
+import { PlanoManutencao, itensAVencer } from "@/components/modules/plano-manutencao";
 import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { deleteRegistro, formatarTelefone, mensagemErro, avisoAtencao, avisoErro } from "@/lib/utils";
 import { PlacaInput } from "@/components/ui/placa-input";
@@ -61,7 +61,18 @@ const formularioInicial: RevisaoForm = {
 };
 
 /** Item do plano de manutenção, já calculado pelo servidor. */
-type ItemPlano = { equipamentoId: number; nome: string; faltaKm?: number | null; faltaHr?: number | null; vencido: boolean; adiado?: boolean };
+type ItemPlano = {
+  equipamentoId: number;
+  nome: string;
+  faltaKm?: number | null;
+  faltaHr?: number | null;
+  ultimaKm?: number | null;
+  ultimaHr?: number | null;
+  intervaloKm?: number | null;
+  intervaloHr?: number | null;
+  vencido: boolean;
+  adiado?: boolean;
+};
 
 /** Veículo da frota que ainda não tem acompanhamento gravado: o registro nasce na primeira leitura salva. */
 const semRegistro = (revisao: Revisao) => String(revisao.id).startsWith("frota-");
@@ -141,6 +152,8 @@ function calcularSituacao(form: RevisaoForm) {
 
 export default function AcompRevisaoPage() {
   const [equipamentos, setEquipamentos] = useState<EquipamentoRevisao[]>([]);
+  /** A frota carregou: só então um acompanhamento sem veículo significa veículo excluído. */
+  const [frotaCarregada, setFrotaCarregada] = useState(false);
   const [manutencoes, setManutencoes] = useState<ManutencaoRevisao[]>([]);
   const [revisoes, setRevisoes] = useState<Revisao[]>([]);
   const [form, setForm] = useState<RevisaoForm>(formularioInicial);
@@ -193,6 +206,7 @@ export default function AcompRevisaoPage() {
         ]);
 
       setEquipamentos(equipamentosPayload.data || []);
+      setFrotaCarregada(equipamentosResponse.ok && Array.isArray(equipamentosPayload.data));
       setManutencoes(manutencoesPayload.data || []);
       setRevisoes(revisoesPayload.data || []);
     } finally {
@@ -224,7 +238,8 @@ export default function AcompRevisaoPage() {
     });
   }
 
-  function ultimaPreventiva(equipamentoId: string) {
+  /** Última OS de Plano de Manutenção do veículo (gravada com o tipo PREVENTIVA). */
+  function ultimaOsDePlano(equipamentoId: string) {
     return manutencoes
       .filter(
         (item) =>
@@ -236,7 +251,7 @@ export default function AcompRevisaoPage() {
 
   function preencherEquipamento(id: string) {
     setForm((atual) => ({ ...atual, equipamentoId: id, placaManual: "" }));
-    const ultima = ultimaPreventiva(id);
+    const ultima = ultimaOsDePlano(id);
     const registro = revisoes.find(
       (item) => String(item.equipamento_id) === id,
     );
@@ -327,7 +342,7 @@ export default function AcompRevisaoPage() {
       ...dadosAnteriores,
       origem: editandoFrota ? "frota" : "terceiro",
       ultimaOs: form.equipamentoId
-        ? ultimaPreventiva(form.equipamentoId)?.osNum || ""
+        ? ultimaOsDePlano(form.equipamentoId)?.osNum || ""
         : "",
       placaManual: form.equipamentoId ? "" : form.placaManual.trim(),
       intervaloKm: form.intervaloKm,
@@ -375,7 +390,7 @@ export default function AcompRevisaoPage() {
   }
 
   async function excluir(revisao: Revisao) {
-    if (excluindoId) return;
+    if (excluindoId || lerObservacoes(revisao.observacoes).origem === "frota") return;
     if (!confirm("Excluir este acompanhamento de revisão?")) return;
     setExcluindoId(String(revisao.id));
     try {
@@ -433,7 +448,9 @@ export default function AcompRevisaoPage() {
         const aRealizar = itens.filter((i) => i.vencido).map((i) => i.nome);
         return { revisao, equipamento, dados, faltaKm, faltaHr, vencida, semPlano, aRealizar };
       })
+      // o acompanhamento da frota sai do painel só com a venda ou a exclusão do veículo
       .filter(({ equipamento }) => !vendido(equipamento))
+      .filter(({ equipamento, dados }) => dados.origem !== "frota" || equipamento || !frotaCarregada)
       .filter(({ dados }) => (dados.origem === "frota" ? "frota" : "terceiro") === aba)
       .filter(
         ({ equipamento, dados }) =>
@@ -444,7 +461,7 @@ export default function AcompRevisaoPage() {
             .toLowerCase()
             .includes(busca.toLowerCase()),
       );
-  }, [revisoes, equipamentos, plano, busca, aba]);
+  }, [revisoes, equipamentos, frotaCarregada, plano, busca, aba]);
   const {
     sortedItems: registrosOrdenados,
     sortKey,
@@ -686,7 +703,8 @@ export default function AcompRevisaoPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        {!semRegistro(revisao) && <Button
+                        {/* Frota nunca é excluída daqui: sai do painel só com a venda ou a exclusão do veículo. */}
+                        {dados.origem !== "frota" && <Button
                           type="button"
                           variant="outline"
                           size="icon"
@@ -952,6 +970,20 @@ export default function AcompRevisaoPage() {
                 onChange={(event) => alterarLeitura("hrAtual", event.target.value)}
               />
             </div>
+            {(() => {
+              // frota com plano: com a leitura digitada, o sistema já diz quais itens do plano serão realizados
+              if (!form.equipamentoId) return null;
+              const doVeiculo = plano.filter((i) => String(i.equipamentoId) === String(form.equipamentoId));
+              if (!doVeiculo.length) return null;
+              const aRealizar = itensAVencer(doVeiculo, form.kmAtual, form.hrAtual).filter((i) => !i.adiado);
+              return (
+                <div className={`rounded-lg border p-3 text-sm sm:col-span-2 ${aRealizar.length ? "border-red-300 bg-red-50 text-red-800" : "border-border text-muted-foreground"}`}>
+                  {aRealizar.length
+                    ? <><strong>Plano a realizar com esta leitura:</strong> {aRealizar.map((i) => i.nome).join(", ")}</>
+                    : "Nenhum item do plano vence com esta leitura."}
+                </div>
+              );
+            })()}
             <div className="rounded-lg border border-border bg-muted/40 p-4 sm:col-span-2">
               <p className="mb-2 text-sm font-semibold">Resultado do cálculo</p>
               <div className="grid gap-2 text-sm sm:grid-cols-2">

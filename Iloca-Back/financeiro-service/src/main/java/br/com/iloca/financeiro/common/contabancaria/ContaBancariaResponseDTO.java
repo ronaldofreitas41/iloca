@@ -14,7 +14,7 @@ public record ContaBancariaResponseDTO(
         @JsonProperty("tipo") String tipo,
         @JsonProperty("saldo") BigDecimal saldo,
         @JsonProperty("saldo_polpanca") BigDecimal saldoPolpanca,
-        @JsonProperty("fluxo") Integer fluxo,
+        @JsonProperty("fluxo") Boolean fluxo,
         @JsonProperty("criado_em") LocalDateTime criadoEm,
         @JsonProperty("atualizado_em") LocalDateTime atualizadoEm,
         @JsonProperty("agencia") String agencia) {}

@@ -20,9 +20,10 @@ public class RelatorioOperacaoController {
         this.service = service;
     }
 
-    /** tipo: faturamento | lucro-parceiros; inicio/fim: AAAA-MM-DD. */
+    /** tipo: faturamento | lucro-parceiros | resultado-placa | historico-manutencao; inicio/fim: AAAA-MM-DD; placa (opcional, só no histórico de manutenção). */
     @Get
-    public Relatorio gerar(Authentication auth, @QueryValue String tipo, @Nullable @QueryValue String inicio, @Nullable @QueryValue String fim) {
-        return service.gerar(Sessao.de(auth), tipo, inicio, fim);
+    public Relatorio gerar(Authentication auth, @QueryValue String tipo, @Nullable @QueryValue String inicio, @Nullable @QueryValue String fim,
+                           @Nullable @QueryValue String placa) {
+        return service.gerar(Sessao.de(auth), tipo, inicio, fim, placa);
     }
 }

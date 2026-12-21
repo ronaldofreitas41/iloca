@@ -33,7 +33,7 @@ public class RelatorioOperacaoService {
         this.json = json;
     }
 
-    public Relatorio gerar(Sessao s, String tipo, String inicio, String fim) {
+    public Relatorio gerar(Sessao s, String tipo, String inicio, String fim, String placa) {
         Long tenant = s.exigir("relatorios", Acao.VER);
         // cada relatório tem o seu interruptor em Permissões ("rel:<tipo>")
         s.exigirAcao(br.com.iloca.shared.security.AcoesPermissao.relatorio(String.valueOf(tipo)), "gerar este relatório");
@@ -42,6 +42,7 @@ public class RelatorioOperacaoService {
             case "faturamento" -> faturamento(tenant, p);
             case "lucro-parceiros" -> lucroParceiros(tenant, p);
             case "resultado-placa" -> receitaPlaca(tenant, p);
+            case "historico-manutencao" -> historicoManutencao(tenant, p, placa);
             default -> throw ApiException.naoEncontrado("Relatório inexistente neste serviço: " + tipo);
         };
     }
@@ -142,6 +143,71 @@ public class RelatorioOperacaoService {
         return montar("Receita por placa",
                 List.of(col("placa", "Placa"), col("data", "Data", "data"), col("numero", "Medição"), col("cliente", "Cliente"), col("valor", "Valor", "moeda")),
                 linhas, List.of("valor"));
+    }
+
+    /** Mesmos nomes da tela de OS (o tipo do Plano de Manutenção é gravado como PREVENTIVA). */
+    private static String rotuloTipoOs(Object tipo) {
+        String t = tipo == null ? "" : String.valueOf(tipo).trim().toUpperCase(java.util.Locale.ROOT);
+        if (t.contains("PREVENTIVA")) return "Plano de Manutenção";
+        if (t.startsWith("MANUTEN")) return "Manutenção / Corretiva";
+        if (t.equals("TROCA DE PNEUS")) return "Troca de pneus";
+        if (t.equals("DESPESA")) return "Despesa";
+        return t.isEmpty() ? "-" : String.valueOf(tipo).trim();
+    }
+
+    private static String chavePlaca(Object placa) {
+        return placa == null ? "" : String.valueOf(placa).replaceAll("[^A-Za-z0-9]", "").toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Histórico de manutenção: uma linha por OS com entrada no período (opcionalmente de uma placa), com os
+     * serviços lançados e os itens do plano realizados nela. O simplificado (no front) soma por placa.
+     */
+    private Relatorio historicoManutencao(Long t, Periodo p, String placa) {
+        String filtro = chavePlaca(placa);
+        Map<String, List<String>> planoPorOs = new LinkedHashMap<>();
+        for (Map<String, Object> x : jdbc.linhas("""
+                SELECT os_id, nome FROM plano_execucoes WHERE empresa_id = ? ORDER BY id""", t)) {
+            planoPorOs.computeIfAbsent(String.valueOf(x.get("os_id")), k -> new ArrayList<>()).add(txt(x.get("nome")));
+        }
+        List<Map<String, Object>> linhas = new ArrayList<>();
+        for (Map<String, Object> m : jdbc.linhas("""
+                SELECT id, os_num, placa, eq_lbl, tipo, en, sa, km, hr, status, resp, lancs FROM manutencoes
+                WHERE empresa_id = ? AND en >= ? AND en < ? ORDER BY placa, en, os_num""", t, p.inicio(), p.fimExclusivo())) {
+            String chave = chavePlaca(m.get("placa"));
+            if (!filtro.isEmpty() && !filtro.equals(chave)) continue;
+            List<String> servicos = new ArrayList<>();
+            double valor = 0;
+            if (m.get("lancs") != null && json.paraObjeto(String.valueOf(m.get("lancs"))) instanceof List<?> lancs) {
+                for (Object o : lancs) {
+                    if (!(o instanceof Map<?, ?> l)) continue;
+                    Object desc = l.get("desc") != null ? l.get("desc") : l.get("descricao");
+                    if (desc != null && !String.valueOf(desc).isBlank()) servicos.add(String.valueOf(desc).trim());
+                    valor += Relatorios.numero(l.get("val") != null ? l.get("val") : l.get("valor"));
+                }
+            }
+            List<String> plano = planoPorOs.getOrDefault(String.valueOf(m.get("id")), List.of());
+            String tipo = rotuloTipoOs(m.get("tipo"));
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("empresa", GERAL);
+            l.put("placa", chave.isEmpty() ? txt(m.get("eq_lbl")) : chave);
+            l.put("data", m.get("en"));
+            l.put("os", txt(m.get("os_num")));
+            l.put("tipo", tipo);
+            l.put("status", String.valueOf(m.get("status")).toLowerCase(java.util.Locale.ROOT).startsWith("finaliz") ? "Finalizada" : "Em aberto");
+            l.put("km", m.get("km"));
+            l.put("hr", m.get("hr"));
+            l.put("plano", plano.isEmpty() ? "-" : String.join(", ", plano));
+            l.put("servicos", servicos.isEmpty() ? "-" : String.join("; ", servicos));
+            l.put("qtd_os", 1);
+            l.put("valor", arredondar(valor));
+            linhas.add(l);
+        }
+        return montar("Histórico de manutenção",
+                List.of(col("placa", "Placa"), col("data", "Entrada", "data"), col("os", "OS"), col("tipo", "Tipo"), col("status", "Status"),
+                        col("km", "KM", "numero"), col("hr", "Horímetro", "numero"), col("plano", "Itens do plano"),
+                        col("servicos", "Serviços / peças"), col("qtd_os", "Qtd. OS", "numero"), col("valor", "Valor", "moeda")),
+                linhas, List.of("qtd_os", "valor"));
     }
 
     @SuppressWarnings("unchecked")

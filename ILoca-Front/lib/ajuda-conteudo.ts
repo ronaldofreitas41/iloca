@@ -515,15 +515,15 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
   {
     "g": "Operacional",
     "t": "Plano de manutenção e OS",
-    "b": "Na frota, abra Plano e cadastre cada item e intervalo de KM e/ou horas. Exemplo ilustrativo: óleo de transmissão a cada 10.000 km ou 2.000 horas. Use OS de Plano de Manutenção para serviços do plano e finalize a OS para atualizar a próxima revisão. Corretiva é para falhas e quebras. Troca de pneus é a modalidade para retirada de pneus do estoque.",
+    "b": "Na frota, abra Plano e cadastre cada item e intervalo de KM e/ou horas. Exemplo ilustrativo: óleo de transmissão a cada 10.000 km ou 2.000 horas. Use OS de Plano de Manutenção para serviços do plano: ela mostra os itens vencidos pelo KM/horímetro já marcados, e só os itens marcados recomeçam a contar. Corretiva é para falhas e quebras. Troca de pneus é a modalidade para retirada de pneus do estoque.",
     "q": [
       {
-        "t": "O que é manutenção preventiva?",
-        "b": "É a manutenção programada conforme o plano cadastrado. Exemplo: troca de óleo em intervalo definido pela empresa conforme orientação técnica. Registre a OS de Plano de Manutenção e finalize após a execução. A última OS de Plano de Manutenção finalizada fornece a referência para a próxima revisão."
+        "t": "O que é a OS de Plano de Manutenção?",
+        "b": "É a manutenção programada conforme o plano cadastrado do veículo. Exemplo: troca de óleo em intervalo definido pela empresa conforme orientação técnica. Ao informar o KM ou horímetro (na OS ou no Acompanhamento de Revisão), o sistema mostra quais itens do plano estão a realizar. Na OS, os itens vencidos já vêm marcados; desmarque o que não foi feito ou marque o que foi adiantado. Só os itens marcados recomeçam a contar do KM/horímetro da OS."
       },
       {
         "t": "O que é manutenção corretiva?",
-        "b": "É o serviço para corrigir defeito ou quebra, como falha de embreagem. Registre a OS corretiva. Ela não substitui a preventiva nem reinicia automaticamente o intervalo de revisão."
+        "b": "É o serviço para corrigir defeito ou quebra, como falha de embreagem. Registre a OS corretiva. Ela não substitui a OS de Plano de Manutenção nem reinicia os itens do plano."
       },
       {
         "t": "Como cadastrar plano de manutenção?",
@@ -531,7 +531,7 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
       },
       {
         "t": "Por que finalizar a OS de Plano de Manutenção?",
-        "b": "A OS aberta não comprova que o serviço foi concluído. Finalize após executar e conferir KM ou horas. O cálculo utiliza a última preventiva finalizada e o intervalo do plano de manutenção."
+        "b": "A OS aberta não comprova que o serviço foi concluído. Finalize após executar e conferir KM ou horas. Cada item do plano conta a partir da última OS de Plano de Manutenção em que foi marcado como realizado."
       },
       {
         "t": "Como lançar uma manutenção com produtos do estoque?",

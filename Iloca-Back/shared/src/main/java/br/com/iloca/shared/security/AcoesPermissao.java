@@ -40,7 +40,7 @@ public final class AcoesPermissao {
     public static final List<String> RELATORIOS = List.of(
             "faturamento", "lucro-empresa", "lucro-parceiros", "a-pagar", "a-receber", "pagar-receber",
             "estoque", "estoque-sem-custo", "pneus-estoque", "pneus", "resultado-placa", "despesa-placa",
-            "clientes", "parceiros", "pendencias", "frota");
+            "clientes", "parceiros", "pendencias", "frota", "historico-manutencao");
 
     private AcoesPermissao() {}
 

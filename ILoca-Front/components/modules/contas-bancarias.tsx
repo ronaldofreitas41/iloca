@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ContasBancarias } from "@/lib/types";
 import { avisoAtencao, avisoErro, chamarApi, deleteRegistro, formatCurrency, mensagemErro, paginate } from "@/lib/utils";
 
-const VAZIO = { nome: "", banco: "", agencia: "", conta: "", tipo: "Corrente", saldo: "", saldo_polpanca: "", fluxo: true };
+const VAZIO = { nome: "", banco: "", agencia: "", conta: "", tipo: "Corrente", saldo: "0.00", saldo_polpanca: "0.00", fluxo: true };
 
 /** Cadastro das contas bancárias da empresa (nome, banco, agência, conta, tipo e saldo inicial). */
 export function ContasBancariasCadastro() {

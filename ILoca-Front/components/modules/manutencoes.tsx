@@ -1,6 +1,6 @@
 "use client";
 
-import { PlanoNaOS } from "@/components/modules/plano-manutencao";
+import { PlanoNaOS, SELECAO_PLANO_VAZIA, type SelecaoPlano } from "@/components/modules/plano-manutencao";
 import { gerarRelatorioManutencao } from "@/lib/pdf/pdfRelatorioManutencao";
 import { BotaoCamera } from "@/components/ui/botao-camera";
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
@@ -170,6 +170,8 @@ export function Manutencoes() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ManutencaoApi | null>(null);
+  /** Itens do plano realizados nesta OS (só na OS de Plano de Manutenção). */
+  const [selecaoPlano, setSelecaoPlano] = useState<SelecaoPlano>(SELECAO_PLANO_VAZIA);
   const [visualizando, setVisualizando] = useState<ManutencaoApi | null>(null);
   const [form, setForm] = useState<ManutencaoForm>(formularioInicial);
 
@@ -274,6 +276,12 @@ export function Manutencoes() {
       })
       .catch((error) => console.error("Erro ao carregar dados da OS:", error));
   }, [carregar]);
+
+  // abrir outra OS ou trocar o veículo recomeça a marcação dos itens do plano
+  const editingId = editing ? String(editing.id) : null;
+  useEffect(() => {
+    setSelecaoPlano(SELECAO_PLANO_VAZIA);
+  }, [form.eqId, editingId, dialogOpen]);
 
   function alterarCampo(campo: keyof ManutencaoForm, valor: string) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
@@ -648,12 +656,15 @@ export function Manutencoes() {
     try {
       const payload = {
         ...form,
-        en: form.en || null,
-        sa: form.sa || null,
+        // abertura e conclusão são gravadas pelo servidor
+        en: undefined,
+        sa: undefined,
         km: form.km || null,
         hr: form.hr || null,
         pkm: form.pkm || null,
         phr: form.phr || null,
+        // sem a lista carregada, o servidor mantém o que a OS já tinha lançado
+        planoItens: form.tipo === "PREVENTIVA" && selecaoPlano.pronto ? selecaoPlano.ids : undefined,
       };
 
       await chamarApi(
@@ -1220,15 +1231,20 @@ export function Manutencoes() {
                     </p>
                   </div>
                 )}
+                {/* datas automáticas (não editáveis): abertura = dia em que a OS foi aberta; conclusão = dia em que foi finalizada */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Entrada</Label>
-                  <Input type="date" value={form.en}
-                    onChange={(event) => alterarCampo("en", event.target.value)}
-                    className="h-10 bg-muted/20" />
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Abertura</Label>
+                  <p className="flex h-10 items-center rounded-md border border-border bg-muted/40 px-3 text-sm">
+                    {editing && form.en ? dataCurta(form.en, "-") : "Hoje, ao salvar"}
+                  </p>
                 </div>
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Saída (conclusão)</Label>
-                  <Input type="date" value={form.sa} onChange={(event) => alterarCampo("sa", event.target.value)} className="h-10 bg-muted/20" />
+                  <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Conclusão</Label>
+                  <p className="flex h-10 items-center rounded-md border border-border bg-muted/40 px-3 text-sm text-muted-foreground">
+                    {editing && form.sa && statusDaOS(form.status) === "finalizada"
+                      ? dataCurta(form.sa, "-")
+                      : "Automática, ao finalizar a OS"}
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">
@@ -1240,7 +1256,15 @@ export function Manutencoes() {
                   <Input type="number" value={form.hr} onChange={(event) => alterarCampo("hr", event.target.value)} className="h-10 bg-muted/20" />
                 </div>
 
-                <PlanoNaOS equipamentoId={form.eqId} km={form.km} hr={form.hr} ehPlano={form.tipo === "PREVENTIVA"} />
+                <PlanoNaOS
+                  equipamentoId={form.eqId}
+                  osId={editing ? String(editing.id) : null}
+                  km={form.km}
+                  hr={form.hr}
+                  ehPlano={form.tipo === "PREVENTIVA"}
+                  selecao={selecaoPlano}
+                  onSelecao={setSelecaoPlano}
+                />
 
                 <div className="space-y-1.5">
                   <Label className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Custo desta OS</Label>

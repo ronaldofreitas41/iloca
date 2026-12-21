@@ -30,6 +30,7 @@ const ROTULOS: Record<string, string> = {
   parceiros: "Parceiros",
   pendencias: "Pendências (posição atual)",
   frota: "Frota (posição atual)",
+  "historico-manutencao": "Histórico de manutenção",
 };
 // Cada relatório é gerado pelo serviço que guarda os dados dele (o front só escolhe a rota).
 const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"> = {
@@ -49,7 +50,12 @@ const ORIGEM: Record<string, "financeiro" | "operacao" | "cadastros" | "alertas"
   pneus: "cadastros",
   frota: "cadastros",
   pendencias: "alertas",
+  "historico-manutencao": "operacao",
 };
+// Relatórios por placa: têm o filtro de placa e o simplificado soma por placa.
+const POR_PLACA = new Set(["despesa-placa", "resultado-placa", "historico-manutencao"]);
+// Colunas que só fazem sentido no simplificado (contagem por grupo).
+const SO_SIMPLIFICADO = new Set(["qtd_os"]);
 // Relatórios que mostram a posição atual, sem usar o período.
 const SEM_PERIODO = new Set(["estoque", "estoque-sem-custo", "pneus-estoque", "pendencias", "frota"]);
 
@@ -104,6 +110,7 @@ export function Relatorios() {
   const [erro, setErro] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [placasFrota, setPlacasFrota] = useState<string[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -117,6 +124,11 @@ export function Relatorios() {
         if (lista.length === 0) setErro("Nenhum relatório liberado para o seu usuário. Peça ao administrador em Permissões.");
         const dadosEmpresas = await respostaEmpresas.json();
         setEmpresas(Array.isArray(dadosEmpresas) ? dadosEmpresas : dadosEmpresas.data || []);
+        // placas da frota para escolher no filtro (sem acesso à frota, a placa ainda pode ser digitada)
+        const respostaFrota = await fetch("/api/equipamentos").catch(() => null);
+        const frota = respostaFrota?.ok ? await respostaFrota.json() : null;
+        const lista2 = Array.isArray(frota) ? frota : frota?.data || [];
+        setPlacasFrota([...new Set<string>(lista2.map((e: { placa?: string }) => (e.placa || "").toUpperCase()).filter(Boolean))].sort());
       } catch (e) {
         setErro(e instanceof Error ? e.message : "Não foi possível carregar os relatórios.");
       }
@@ -130,7 +142,7 @@ export function Relatorios() {
     try {
       const params = new URLSearchParams({ tipo, inicio, fim });
       if (empresa) params.set("empresa", empresa);
-      if ((tipo === "despesa-placa" || tipo === "resultado-placa") && placa.trim()) params.set("placa", placa.trim());
+      if (POR_PLACA.has(tipo) && placa.trim()) params.set("placa", placa.trim());
       // pendências juntam dados de vários serviços: vêm prontas do painel Gestão à vista
       const painel = ORIGEM[tipo] === "alertas";
       if (tipo === "resultado-placa") {
@@ -157,14 +169,14 @@ export function Relatorios() {
   useEffect(() => {
     if (tipo && inicio && fim) gerar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipo, empresa]);
+  }, [tipo, empresa, placa]);
 
   // Simplificado: uma linha por empresa (ou por placa) com os totais das colunas numéricas.
-  const grupo = tipo === "despesa-placa" || tipo === "resultado-placa" ? "placa" : "empresa";
+  const grupo = POR_PLACA.has(tipo) ? "placa" : "empresa";
   const rotuloGrupo = grupo === "placa" ? "Placa" : "Empresa";
   const exibicao = useMemo(() => {
     if (!relatorio) return null;
-    if (modo === "detalhado") return { colunas: relatorio.colunas, linhas: relatorio.linhas };
+    if (modo === "detalhado") return { colunas: relatorio.colunas.filter((c) => !SO_SIMPLIFICADO.has(c.chave)), linhas: relatorio.linhas };
     const grupos = new Map<string, LinhaRelatorio>();
     for (const linha of relatorio.linhas) {
       const nome = String(linha[grupo] ?? "Geral");
@@ -239,8 +251,20 @@ export function Relatorios() {
                   <option value="simplificado">Simplificado (por {rotuloGrupo.toLowerCase()})</option>
                 </select>
               </div>
-              {tipo === "despesa-placa" || tipo === "resultado-placa" ? (
-                <div className="space-y-1"><Label htmlFor="rel-placa">Placa</Label><Input id="rel-placa" placeholder="Todas" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && gerar()} /></div>
+              {POR_PLACA.has(tipo) ? (
+                <div className="space-y-1">
+                  <Label htmlFor="rel-placa">Placa</Label>
+                  {placasFrota.length ? (
+                    <select id="rel-placa" value={placa} onChange={(e) => setPlaca(e.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                      <option value="">Todas</option>
+                      {placa && !placasFrota.includes(placa) && <option value={placa}>{placa}</option>}
+                      {placasFrota.map((p) => <option key={p} value={p}>{p}</option>)}
+                    </select>
+                  ) : (
+                    // sem acesso à lista da frota: a placa é digitada (gera ao sair do campo ou com Enter)
+                    <Input id="rel-placa" placeholder="Todas" defaultValue={placa} onBlur={(e) => setPlaca(e.target.value.toUpperCase().trim())} onKeyDown={(e) => e.key === "Enter" && setPlaca(e.currentTarget.value.toUpperCase().trim())} />
+                  )}
+                </div>
               ) : <div className="hidden lg:block" />}
               {!SEM_PERIODO.has(tipo) && <>
                 <div className="space-y-1"><Label htmlFor="rel-inicio">De</Label><Input id="rel-inicio" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></div>
@@ -255,7 +279,7 @@ export function Relatorios() {
                 <CardTitle>{relatorio.titulo}</CardTitle>
                 <p className="text-sm text-muted-foreground">
                   {SEM_PERIODO.has(tipo) ? "Posição atual" : `${dataCurta(inicio, "")} a ${dataCurta(fim, "")}`}
-                  {" · "}{nomeEmpresa ?? "Todas as empresas"}{" · "}{modo === "detalhado" ? "Detalhado" : "Simplificado"}
+                  {" · "}{nomeEmpresa ?? "Todas as empresas"}{POR_PLACA.has(tipo) ? ` · ${placa ? `Placa ${placa}` : "Todas as placas"}` : ""}{" · "}{modo === "detalhado" ? "Detalhado" : "Simplificado"}
                 </p>
               </CardHeader>
               <CardContent>

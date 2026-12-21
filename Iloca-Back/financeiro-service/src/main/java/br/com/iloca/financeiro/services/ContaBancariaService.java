@@ -33,7 +33,11 @@ public class ContaBancariaService extends CrudService<ContaBancaria, Long, Conta
         if (r.tipo() != null) entidade.setTipo(r.tipo());
         if (entidade.getId() == null && r.saldo() != null) entidade.setSaldo(Conv.decimal(r.saldo(), "saldo"));
         if (r.saldoPolpanca() != null) entidade.setSaldoPolpanca(Conv.decimal(r.saldoPolpanca(), "saldo_polpanca"));
-        if (r.fluxo() != null) entidade.setFluxo(Conv.inteiro(r.fluxo(), "fluxo"));
+        // a tela manda a caixa "Entra no fluxo de caixa" como true/false; no banco é 1/0
+        if (r.fluxo() != null) {
+            Boolean noFluxo = Conv.bool(r.fluxo());
+            if (noFluxo != null) entidade.setFluxo(noFluxo ? 1 : 0);
+        }
         if (r.criadoEm() != null) entidade.setCriadoEm(Conv.dataHora(r.criadoEm(), "criado_em"));
         if (r.atualizadoEm() != null) entidade.setAtualizadoEm(Conv.dataHora(r.atualizadoEm(), "atualizado_em"));
         if (r.agencia() != null) entidade.setAgencia(r.agencia());
@@ -48,7 +52,7 @@ public class ContaBancariaService extends CrudService<ContaBancaria, Long, Conta
                 entidade.getTipo(),
                 entidade.getSaldo(),
                 entidade.getSaldoPolpanca(),
-                entidade.getFluxo(),
+                entidade.getFluxo() == null || entidade.getFluxo() != 0,
                 entidade.getCriadoEm(),
                 entidade.getAtualizadoEm(),
                 entidade.getAgencia());

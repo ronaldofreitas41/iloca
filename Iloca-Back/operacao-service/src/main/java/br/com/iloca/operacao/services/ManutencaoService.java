@@ -73,14 +73,14 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         if (r.eqLbl() != null) entidade.setEqLbl(r.eqLbl());
         if (r.placa() != null) entidade.setPlaca(r.placa());
         if (r.tipo() != null) entidade.setTipo(r.tipo());
-        if (r.en() != null) entidade.setEn(Conv.data(r.en(), "en"));
-        if (r.sa() != null) entidade.setSa(Conv.data(r.sa(), "sa"));
         if (r.km() != null) entidade.setKm(Conv.decimal(r.km(), "km"));
         if (r.hr() != null) entidade.setHr(Conv.decimal(r.hr(), "hr"));
         if (r.pkm() != null) entidade.setPkm(Conv.decimal(r.pkm(), "pkm"));
         if (r.phr() != null) entidade.setPhr(Conv.decimal(r.phr(), "phr"));
         if (r.custo() != null) entidade.setCusto(r.custo());
+        boolean estavaFinalizada = finalizada(entidade.getStatus());
         if (r.status() != null) entidade.setStatus(r.status());
+        datasAutomaticas(entidade, estavaFinalizada);
         if (r.resp() != null) entidade.setResp(r.resp());
         if (r.ob() != null) entidade.setOb(r.ob());
         if (r.lancs() != null) entidade.setLancs(json.paraTexto(r.lancs()));
@@ -142,7 +142,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     protected void antesDeCriar(Manutencao entidade, ManutencaoRequestDTO r, Sessao sessao) {
         entidade.setId(Ids.novo());
         exigirLeitura(entidade);
-        plano.registrarDaOs(sessao, entidade);
+        plano.registrarDaOs(sessao, entidade, r.planoItens());
         proximaDoPlano(entidade);
         sincronizarAcompanhamento(entidade);
     }
@@ -198,6 +198,18 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
     }
 
     /** Mesma regra da tela: estes status contam como OS finalizada. */
+    /**
+     * Entrada e saída não são digitadas (editar a data escondia o alerta de OS aberta): a entrada é o dia em que a OS
+     * foi aberta e a saída, o dia em que foi finalizada. Reabrir a OS apaga a saída; ao finalizar de novo, vale o novo dia.
+     * O que vier em "en"/"sa" no request é ignorado.
+     */
+    private static void datasAutomaticas(Manutencao os, boolean estavaFinalizada) {
+        if (os.getEn() == null) os.setEn(Hoje.data());
+        boolean ficaFinalizada = finalizada(os.getStatus());
+        if (ficaFinalizada && !estavaFinalizada) os.setSa(Hoje.data());
+        if (!ficaFinalizada) os.setSa(null);
+    }
+
     private static boolean finalizada(String status) {
         if (status == null) return false;
         String s = status.trim().toLowerCase();
@@ -286,7 +298,7 @@ public class ManutencaoService extends CrudService<Manutencao, String, Manutenca
         }
         // mudança só de status não cobra a leitura das OS antigas que ficaram sem ela
         if (r.tipo() != null || r.km() != null || r.hr() != null) exigirLeitura(entidade);
-        plano.registrarDaOs(sessao, entidade);
+        plano.registrarDaOs(sessao, entidade, r.planoItens());
         proximaDoPlano(entidade);
         sincronizarAcompanhamento(entidade);
     }
