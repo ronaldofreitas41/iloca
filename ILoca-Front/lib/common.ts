@@ -250,6 +250,12 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           icon: Building2,
         },
         {
+          href: "/configuracoes",
+          label: "Configurações",
+          resource: "configuracoes",
+          icon: Settings2,
+        },
+        {
           href: "/contas-bancarias",
           label: "Contas bancárias",
           resource: "fluxo",

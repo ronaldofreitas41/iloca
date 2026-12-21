@@ -40,7 +40,7 @@ export async function gerarPdfListaCompras(grupos: [string, ItemCompra[]][], ori
       theme: "grid",
       margin: { top: 42, left: margin, right: margin, bottom: 30 },
       styles: { font: "helvetica", fontSize: 9, cellPadding: 2, lineColor: [150, 150, 150], lineWidth: 0.2 },
-      headStyles: { fillColor: [196, 61, 11], textColor: [255, 255, 255], fontStyle: "bold" },
+      headStyles: { fillColor: empresa.cor, textColor: [255, 255, 255], fontStyle: "bold" },
     });
     y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 9;
   }
@@ -51,13 +51,13 @@ export async function gerarPdfListaCompras(grupos: [string, ItemCompra[]][], ori
     desenharLogo(doc, empresa.logo, margin, 8, 55, 20);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
-    doc.setTextColor(196, 61, 11);
+    doc.setTextColor(...empresa.cor);
     doc.text("LISTA DE COMPRAS", pageWidth - margin, 17, { align: "right" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(90, 90, 90);
     doc.text(`${itens.length} item(ns) · emitido em ${formatDate(hojeISO())}`, pageWidth - margin, 24, { align: "right" });
-    doc.setDrawColor(196, 61, 11);
+    doc.setDrawColor(...empresa.cor);
     doc.setLineWidth(0.8);
     doc.line(margin, 32, pageWidth - margin, 32);
 

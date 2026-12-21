@@ -56,6 +56,8 @@ export async function gerarPdfMedicao(
   const empresa = medicao.empresa ?? null;
   const principal: Rgb = corEmpresaRgb(empresa?.cor_primaria, [196, 61, 11]);
   const secundaria: Rgb = corEmpresaRgb(empresa?.cor_secundaria, [15, 27, 45]);
+  // texto do rodapé (Configurações): contraste com a cor secundária; padrão branco
+  const textoRodape: Rgb = corEmpresaRgb(empresa?.cor_texto_rodape, [255, 255, 255]);
   const escuro: Rgb = [45, 45, 45];
   const cinza: Rgb = [110, 110, 110];
   const linha: Rgb = [226, 228, 230];
@@ -96,15 +98,13 @@ export async function gerarPdfMedicao(
     doc.rect(0, topo, pageWidth, rodapeAltura, "F");
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(11);
-    doc.setTextColor(245, 245, 245);
+    doc.setTextColor(...textoRodape);
     doc.text(nomeEmpresa, pageWidth / 2, topo + 7, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.setTextColor(225, 225, 225);
     doc.text([...documento, endereco].filter(Boolean).join(" · "), pageWidth / 2, topo + 12.5, { align: "center" });
     if (contato) doc.text(contato, pageWidth / 2, topo + 17, { align: "center" });
     doc.setFontSize(7);
-    doc.setTextColor(190, 190, 190);
     doc.text(
       `Emitido em ${new Date().toLocaleDateString("pt-BR")} · Pág. ${pagina} de ${total}`,
       pageWidth - margin,

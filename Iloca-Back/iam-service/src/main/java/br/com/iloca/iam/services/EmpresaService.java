@@ -85,6 +85,7 @@ public class EmpresaService {
         }
         Empresa e = new Empresa();
         aplicar(e, r);
+        coresPadrao(e);
         validarCnpj(e.getCnpj(), null);
         Empresa salva = empresas.save(e);
         publicar("EMPRESA_CRIADA", salva);
@@ -176,6 +177,13 @@ public class EmpresaService {
     // ---------- empresas do grupo (do próprio cliente) ----------
 
     private static final String RECURSO_GRUPO = "empresas";
+    /** Logo e cores do PDF mudam na tela Configurações, com a permissão dela. */
+    private static final String RECURSO_CONFIGURACOES = "configuracoes";
+    /** Cores da iloca: toda empresa nasce com elas (e volta a elas ao restaurar o padrão). */
+    static final String COR_PRIMARIA_PADRAO = "#c43d0b";
+    static final String COR_SECUNDARIA_PADRAO = "#0f1b2d";
+    static final String COR_TEXTO_RODAPE_PADRAO = "#ffffff";
+    private static final java.util.regex.Pattern COR_HEX = java.util.regex.Pattern.compile("^#[0-9a-fA-F]{6}$");
 
     /** A principal (o próprio cliente) seguida das secundárias dele. */
     @Transactional
@@ -201,6 +209,7 @@ public class EmpresaService {
         Empresa e = new Empresa();
         e.setGrupoId(tenant);
         aplicarCadastro(e, r);
+        coresPadrao(e);
         if (r.ativo() != null) e.setAtivo(r.ativo());
         validarCnpjNoGrupo(tenant, e.getCnpj(), null);
         Empresa salva = empresas.save(e);
@@ -223,6 +232,38 @@ public class EmpresaService {
         if (principal) publicar("EMPRESA_ATUALIZADA", salva);
         auditor.registrar(s, "EDITAR", RECURSO_GRUPO, id, salva.getNome());
         return responder(salva);
+    }
+
+    /**
+     * Configurações: logo e cores que saem nos PDFs de uma empresa do grupo. Cor vazia volta à da iloca;
+     * logo vazio tira o logo próprio (o PDF usa o da iloca).
+     */
+    @Transactional
+    public EmpresaResponseDTO atualizarIdentidade(Sessao s, Long id, EmpresaRequestDTO r) {
+        Long tenant = s.exigir(RECURSO_CONFIGURACOES, Acao.EDITAR);
+        Empresa e = carregarDoGrupo(tenant, id);
+        if (r.logo() != null) e.setLogo(r.logo().isBlank() ? null : r.logo());
+        if (r.corPrimaria() != null) e.setCorPrimaria(cor(r.corPrimaria(), COR_PRIMARIA_PADRAO, "primária"));
+        if (r.corSecundaria() != null) e.setCorSecundaria(cor(r.corSecundaria(), COR_SECUNDARIA_PADRAO, "secundária"));
+        if (r.corTextoRodape() != null) e.setCorTextoRodape(cor(r.corTextoRodape(), COR_TEXTO_RODAPE_PADRAO, "do texto do rodapé"));
+        Empresa salva = empresas.update(e);
+        if (e.getGrupoId() == null) publicar("EMPRESA_ATUALIZADA", salva);
+        auditor.registrar(s, "EDITAR", RECURSO_CONFIGURACOES, id, "Logo e cores do PDF - " + salva.getNome());
+        return responder(salva);
+    }
+
+    private static String cor(String valor, String padrao, String qual) {
+        String v = valor.trim();
+        if (v.isEmpty()) return padrao;
+        if (!COR_HEX.matcher(v).matches()) throw ApiException.invalido("Cor " + qual + " inválida: use o formato #RRGGBB.");
+        return v.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Empresa nova começa com as cores da iloca. */
+    private static void coresPadrao(Empresa e) {
+        if (e.getCorPrimaria() == null || e.getCorPrimaria().isBlank()) e.setCorPrimaria(COR_PRIMARIA_PADRAO);
+        if (e.getCorSecundaria() == null || e.getCorSecundaria().isBlank()) e.setCorSecundaria(COR_SECUNDARIA_PADRAO);
+        if (e.getCorTextoRodape() == null || e.getCorTextoRodape().isBlank()) e.setCorTextoRodape(COR_TEXTO_RODAPE_PADRAO);
     }
 
     @Transactional
@@ -273,7 +314,7 @@ public class EmpresaService {
 
     private static final java.util.Set<String> TIPOS_VENCIMENTO = java.util.Set.of("pagamento", "teste_gratis");
 
-    /** Dados cadastrais e identidade visual (o que aparece nos documentos). */
+    /** Dados cadastrais (o que aparece nos documentos). Logo e cores ficam em Configurações (atualizarIdentidade). */
     private static void aplicarCadastro(Empresa e, EmpresaRequestDTO r) {
         if (r.nome() != null) e.setNome(r.nome().trim());
         if (r.razaoSocial() != null) e.setRazaoSocial(r.razaoSocial());
@@ -286,14 +327,15 @@ public class EmpresaService {
         if (r.cidade() != null) e.setCidade(r.cidade());
         if (r.estado() != null) e.setEstado(r.estado());
         if (r.cep() != null) e.setCep(r.cep());
-        if (r.logo() != null) e.setLogo(r.logo());
-        if (r.corPrimaria() != null) e.setCorPrimaria(r.corPrimaria());
-        if (r.corSecundaria() != null) e.setCorSecundaria(r.corSecundaria());
     }
 
     /** Tudo que o SUPER_ADMIN pode alterar em um cliente. */
     private static void aplicar(Empresa e, EmpresaRequestDTO r) {
         aplicarCadastro(e, r);
+        // o SUPER_ADMIN ainda pode definir logo e cores ao cadastrar/editar o cliente
+        if (r.logo() != null) e.setLogo(r.logo());
+        if (r.corPrimaria() != null) e.setCorPrimaria(r.corPrimaria());
+        if (r.corSecundaria() != null) e.setCorSecundaria(r.corSecundaria());
         if (r.ativo() != null) e.setAtivo(r.ativo());
         if (r.maxUsuarios() != null) e.setMaxUsuarios(r.maxUsuarios());
         // texto vazio limpa o vencimento; ausente (null) mantém o que está gravado
@@ -315,6 +357,7 @@ public class EmpresaService {
                 e.getInscricaoEstadual(), e.getTelefone(), e.getEmail(), e.getEndereco(), e.getCidade(), e.getEstado(),
                 e.getCep(), e.getAtivo(), e.getLogo(), e.getCorPrimaria(), e.getCorSecundaria(), e.getCriadoEm(), e.getAtualizadoEm(),
                 e.getMaxUsuarios(), usuarios.countByEmpresaId(e.getId()),
-                e.getDataVencimento(), e.getTipoVencimento(), e.getGrupoId() == null ? "principal" : "secundaria");
+                e.getDataVencimento(), e.getTipoVencimento(), e.getGrupoId() == null ? "principal" : "secundaria",
+                e.getCorTextoRodape());
     }
 }

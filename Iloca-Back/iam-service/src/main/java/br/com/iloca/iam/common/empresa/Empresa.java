@@ -83,6 +83,10 @@ public class Empresa {
     @Column(name = "cor_secundaria", length = 9)
     private String corSecundaria;
 
+    /** Cor do texto do rodapé dos PDFs (contraste com a cor secundária, que é o fundo do rodapé). */
+    @Column(name = "cor_texto_rodape", length = 9)
+    private String corTextoRodape;
+
     @Column(name = "criado_em", nullable = false)
     private LocalDateTime criadoEm = LocalDateTime.now();
 

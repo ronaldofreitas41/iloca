@@ -16,10 +16,10 @@ export async function gerarPdfChecklist(modelos: ChecklistModel[], itens: Checkl
     desenharLogo(doc, empresa.logo, margin, 8, 55, 20);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(14);
-    doc.setTextColor(196, 61, 11);
+    doc.setTextColor(...empresa.cor);
     const titulo = doc.splitTextToSize(`CHECKLIST ${nome}`.toUpperCase(), pageWidth - margin * 2 - 60);
     doc.text(titulo.slice(0, 2), pageWidth - margin, 16, { align: "right" });
-    doc.setDrawColor(196, 61, 11);
+    doc.setDrawColor(...empresa.cor);
     doc.setLineWidth(0.8);
     doc.line(margin, 32, pageWidth - margin, 32);
   };
@@ -40,7 +40,7 @@ export async function gerarPdfChecklist(modelos: ChecklistModel[], itens: Checkl
       theme: "grid",
       margin: { top: 37, left: margin, right: margin, bottom: 30 },
       styles: { font: "helvetica", fontSize: 9, cellPadding: 2.5, lineColor: [150, 150, 150], lineWidth: 0.2 },
-      headStyles: { fillColor: [196, 61, 11], textColor: [255, 255, 255], fontStyle: "bold" },
+      headStyles: { fillColor: empresa.cor, textColor: [255, 255, 255], fontStyle: "bold" },
       columnStyles: { 1: { cellWidth: 12 }, 2: { cellWidth: 12 }, 3: { cellWidth: 55 } },
       // páginas de continuação também levam o nome do checklist
       didDrawPage: () => {

@@ -14,7 +14,9 @@ export async function gerarPdfVenda(
   orientacao: OrientacaoPdf = "landscape",
 ) {
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: orientacao });
-  const red: Rgb = [196, 61, 11];
+  // cores da empresa do PDF (cadastro da empresa); sem configuração, as padrão
+  const empresa = await carregarEmpresaPdf();
+  const red: Rgb = empresa.cor;
   const dark: Rgb = [45, 45, 45];
   const gray: Rgb = [145, 145, 145];
   const light: Rgb = [226, 228, 230];
@@ -25,8 +27,6 @@ export async function gerarPdfVenda(
   const limiteConteudo = pageHeight - 27;
   const margin = 14;
   const contentWidth = pageWidth - margin * 2;
-
-  const empresa = await carregarEmpresaPdf();
 
   const drawHeader = () => {
     desenharLogo(doc, empresa.logo, margin, 11, 64, 22);
@@ -44,15 +44,14 @@ export async function gerarPdfVenda(
   };
 
   const drawFooter = (page: number, total: number) => {
-    doc.setFillColor(28, 28, 28);
+    doc.setFillColor(...empresa.corSecundaria);
     doc.rect(0, rodapeY, pageWidth, 18, "F");
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(10);
-    doc.setTextColor(245, 245, 245);
+    doc.setTextColor(...empresa.corTextoRodape);
     doc.text(empresa.nome, pageWidth / 2, rodapeY + 7, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
-    doc.setTextColor(220, 220, 220);
     doc.text(empresa.documento, pageWidth / 2, rodapeY + 12, { align: "center" });
     doc.text(empresa.contato, pageWidth / 2, rodapeY + 16, { align: "center" });
     doc.setFillColor(255, 255, 255);

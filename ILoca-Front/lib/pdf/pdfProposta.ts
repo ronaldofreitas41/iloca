@@ -22,6 +22,10 @@ export async function generatePropostaPDF(
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: orientacao });
   const retrato = orientacao === "portrait";
   const red: Rgb = corEmpresaRgb(proposta.empresaEmitente?.cor_primaria, [196, 61, 11]);
+  // rodapé na cor secundária da empresa emitente (padrão: a da iloca)
+  const corRodape: Rgb = corEmpresaRgb(proposta.empresaEmitente?.cor_secundaria, [15, 27, 45]);
+  // texto do rodapé (Configurações): contraste com a cor do rodapé; padrão branco
+  const corTextoRodape: Rgb = corEmpresaRgb(proposta.empresaEmitente?.cor_texto_rodape, [255, 255, 255]);
   const dark: Rgb = [65, 65, 65];
   const gray: Rgb = [105, 105, 105];
   const lightLine: Rgb = [225, 225, 225];
@@ -270,11 +274,11 @@ export async function generatePropostaPDF(
   };
 
   const drawFooter = (page: number, total: number) => {
-    doc.setFillColor(28, 28, 28);
+    doc.setFillColor(...corRodape);
     doc.rect(0, footerTop, pageWidth, footerHeight, "F");
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(9);
-    doc.setTextColor(245, 245, 245);
+    doc.setTextColor(...corTextoRodape);
     doc.text(
       doc.splitTextToSize(nomeEmpresa.toUpperCase(), contentWidth).slice(0, 1),
       pageWidth / 2,
@@ -283,7 +287,7 @@ export async function generatePropostaPDF(
     );
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
-    doc.setTextColor(220, 220, 220);
+    doc.setTextColor(...corTextoRodape);
     const footerIdentity = [
       ...documentosEmpresa,
       enderecoEmpresa,
@@ -307,7 +311,7 @@ export async function generatePropostaPDF(
       );
     }
     doc.setFontSize(6.5);
-    doc.setTextColor(180, 180, 180);
+    doc.setTextColor(...corTextoRodape);
     doc.text(value(proposta.numero, "Proposta"), margin, footerTop + 16);
     doc.text(`Pág. ${page} de ${total}`, pageWidth - margin, footerTop + 16, {
       align: "right",

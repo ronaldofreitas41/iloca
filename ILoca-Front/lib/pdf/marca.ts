@@ -32,7 +32,8 @@ export function aplicarMarcaPdf(doc: jsPDF) {
     const logoAlt = 3.6;
     const logoLarg = logoAlt * LOGO_PDF_PROPORCAO;
     const margem = 8;
-    const baseline = altura - 4.2;
+    // acima do "Pág. X de Y" dos rodapés (escrito entre 1,5 e 4 mm da borda), para não cobri-lo
+    const baseline = altura - 9;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
     const texto = "Powered by";

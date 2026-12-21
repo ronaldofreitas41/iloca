@@ -1,7 +1,6 @@
 "use client";
 
-import { BotaoCamera } from "@/components/ui/botao-camera";
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Building2, Edit, Menu, Plus, Search, Trash2, X } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
@@ -22,7 +21,6 @@ import {
   formatarCNPJ,
   formatarCPF,
   formatarTelefone,
-  lerImagemComprimida,
   mensagemErro,
 } from "@/lib/utils";
 import { BarraSelecaoLote, CabecalhoSelecao, CelulaSelecao, useSelecaoLote } from "@/components/ui/selecao-lote";
@@ -57,11 +55,6 @@ const CAMPOS: [keyof EmpresaGrupoForm, string, ((valor: string) => string)?][] =
   ["cidade", "Cidade"],
   ["estado", "UF", (valor) => valor.toUpperCase().slice(0, 2)],
   ["cep", "CEP"],
-];
-
-const CORES: [keyof EmpresaGrupoForm, string, string][] = [
-  ["cor_primaria", "Cor primária (títulos e cabeçalhos do PDF)", "#c43d0b"],
-  ["cor_secundaria", "Cor secundária (rodapé do PDF)", "#0f1b2d"],
 ];
 
 const cidadeUf = (empresa: EmpresaGrupo) => [empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-";
@@ -108,16 +101,6 @@ export function EmpresasGrupo() {
 
   const alterar = (campo: keyof EmpresaGrupoForm, valor: string | boolean) => setForm((atual) => ({ ...atual, [campo]: valor }));
 
-  async function carregarLogo(event: ChangeEvent<HTMLInputElement>) {
-    const arquivo = event.target.files?.[0];
-    if (!arquivo) return;
-    try {
-      alterar("logo", await lerImagemComprimida(arquivo, 800, 0.9));
-    } catch (erro) {
-      avisoErro(mensagemErro(erro, "Não foi possível carregar a imagem."));
-    }
-  }
-
   function novaEmpresa() {
     setEditando(null);
     setForm(formularioInicial);
@@ -140,7 +123,9 @@ export function EmpresasGrupo() {
     if (!form.nome.trim()) return avisoAtencao("Informe o nome da empresa.");
     setSalvando(true);
     try {
-      await chamarApi(editando ? `/api/empresas/grupo/${editando.id}` : "/api/empresas/grupo", editando ? "PUT" : "POST", form);
+      // logo e cores não vão daqui: são alterados em Configurações
+      const { logo: _logo, cor_primaria: _corPrimaria, cor_secundaria: _corSecundaria, ...cadastro } = form;
+      await chamarApi(editando ? `/api/empresas/grupo/${editando.id}` : "/api/empresas/grupo", editando ? "PUT" : "POST", cadastro);
       await carregar();
       setDialogOpen(false);
       avisoSucesso("Empresa salva.");
@@ -326,34 +311,10 @@ export function EmpresasGrupo() {
                 />
               </div>
             ))}
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="empresa-logo">Logo da empresa</Label>
-              <Input id="empresa-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={carregarLogo} />
-              <BotaoCamera onChange={carregarLogo} />
-              {form.logo && (
-                <div className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={form.logo} alt="Pré-visualização da logo" className="h-16 max-w-48 rounded border border-border bg-white object-contain p-1" />
-                  <Button type="button" variant="ghost" size="sm" onClick={() => alterar("logo", "")}>Remover</Button>
-                </div>
-              )}
-            </div>
-            {CORES.map(([campo, rotulo, padrao]) => (
-              <div key={campo} className="space-y-2">
-                <Label>{rotulo}</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label={rotulo}
-                    className="h-9 w-14 cursor-pointer rounded border border-border bg-transparent p-0.5"
-                    value={/^#[0-9a-fA-F]{6}$/.test(String(form[campo] || "")) ? String(form[campo]) : padrao}
-                    onChange={(event) => alterar(campo, event.target.value)}
-                  />
-                  <span className="text-xs text-muted-foreground">{form[campo] ? String(form[campo]) : "Padrão"}</span>
-                  {form[campo] ? <Button type="button" variant="ghost" size="sm" onClick={() => alterar(campo, "")}>Limpar</Button> : null}
-                </div>
-              </div>
-            ))}
+            <p className="rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground sm:col-span-2">
+              Logo e cores do PDF: toda empresa começa com as da iloca. Para trocar, vá em <strong>Configurações</strong>.
+              Sem CNPJ informado, o rodapé do PDF usa o CNPJ padrão 63.364.753/0001-04.
+            </p>
             {!editandoPrincipal && (
               <div className="flex items-center gap-3 sm:col-span-2">
                 <Switch checked={form.ativo} onCheckedChange={(valor) => alterar("ativo", valor)} />

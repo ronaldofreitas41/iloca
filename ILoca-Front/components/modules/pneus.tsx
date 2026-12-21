@@ -315,7 +315,7 @@ export function Pneus() {
 
   async function imprimirRomaneio(r: RomaneioPneus) {
     const orientacao = await escolherOrientacaoPdf();
-    if (orientacao) gerarPdfRomaneio(r, orientacao);
+    if (orientacao) await gerarPdfRomaneio(r, orientacao);
   }
 
   function abrirRetorno(r: RomaneioPneus) {

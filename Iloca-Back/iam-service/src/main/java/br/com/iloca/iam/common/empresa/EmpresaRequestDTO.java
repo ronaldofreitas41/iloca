@@ -22,4 +22,5 @@ public record EmpresaRequestDTO(
         @JsonProperty("cor_secundaria") String corSecundaria,
         @JsonProperty("max_usuarios") Integer maxUsuarios,
         @JsonProperty("data_vencimento") String dataVencimento,
-        @JsonProperty("tipo_vencimento") String tipoVencimento) {}
+        @JsonProperty("tipo_vencimento") String tipoVencimento,
+        @JsonProperty("cor_texto_rodape") String corTextoRodape) {}

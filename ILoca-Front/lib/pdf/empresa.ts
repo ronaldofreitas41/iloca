@@ -2,7 +2,14 @@ import type jsPDF from "jspdf";
 import { LOGO_PDF } from "@/lib/pdf/marca-dados";
 import { avisoErro } from "@/lib/utils";
 import { empresaDoPdf } from "@/lib/pdf/orientacao";
-import type { EmpresaOption } from "@/lib/types";
+import { corEmpresaRgb } from "@/lib/pdf/cores";
+import type { EmpresaOption, Rgb } from "@/lib/types";
+
+/** Cores da iloca: padrão do PDF quando a empresa não tem as suas (as mesmas com que toda empresa nasce). */
+export const COR_PRIMARIA_PADRAO: Rgb = [196, 61, 11];
+export const COR_SECUNDARIA_PADRAO: Rgb = [15, 27, 45];
+/** Texto do rodapé: branco, como sempre foi (o fundo é a cor secundária). */
+export const COR_TEXTO_RODAPE_PADRAO: Rgb = [255, 255, 255];
 
 /** CNPJ impresso nos PDFs quando a empresa não tem CNPJ (nem CPF) cadastrado. */
 export const CNPJ_PADRAO = "63.364.753/0001-04";
@@ -16,7 +23,7 @@ function carregarImagem(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** Logo cadastrado na aba Empresas; o da iloca somente quando a empresa não tem logo. */
+/** Logo definido em Configurações; o da iloca somente quando a empresa não tem logo. */
 export async function carregarLogoEmpresa(logo?: string | null) {
   const propria = logo?.startsWith("data:image/") ? await carregarImagem(logo) : null;
   return propria ?? (await carregarImagem(LOGO_PDF));
@@ -52,5 +59,22 @@ export async function carregarEmpresaPdf() {
     ].filter(Boolean).join(" · "),
     contato: [empresa?.telefone, empresa?.email].filter(Boolean).join(" · "),
     logo: await carregarLogoEmpresa(empresa?.logo),
+    /** cor primária (títulos e cabeçalhos) e secundária (rodapé), definidas em Configurações */
+    cor: corEmpresaRgb(empresa?.cor_primaria, COR_PRIMARIA_PADRAO),
+    corSecundaria: corEmpresaRgb(empresa?.cor_secundaria, COR_SECUNDARIA_PADRAO),
+    /** cor do texto do rodapé (Configurações), para contrastar com a cor secundária */
+    corTextoRodape: corEmpresaRgb(empresa?.cor_texto_rodape, COR_TEXTO_RODAPE_PADRAO),
+  };
+}
+
+/** Só as cores da empresa do PDF, para PDFs sem cabeçalho da empresa; sem conexão, ficam as cores padrão. */
+export async function coresEmpresaPdf(): Promise<{ cor: Rgb; corSecundaria: Rgb }> {
+  const resposta = await fetch("/api/empresas/emitentes", { credentials: "include" }).catch(() => null);
+  const corpo = resposta?.ok ? await resposta.json().catch(() => null) : null;
+  const lista: EmpresaOption[] = (Array.isArray(corpo) ? corpo : corpo?.data) ?? [];
+  const empresa = lista.find((item) => String(item.id) === empresaDoPdf()) ?? lista[0];
+  return {
+    cor: corEmpresaRgb(empresa?.cor_primaria, COR_PRIMARIA_PADRAO),
+    corSecundaria: corEmpresaRgb(empresa?.cor_secundaria, COR_SECUNDARIA_PADRAO),
   };
 }

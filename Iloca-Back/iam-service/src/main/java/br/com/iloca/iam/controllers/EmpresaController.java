@@ -56,6 +56,12 @@ public class EmpresaController {
         return service.atualizarDoGrupo(Sessao.de(auth), id, body);
     }
 
+    /** Configurações: logo e cores do PDF (permissão "configuracoes"). */
+    @Put("/grupo/{id}/identidade")
+    public EmpresaResponseDTO atualizarIdentidade(Authentication auth, @PathVariable Long id, @Body EmpresaRequestDTO body) {
+        return service.atualizarIdentidade(Sessao.de(auth), id, body);
+    }
+
     @Delete("/grupo/{id}")
     public Mensagem excluirDoGrupo(Authentication auth, @PathVariable Long id) {
         service.excluirDoGrupo(Sessao.de(auth), id);

@@ -1,19 +1,22 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { entregarPdf } from "@/lib/pdf/entrega";
+import { coresEmpresaPdf } from "@/lib/pdf/empresa";
 import { dataCurta } from "@/lib/utils";
 import type { RomaneioPDF, OrientacaoPdf } from "@/lib/types";
 
 /** Romaneio de saída para reforma em PDF (baixa sozinho, sem depender de pop-up). */
-export function gerarPdfRomaneio(romaneio: RomaneioPDF, orientacao: OrientacaoPdf = "landscape") {
+export async function gerarPdfRomaneio(romaneio: RomaneioPDF, orientacao: OrientacaoPdf = "landscape") {
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: orientacao });
+  // cor primária da empresa (cadastro da empresa); sem configuração, a padrão
+  const { cor } = await coresEmpresaPdf();
   const margin = 14;
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.setTextColor(190, 0, 0);
+  doc.setTextColor(...cor);
   doc.text(`Romaneio de saída para reforma ${romaneio.numero ?? ""}`.trim(), margin, 18);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
@@ -46,7 +49,7 @@ export function gerarPdfRomaneio(romaneio: RomaneioPDF, orientacao: OrientacaoPd
     theme: "grid",
     margin: { left: margin, right: margin, bottom: 30 },
     styles: { font: "helvetica", fontSize: 9, cellPadding: 2.5, lineColor: [150, 150, 150], lineWidth: 0.2 },
-    headStyles: { fillColor: [196, 61, 11], textColor: [255, 255, 255], fontStyle: "bold" },
+    headStyles: { fillColor: cor, textColor: [255, 255, 255], fontStyle: "bold" },
   });
 
   let fim = (doc as any).lastAutoTable.finalY + 8;

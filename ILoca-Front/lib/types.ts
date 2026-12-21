@@ -475,6 +475,7 @@ export interface Proposta {
     cep?: string | null;
     cor_primaria?: string | null;
     cor_secundaria?: string | null;
+    cor_texto_rodape?: string | null;
   } | null;
   fotos?: string[];
   aprovada?: boolean;
@@ -1059,6 +1060,7 @@ export type EmpresaMedicao = {
   email?: string | null;
   cor_primaria?: string | null;
   cor_secundaria?: string | null;
+  cor_texto_rodape?: string | null;
 };
 
 export type PlacaForm = {
@@ -1254,6 +1256,7 @@ export type EmpresaOption = {
   ativo?: boolean | null;
   cor_primaria?: string | null;
   cor_secundaria?: string | null;
+  cor_texto_rodape?: string | null;
   razao_social?: string | null;
   cpf?: string | null;
   cnpj?: string | null;

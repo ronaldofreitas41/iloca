@@ -22,7 +22,9 @@ export async function generateMobilizacaoPDF(
   // CORES
   // ============================================================
 
-  const red: Rgb = [196, 61, 11];
+  // cores da empresa do PDF (cadastro da empresa); sem configuração, as padrão
+  const empresa = await carregarEmpresaPdf();
+  const red: Rgb = empresa.cor;
   const dark: Rgb = [45, 45, 45];
   const gray: Rgb = [145, 145, 145];
   const light: Rgb = [226, 228, 230];
@@ -90,10 +92,8 @@ export async function generateMobilizacaoPDF(
   };
 
   // ============================================================
-  // LOGO
+  // LOGO (a empresa já foi carregada junto com as cores)
   // ============================================================
-
-  const empresa = await carregarEmpresaPdf();
 
   // ============================================================
   // CABEÇALHO
@@ -554,14 +554,10 @@ export async function generateMobilizacaoPDF(
     total: number
   ) => {
     /*
-     * O rodapé ocupa o final da página, em qualquer orientação.
+     * O rodapé ocupa o final da página, em qualquer orientação, na cor secundária da empresa.
      */
 
-    doc.setFillColor(
-      28,
-      28,
-      28
-    );
+    doc.setFillColor(...empresa.corSecundaria);
 
     doc.rect(
       0,
@@ -582,11 +578,8 @@ export async function generateMobilizacaoPDF(
 
     doc.setFontSize(12);
 
-    doc.setTextColor(
-      245,
-      245,
-      245
-    );
+    // texto do rodapé na cor definida em Configurações (contraste com a cor secundária)
+    doc.setTextColor(...empresa.corTextoRodape);
 
     doc.text(
       empresa.nome,
@@ -608,12 +601,6 @@ export async function generateMobilizacaoPDF(
 
     doc.setFontSize(7.5);
 
-    doc.setTextColor(
-      220,
-      220,
-      220
-    );
-
     doc.text(
       empresa.documento,
       pageWidth / 2,
@@ -628,12 +615,6 @@ export async function generateMobilizacaoPDF(
     // ========================================================
 
     doc.setFontSize(7);
-
-    doc.setTextColor(
-      180,
-      180,
-      180
-    );
 
     doc.text(
       `Pág. ${page} de ${total}`,

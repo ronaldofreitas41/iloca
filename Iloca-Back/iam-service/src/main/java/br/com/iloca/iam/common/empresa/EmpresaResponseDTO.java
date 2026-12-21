@@ -31,4 +31,5 @@ public record EmpresaResponseDTO(
         @JsonProperty("data_vencimento") LocalDate dataVencimento,
         @JsonProperty("tipo_vencimento") String tipoVencimento,
         /** "principal" (o cliente do sistema) ou "secundaria". */
-        @JsonProperty("tipo") String tipo) {}
+        @JsonProperty("tipo") String tipo,
+        @JsonProperty("cor_texto_rodape") String corTextoRodape) {}

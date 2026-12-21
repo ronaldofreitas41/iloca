@@ -46,7 +46,7 @@ export async function gerarRelatorioManutencao(lista: ManutencaoPDF[], filtros: 
     doc.rect(margin, y - 4, largura, 6.5, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
-    doc.setTextColor(196, 61, 11);
+    doc.setTextColor(...empresa.cor);
     doc.text(`${os.osNum || `OS-${os.id}`} · ${[os.placa, os.eqLbl].filter(Boolean).join(" - ") || "-"}`, margin + 2, y + 0.5);
     y += 7;
     texto(`Tipo: ${tipo}   Status: ${os.status || "-"}   Entrada: ${dataCurta(os.en, "-")}   Saída: ${dataCurta(os.sa, "-")}`);
@@ -65,8 +65,8 @@ export async function gerarRelatorioManutencao(lista: ManutencaoPDF[], filtros: 
         theme: "grid",
         margin: { top: 36, left: margin, right: margin, bottom: 28 },
         styles: { font: "helvetica", fontSize: 8, cellPadding: 1.6, lineColor: [210, 210, 210], lineWidth: 0.2 },
-        headStyles: { fillColor: [196, 61, 11], textColor: [255, 255, 255], fontStyle: "bold" },
-        footStyles: { fillColor: [255, 245, 240], textColor: [196, 61, 11], fontStyle: "bold" },
+        headStyles: { fillColor: empresa.cor, textColor: [255, 255, 255], fontStyle: "bold" },
+        footStyles: { fillColor: [255, 245, 240], textColor: empresa.cor, fontStyle: "bold" },
         columnStyles: { 1: { cellWidth: 28 }, 2: { cellWidth: 16, halign: "center" }, 3: { cellWidth: 34, halign: "right" } },
       });
       y = final() + 8;
@@ -79,7 +79,7 @@ export async function gerarRelatorioManutencao(lista: ManutencaoPDF[], filtros: 
   garantirEspaco(8);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.setTextColor(196, 61, 11);
+  doc.setTextColor(...empresa.cor);
   doc.text(`Total geral (${lista.length} OS): ${formatarReais(geral)}`, pageWidth - margin, y + 2, { align: "right" });
 
   const paginas = doc.getNumberOfPages();
@@ -88,13 +88,13 @@ export async function gerarRelatorioManutencao(lista: ManutencaoPDF[], filtros: 
     desenharLogo(doc, empresa.logo, margin, 8, 55, 20);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
-    doc.setTextColor(196, 61, 11);
+    doc.setTextColor(...empresa.cor);
     doc.text("RELATÓRIO DE MANUTENÇÃO", pageWidth - margin, 17, { align: "right" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(90, 90, 90);
     doc.text(`${filtros} · emitido em ${dataCurta(hojeISO(), "-")}`, pageWidth - margin, 24, { align: "right" });
-    doc.setDrawColor(196, 61, 11);
+    doc.setDrawColor(...empresa.cor);
     doc.setLineWidth(0.8);
     doc.line(margin, 31, pageWidth - margin, 31);
     doc.setFontSize(8);
