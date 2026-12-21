@@ -80,6 +80,8 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
         if (r.mobilValor() != null) entidade.setMobilValor(Conv.decimal(r.mobilValor(), "mobilValor"));
         if (r.placa() != null) entidade.setPlaca(r.placa().isBlank() ? null : r.placa().trim().toUpperCase().substring(0, Math.min(r.placa().trim().length(), 12)));
         if (r.desmobilValor() != null) entidade.setDesmobilValor(Conv.decimal(r.desmobilValor(), "desmobilValor"));
+        // texto vazio apaga a observação
+        if (r.mobilObs() != null) entidade.setMobilObs(r.mobilObs().isBlank() ? null : r.mobilObs().trim());
         if (r.duracao() != null) entidade.setDuracao(r.duracao());
         if (r.tempoLocacao() != null) entidade.setTempoLocacao(Conv.inteiro(r.tempoLocacao(), "tempoLocacao"));
         if (r.multaTipo() != null) entidade.setMultaTipo(r.multaTipo());
@@ -158,7 +160,8 @@ public class PropostaService extends CrudService<Proposta, String, PropostaReque
                 entidade.getEmitenteCnpj(),
                 entidade.getEmitenteCidade(),
                 entidade.getDesmobilValor(),
-                entidade.getPlaca());
+                entidade.getPlaca(),
+                entidade.getMobilObs());
     }
 
     @Override

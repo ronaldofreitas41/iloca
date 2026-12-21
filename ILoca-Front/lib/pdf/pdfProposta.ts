@@ -402,6 +402,7 @@ export async function generatePropostaPDF(
         ].filter(Boolean).join("\n"),
     { size: 10 },
   );
+  if (proposta.mobilObs?.trim()) drawParagraph(`Observação: ${proposta.mobilObs.trim()}`, { size: 10 });
 
   const linhasClausula = filtrarFrases(linhasDoTexto(proposta.clausula?.trim() ? proposta.clausula : montarClausulaPrazo(proposta)), proposta.frasesExcluidas);
   if (linhasClausula.length) sectionTitle("Prazo, fidelidade e rescisão");

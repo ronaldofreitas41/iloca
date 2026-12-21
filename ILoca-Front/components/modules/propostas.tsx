@@ -105,6 +105,7 @@ const initialFormData: Omit<Proposta, "id"> = {
   mobilTipo: "contratante",
   mobilValor: 0,
   desmobilValor: 0,
+  mobilObs: "",
   placa: "",
   duracao: "12",
   tempoLocacao: 1,
@@ -587,6 +588,7 @@ export function Propostas() {
       mobilTipo: proposta.mobilTipo || "contratante",
       mobilValor: proposta.mobilValor ?? 0,
       desmobilValor: proposta.desmobilValor ?? 0,
+      mobilObs: proposta.mobilObs ?? "",
       placa: proposta.placa || "",
       duracao: proposta.duracao || "",
       tempoLocacao: proposta.tempoLocacao ?? 1,
@@ -656,6 +658,8 @@ export function Propostas() {
       clausula: clausulaCustomizada ? clausulaTexto : "",
       frasesPersonalizadas: formData.frasesPersonalizadas ?? {},
       frasesExcluidas: formData.frasesExcluidas ?? [],
+      // "" (e não null) para que apagar a observação também seja gravado
+      mobilObs: formData.mobilObs ?? "",
     };
 
     try {
@@ -1031,6 +1035,7 @@ export function Propostas() {
               { rotulo: "Mobilização", valor: consultando.mobilValor ? formatCurrency(Number(consultando.mobilValor)) : "" },
               { rotulo: "Placa", valor: consultando.placa || "" },
               { rotulo: "Desmobilização", valor: consultando.desmobilValor ? formatCurrency(Number(consultando.desmobilValor)) : "" },
+              { rotulo: "Obs. mob./desmob.", valor: consultando.mobilObs || "" },
               { rotulo: "Duração", valor: consultando.duracao },
               { rotulo: "Tempo de locação", valor: consultando.tempoLocacao },
               { rotulo: "Multa", valor: consultando.multaPct ? `${consultando.multaPct}%` : "" },
@@ -1629,6 +1634,17 @@ export function Propostas() {
                   </div>
                 </div>
               )}
+              <div className="space-y-2">
+                <Label htmlFor="mobilObs">Observação</Label>
+                <Textarea
+                  id="mobilObs"
+                  value={formData.mobilObs || ""}
+                  onChange={(e) => setFormData({ ...formData, mobilObs: e.target.value })}
+                  placeholder="Ex.: prazo de entrega, local de retirada, condições do transporte"
+                  maxLength={2000}
+                  className="min-h-20"
+                />
+              </div>
             </div>
 
             <div className="space-y-5 rounded-xl border border-border bg-muted/20 p-5 sm:p-6">

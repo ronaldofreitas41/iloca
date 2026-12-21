@@ -53,4 +53,5 @@ public record PropostaRequestDTO(
         @JsonProperty("emitenteCnpj") String emitenteCnpj,
         @JsonProperty("emitenteCidade") String emitenteCidade,
         @JsonProperty("desmobilValor") Object desmobilValor,
-        @JsonProperty("placa") String placa) {}
+        @JsonProperty("placa") String placa,
+        @JsonProperty("mobilObs") String mobilObs) {}

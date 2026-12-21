@@ -83,6 +83,10 @@ public class Proposta extends TenantEntity {
     @Column(name = "desmobil_valor", precision = 15, scale = 2)
     private BigDecimal desmobilValor;
 
+    /** Observação da área de Mobilização / Desmobilização (sai no PDF da proposta). */
+    @Column(name = "mobil_obs")
+    private String mobilObs;
+
     /** Placa do equipamento oferecido (opcional); passa para o contrato quando é um equipamento só. */
     @Column(name = "placa", length = 12)
     private String placa;

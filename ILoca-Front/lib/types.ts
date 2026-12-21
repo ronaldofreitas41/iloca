@@ -443,6 +443,8 @@ export interface Proposta {
   mobilTipo: string;
   mobilValor: number;
   desmobilValor?: number;
+  /** observação da área de Mobilização / Desmobilização */
+  mobilObs?: string | null;
   /** placa do equipamento oferecido (opcional) */
   placa?: string | null;
   duracao: string;
