@@ -19,6 +19,7 @@ import {
   BarChart3,
   Database,
   CircleHelp,
+  CirclePlay,
   Landmark,
   IdCardLanyard,
   UsersRound,
@@ -231,7 +232,10 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
     // },
     {
       label: "Suporte",
-      items: [{ href: "/ajuda", label: "Central de Ajuda", icon: CircleHelp }],
+      items: [
+        { href: "/ajuda", label: "Central de Ajuda", icon: CircleHelp },
+        { href: "/tutoriais", label: "Tutoriais", icon: CirclePlay },
+      ],
     },
     // A sidebar encaixa "Consultas" (atalhos editáveis da empresa) antes deste último grupo.
     {
