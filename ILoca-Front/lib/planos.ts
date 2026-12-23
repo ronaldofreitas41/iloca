@@ -27,6 +27,7 @@ const FUNCOES_DA_TELA: Record<string, string[]> = {
   "/nf-e": ["nfe"],
   "/frota": ["frota"],
   "/manutencao": ["os_corretiva", "os_plano", "os_pneus", "os_despesas"],
+  "/mecanico": ["mecanico_ia"],
   "/acomp-revisao": ["revisao_frota", "revisao_terceiros"],
   "/ajuda-motoristas": ["ajuda_motoristas"],
   "/venda-avaria": ["vendas_avarias"],

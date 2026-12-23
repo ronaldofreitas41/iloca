@@ -94,8 +94,8 @@ class PlanoServiceTest {
     }
 
     @Test
-    void empresaSemPlanoAcessaTudo() {
-        assertThat(service.bloqueios(new Empresa())).isEmpty();
+    void empresaSemPlanoAcessaTudoMenosAIa() {
+        assertThat(service.bloqueios(new Empresa())).containsExactly("mecanico_ia");
     }
 
     @Test
@@ -119,7 +119,7 @@ class PlanoServiceTest {
 
         service.aplicar(e, pedido("essencial", null));
         assertThat(e.getPlanoFuncoes()).isNull();
-        assertThat(service.bloqueios(e)).containsExactly("servicos");
+        assertThat(service.bloqueios(e)).containsExactly("servicos", "mecanico_ia");
     }
 
     @Test

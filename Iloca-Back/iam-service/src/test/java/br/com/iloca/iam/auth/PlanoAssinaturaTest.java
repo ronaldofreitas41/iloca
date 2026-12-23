@@ -33,14 +33,14 @@ class PlanoAssinaturaTest {
         List<String> fora = FuncaoPlano.ids().stream().filter(f -> !PlanoAssinatura.BASICO.funcoes().contains(f)).toList();
         assertThat(fora).containsExactlyInAnyOrder("contas_vencer", "corretores", "seguros", "parceiros", "contratos",
                 "medicoes_parceiros", "nfe", "implementos", "os_pneus", "revisao_frota", "vendas_avarias", "venda_ativo",
-                "pneus", "romaneios", "carcacas", "historico_veiculo", "consultas", "checklists", "auditoria", "servicos", "robo_zap");
+                "pneus", "romaneios", "carcacas", "historico_veiculo", "consultas", "checklists", "auditoria", "servicos", "robo_zap", "mecanico_ia");
     }
 
     @Test
     void essencialSoNaoIncluiServicosEProETesteIncluemTudo() {
-        assertThat(FuncaoPlano.ids()).filteredOn(f -> !PlanoAssinatura.ESSENCIAL.funcoes().contains(f)).containsExactly("servicos");
-        assertThat(PlanoAssinatura.PRO.funcoes()).isEqualTo(FuncaoPlano.ids());
-        assertThat(PlanoAssinatura.TESTE_GRATIS.funcoes()).isEqualTo(FuncaoPlano.ids());
+        assertThat(FuncaoPlano.ids()).filteredOn(f -> !PlanoAssinatura.ESSENCIAL.funcoes().contains(f)).containsExactly("servicos", "mecanico_ia");
+        assertThat(FuncaoPlano.ids()).filteredOn(f -> !PlanoAssinatura.PRO.funcoes().contains(f)).containsExactly("mecanico_ia");
+        assertThat(PlanoAssinatura.TESTE_GRATIS.funcoes()).isEqualTo(PlanoAssinatura.PRO.funcoes());
     }
 
     @Test

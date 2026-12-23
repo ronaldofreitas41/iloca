@@ -9,6 +9,9 @@ micronaut:
         web:
           allowed-origins:
             - ${FRONT_ORIGIN:`http://localhost:3000`}
+  http:
+    client:
+      read-timeout: 30s   # a resposta da IA (O Mecânico) pode passar dos 10s padrão
   security:
     authentication: bearer
     token:
@@ -72,6 +75,7 @@ iloca:
       manutencoes: operacao
       revisoes: operacao
       plano-manutencao: operacao
+      mecanico: operacao
       vendas: operacao
       venda-itens: operacao
       nfs: operacao

@@ -71,10 +71,13 @@ public enum FuncaoPlano {
 
     // Ainda sem tela no sistema: já ficam configuradas para quando forem publicadas.
     ROBO_ZAP("Em desenvolvimento", "Robô Zap", Nivel.ESSENCIAL),
-    SERVICOS("Em desenvolvimento", "Serviços – Parte Diária Digital", Nivel.PRO);
+    SERVICOS("Em desenvolvimento", "Serviços – Parte Diária Digital", Nivel.PRO),
 
-    /** Cada nível inclui tudo do anterior. */
-    public enum Nivel { BASICO, ESSENCIAL, PRO }
+    /** Exige também a permissão "manutencao". */
+    MECANICO_IA("Inteligência artificial", "O Mecânico – assistente de manutenção (em teste)", Nivel.EXTRA);
+
+    /** Cada nível inclui tudo do anterior. EXTRA não entra em plano nenhum: só liberado função a função. */
+    public enum Nivel { BASICO, ESSENCIAL, PRO, EXTRA }
 
     private final String grupo;
     private final String rotulo;

@@ -193,6 +193,10 @@ services:
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-iloca_bd}
       DB_SCHEMA: iloca_operacao
+      IA_URL: ${IA_URL:-https://api.groq.com/openai/v1}
+      IA_MODELO: ${IA_MODELO:-openai/gpt-oss-120b}
+      IA_API_KEY: ${IA_API_KEY:-}   # O Mecânico (IA): sem chave, fica desligado
+      IA_LIMITE_DIARIO: ${IA_LIMITE_DIARIO:-50}
       DB_USER: ${DB_USER:-iloca_bd}
       DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
       FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}

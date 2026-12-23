@@ -8,7 +8,7 @@ import java.util.Optional;
 /** Planos que o SUPER_ADMIN atribui a uma empresa. O id (nome em minúsculas) é gravado no banco: não renomear. */
 public enum PlanoAssinatura {
 
-    /** Avaliação: todas as funções do sistema. A quantidade de usuários é combinada caso a caso. */
+    /** Avaliação: todas as funções do sistema, menos as extras (IA). A quantidade de usuários é combinada caso a caso. */
     TESTE_GRATIS("Teste grátis", null, FuncaoPlano.Nivel.PRO),
     BASICO_INDIVIDUAL("Básico Individual", 1, FuncaoPlano.Nivel.BASICO),
     BASICO("Básico", 2, FuncaoPlano.Nivel.BASICO),

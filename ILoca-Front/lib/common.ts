@@ -3,6 +3,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Bell,
+  Bot,
   CalendarDays,
   CarFront,
   ChevronDown,
@@ -163,6 +164,8 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           resource: "manutencao",
           icon: Wrench,
         },
+        // usa a permissão de Manutenção; só aparece se o SUPER_ADMIN liberar a função para a empresa
+        { href: "/mecanico", label: "O Mecânico (IA)", resource: "manutencao", icon: Bot, atalho: true },
         {
           href: "/acomp-revisao",
           label: "Acomp. Revisão",

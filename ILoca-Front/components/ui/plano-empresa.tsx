@@ -34,7 +34,7 @@ export function PlanoEmpresa({ catalogo, plano, funcoes, exigirPlano, onChange }
           <option value="" disabled={exigirPlano}>{exigirPlano ? "Selecione o plano..." : "Sem plano definido (acesso a tudo)"}</option>
           {catalogo.planos.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.nome}{p.usuarios_inclusos ? ` (${p.usuarios_inclusos} ${p.usuarios_inclusos === 1 ? "usuário" : "usuários"})` : p.funcoes.length === catalogo.funcoes.length ? " (todos os módulos)" : ""}
+              {p.nome}{p.usuarios_inclusos ? ` (${p.usuarios_inclusos} ${p.usuarios_inclusos === 1 ? "usuário" : "usuários"})` : p.id === "teste_gratis" ? " (todos os módulos)" : ""}
             </option>
           ))}
         </select>

@@ -119,7 +119,7 @@ public class PlanoService {
 
     /** Ids das funções liberadas para a empresa. */
     public List<String> liberadas(Empresa e) {
-        if (e.getPlano() == null) return FuncaoPlano.ids();
+        if (e.getPlano() == null) return PlanoAssinatura.TESTE_GRATIS.funcoes(); // tudo, menos as funções extras
         if (e.getPlanoFuncoes() != null) return funcoesDe(e.getPlanoFuncoes());
         // plano gravado que não existe mais: não libera nada, em vez de liberar tudo
         return buscar(e.getPlano()).map(Plano::funcoes).orElse(List.of());

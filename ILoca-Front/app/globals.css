@@ -10,6 +10,8 @@
   --foreground: #0f1b2d;
   --card: #ffffff;
   --card-foreground: #0f1b2d;
+  --popover: #ffffff;
+  --popover-foreground: #0f1b2d;
   --primary: #c43d0b;
   --primary-foreground: #ffffff;
   --brand: #f2531b;
@@ -30,6 +32,8 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-brand: var(--brand);

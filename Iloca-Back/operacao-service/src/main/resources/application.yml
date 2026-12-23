@@ -90,3 +90,11 @@ endpoints:
   health:
     enabled: true
     sensitive: false
+
+# O Mecânico (IA, protótipo). Qualquer provedor no formato "chat completions" da OpenAI. Sem chave, a função fica desligada.
+iloca:
+  ia:
+    url: ${IA_URL:`https://api.groq.com/openai/v1`}
+    modelo: ${IA_MODELO:`openai/gpt-oss-120b`}
+    chave: ${IA_API_KEY:}   # nunca versionar
+    limite-diario: ${IA_LIMITE_DIARIO:50}   # perguntas por empresa por dia

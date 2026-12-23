@@ -7,10 +7,14 @@ import io.micronaut.serde.annotation.Serdeable;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /** Estoque de pneus a partir da OS e leituras da frota. O token do usuário é repassado: o cadastros revalida o tenant. */
 @Client(id = "cadastros")
 public interface CadastrosClient {
+
+    @Get("/equipamentos/{id}")
+    Map<String, Object> equipamento(@Header("Authorization") String authorization, @PathVariable Long id);
 
     @Get("/equipamentos/leituras")
     List<Leitura> leituras(@Header("Authorization") String authorization);
