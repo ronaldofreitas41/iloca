@@ -1,5 +1,6 @@
 package br.com.iloca.financeiro.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.financeiro.common.despesa.ContasVencidasDTO;
 import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.Sessao;
@@ -37,7 +38,7 @@ public class ContasVencidasService {
 
     @Connectable
     public ContasVencidasDTO consultar(Sessao s) {
-        Long tenant = s.tenant();
+        Long tenant = s.exigirFuncao(FuncaoPlano.CONTAS_VENCER);
         boolean pagar = s.pode("contas_pagar", Acao.VER);
         boolean receber = s.pode("contas_receber", Acao.VER);
         LocalDate hoje = Hoje.data();

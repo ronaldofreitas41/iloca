@@ -1,5 +1,6 @@
 package br.com.iloca.operacao.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.operacao.common.medicao.Medicao;
 import br.com.iloca.operacao.common.medicao.MedicaoRequestDTO;
 import br.com.iloca.operacao.common.medicao.MedicaoResponseDTO;
@@ -150,6 +151,7 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
 
     @Override
     protected void antesDeAtualizar(Medicao entidade, MedicaoRequestDTO r, Sessao sessao) {
+        exigirPlano(sessao, entidade.getModalidade(), entidade.getPapel(), entidade.getTerceiro());
         faturarVendas(entidade, "faturada", true);
     }
 
@@ -170,6 +172,15 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
 
     // ---------- lançamento pela tela: o servidor calcula os valores ----------
 
+    /**
+     * Frota própria e parceria são funções diferentes do plano. Só o lançamento e a edição são barrados: as medições
+     * de parceria já existentes continuam visíveis e podem ser aprovadas, para não travar o financeiro.
+     */
+    private static void exigirPlano(Sessao sessao, String modalidade, String papel, Boolean terceiro) {
+        boolean parceria = "parceria".equals(modalidade) || "parceiro".equals(papel) || Boolean.TRUE.equals(terceiro);
+        sessao.exigirFuncao(parceria ? FuncaoPlano.MEDICOES_PARCEIROS : FuncaoPlano.MEDICOES_FROTA);
+    }
+
     /** A tela envia as placas sem o valor total; integrações antigas enviam o valor pronto. */
     private static boolean aCalcular(MedicaoRequestDTO r) {
         return r.valor() == null && r.modalidade() != null && r.placas() instanceof List<?>;
@@ -178,6 +189,7 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
     @Override
     @Transactional
     public MedicaoResponseDTO criar(Sessao sessao, MedicaoRequestDTO r) {
+        exigirPlano(sessao, r.modalidade(), r.papel(), Conv.bool(r.terceiro()));
         if (!aCalcular(r)) return super.criar(sessao, r);
         Long tenant = sessao.exigir("medicoes", Acao.CRIAR);
         Preparado preparado = preparar(tenant, r, Set.of());
@@ -201,6 +213,7 @@ public class MedicaoService extends CrudService<Medicao, Long, MedicaoRequestDTO
     @Override
     @Transactional
     public MedicaoResponseDTO atualizar(Sessao sessao, Long id, MedicaoRequestDTO r) {
+        exigirPlano(sessao, r.modalidade(), r.papel(), Conv.bool(r.terceiro()));
         if (!aCalcular(r)) return super.atualizar(sessao, id, r);
         Long tenant = sessao.exigir("medicoes", Acao.EDITAR);
         Medicao alvo = carregar(tenant, id);

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { semPermissaoDeLeitura } from "@/lib/utils";
+import { recusadoPeloPlano } from "@/lib/planos";
 
 /** Nome amigável do que está sendo carregado, a partir do endereço da API. */
 const NOMES: Record<string, string> = {
@@ -118,7 +119,7 @@ function instalarInterceptador() {
       if (ehCarga && !resposta.ok && resposta.status !== 404) {
         const causa = await extrairCausa(resposta);
         const mensagem = `Não foi possível carregar ${descreverCarga(url.pathname)}: ${causa}`;
-        if (!semPermissaoDeLeitura(causa)) toast.error(mensagem, { id: mensagem, duration: DURACAO_AVISO_MS });
+        if (!semPermissaoDeLeitura(causa) && !recusadoPeloPlano(causa)) toast.error(mensagem, { id: mensagem, duration: DURACAO_AVISO_MS });
       }
       return resposta;
     } catch (erro) {

@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.cadastros.common.pneu.Pneu;
 import br.com.iloca.cadastros.common.pneu.PneuResponseDTO;
 import br.com.iloca.cadastros.common.pneuhistorico.PneuHistorico;
@@ -111,6 +112,8 @@ public class PneuMovimentoService {
     @Transactional
     public void sincronizarOs(Sessao s, Acao acao, String osId, String osNum, String placa, Set<String> ids, Set<String> anteriores) {
         Long tenant = s.exigir("manutencao", acao);
+        // OS que já tinha pneus continua podendo ser salva; incluir pneu novo depende do plano
+        if (!anteriores.containsAll(ids)) s.exigirFuncao(FuncaoPlano.OS_PNEUS);
         List<PneuPendencia> daOs = pendencias.findByEmpresaIdAndOsId(tenant, osId);
 
         for (PneuPendencia p : daOs) {

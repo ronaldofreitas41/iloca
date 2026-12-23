@@ -74,6 +74,14 @@ public class Empresa {
     @Column(name = "tipo_vencimento", length = 20)
     private String tipoVencimento;
 
+    /** Id do PlanoAssinatura ou "custom-<id>" de um PlanoPersonalizado. Nulo = sem plano definido (empresas antigas): acesso a tudo. */
+    @Column(name = "plano", length = 30)
+    private String plano;
+
+    /** JSON com os ids das funções liberadas, quando diferem do padrão do plano. Nulo = segue o plano. */
+    @Column(name = "plano_funcoes", columnDefinition = "text")
+    private String planoFuncoes;
+
     @Column(name = "logo", columnDefinition = "text")
     private String logo;
 

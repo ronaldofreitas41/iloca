@@ -66,8 +66,8 @@ public class AuthService {
         registrar(login, ip, true);
         u.setUltimoAcesso(LocalDateTime.now());
         usuarios.update(u);
-        UsuarioResponseDTO dto = usuarioService.responder(u);
-        TokenService.Emitido emitido = tokens.emitir(u, dto.permissoes());
+        UsuarioResponseDTO dto = usuarioService.responderLogado(u);
+        TokenService.Emitido emitido = tokens.emitir(u, dto.permissoes(), dto.bloqueios());
         auditor.registrar(new Sessao(u.getId(), u.getEmpresaId(), u.getPerfil(), u.getNome(), java.util.Set.of()), "LOGIN", "autenticacao", u.getId(), "Login realizado: " + login);
         return new LoginResponseDTO(true, "Login realizado com sucesso.", emitido.valor(), "1 hora", emitido.expiraEm().toString(), dto);
     }
@@ -76,7 +76,7 @@ public class AuthService {
     public UsuarioResponseDTO me(Sessao s) {
         Usuario u = usuarios.findById(s.usuarioId()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Usuário não encontrado."));
         if (!u.getAtivo()) throw new ApiException(HttpStatus.UNAUTHORIZED, "Usuário inativo.");
-        return usuarioService.responder(u);
+        return usuarioService.responderLogado(u);
     }
 
     @Transactional(noRollbackFor = ApiException.class)

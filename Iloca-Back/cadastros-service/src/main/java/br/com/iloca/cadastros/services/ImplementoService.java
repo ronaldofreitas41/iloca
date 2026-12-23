@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.shared.security.Acao;
 import io.micronaut.transaction.annotation.Transactional;
 import java.util.List;
@@ -32,6 +33,12 @@ public class ImplementoService extends CrudService<Implemento, Long, ImplementoR
         this.repository = repository;
         this.producer = producer;
         this.repoEquipamento = repoEquipamento;
+    }
+
+    /** Implementos usam a permissão da frota, mas são contratados à parte. */
+    @Override
+    protected void exigirExtra(Sessao sessao, Acao acao) {
+        sessao.exigirFuncao(FuncaoPlano.IMPLEMENTOS);
     }
 
     @Override

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFuncoesDoPlano } from "@/lib/permissoes-client";
 import { PlanoManutencao } from "@/components/modules/plano-manutencao";
 import { VendaAtivo } from "@/components/modules/venda-ativo";
 import { HistoricoVeiculo, arquivado, DIAS_ATE_ARQUIVAR } from "@/components/modules/historico-veiculo";
@@ -128,6 +129,7 @@ export function Equipamentos() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
+  const temFuncao = useFuncoesDoPlano();
   const [vendendo, setVendendo] = useState<(typeof equipamentos)[number] | null>(null);
   const [planoDe, setPlanoDe] = useState<{ id: string | number; nome: string; km?: number | string | null; hr?: number | string | null } | null>(null);
 
@@ -417,10 +419,10 @@ export function Equipamentos() {
             <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-2xl">Frota</h1>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => novoImplemento()}>
+            {temFuncao("implementos") && <Button variant="outline" onClick={() => novoImplemento()}>
               <Wrench className="mr-2 h-4 w-4" />
               Novo implemento
-            </Button>
+            </Button>}
             <Button onClick={novo} className="bg-primary text-primary-foreground hover:bg-primary/90">
               <Plus className="mr-2 h-4 w-4" />
               Novo veículo
@@ -515,20 +517,20 @@ export function Equipamentos() {
                           <TableCell><AutoriaCelula autoria={autoria[String(eq.id)]} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
-                              <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Cadastrar implemento neste veículo" onClick={() => novoImplemento(eq.id)}>
+                              {temFuncao("implementos") && <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Cadastrar implemento neste veículo" onClick={() => novoImplemento(eq.id)}>
                                 <Wrench className="mr-1 h-4 w-4" /> Implemento
-                              </Button>
+                              </Button>}
                               <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Plano de manutenção deste veículo" onClick={() => setPlanoDe({ id: eq.id, nome: eq.placa || eq.frota || "veículo", km: eq.km_atual, hr: eq.horimetro })}>
                                 Plano
                               </Button>
                               {String(eq.status ?? "").toLowerCase() === "vendido" ? (
                                 <>
                                   <span className="rounded bg-muted px-2 py-1 text-xs font-semibold text-muted-foreground">Vendido</span>
-                                  <Button variant="outline" size="sm" className="h-8 px-2 text-xs" title="Despesas e manutenções deste veículo" onClick={() => setHistoricoDe(eq)}>
+                                  {temFuncao("historico_veiculo") && <Button variant="outline" size="sm" className="h-8 px-2 text-xs" title="Despesas e manutenções deste veículo" onClick={() => setHistoricoDe(eq)}>
                                     Histórico
-                                  </Button>
+                                  </Button>}
                                 </>
-                              ) : (
+                              ) : temFuncao("venda_ativo") && (
                                 <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" title="Venda de ativo" onClick={() => setVendendo(eq)}>
                                   Vender
                                 </Button>
@@ -551,6 +553,7 @@ export function Equipamentos() {
             </CardContent>
           </Card>
 
+          {temFuncao("implementos") && (
           <Card className="bg-card border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
@@ -584,6 +587,7 @@ export function Equipamentos() {
               )}
             </CardContent>
           </Card>
+          )}
         </main>
       </div>
 
@@ -737,7 +741,7 @@ export function Equipamentos() {
               </div>
             </section>
 
-            {editing ? (
+            {!temFuncao("implementos") ? null : editing ? (
               <section className="space-y-3 rounded-lg border border-border p-3">
                 <div className="flex items-center justify-between">
                   <p className="flex items-center gap-2 text-sm font-semibold">

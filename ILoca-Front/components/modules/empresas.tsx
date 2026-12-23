@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PlanoEmpresa } from "@/components/ui/plano-empresa";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -21,7 +22,7 @@ import {
   avisoSucesso,
 } from "@/lib/utils";
 import { SortableTableHead, useSortableData } from "@/components/ui/sortable-table";
-import type { EmpresaForm, AdminForm, EmpresaCadastro, UsuarioEmpresa } from "@/lib/types";
+import type { EmpresaForm, AdminForm, EmpresaCadastro, PlanosCatalogo, UsuarioEmpresa } from "@/lib/types";
 
 const ROTULO_VENCIMENTO: Record<string, string> = { pagamento: "Pagamento", teste_gratis: "Teste grátis" };
 
@@ -38,11 +39,12 @@ function situacaoVencimento(data?: string | null) {
   return { dias, texto: `Em dia (${dias}d)`, cor: "bg-emerald-100 text-emerald-800" };
 }
 
-const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true, max_usuarios: "", data_vencimento: "", tipo_vencimento: "pagamento" };
+const empresaVazia: EmpresaForm = { nome: "", razao_social: "", cnpj: "", telefone: "", email: "", cidade: "", estado: "", ativo: true, max_usuarios: "", data_vencimento: "", tipo_vencimento: "pagamento", plano: "", plano_funcoes: [] };
 const adminVazio: AdminForm = { nome: "", login: "", senha: "" };
 
 export function Empresas() {
   const [empresas, setEmpresas] = useState<EmpresaCadastro[]>([]);
+  const [catalogo, setCatalogo] = useState<PlanosCatalogo>({ planos: [], funcoes: [] });
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -70,6 +72,7 @@ export function Empresas() {
 
   useEffect(() => {
     carregar();
+    chamarApi<PlanosCatalogo>("/api/empresas/planos", "GET").then(setCatalogo).catch((erro) => avisoErro(mensagemErro(erro)));
   }, []);
 
   const filtradas = useMemo(() => {
@@ -102,6 +105,8 @@ export function Empresas() {
       max_usuarios: empresa.max_usuarios == null ? "" : String(empresa.max_usuarios),
       data_vencimento: empresa.data_vencimento?.slice(0, 10) ?? "",
       tipo_vencimento: empresa.tipo_vencimento || "pagamento",
+      plano: empresa.plano ?? "",
+      plano_funcoes: empresa.plano ? empresa.plano_funcoes ?? [] : [],
     });
     setDialogOpen(true);
   }
@@ -109,6 +114,8 @@ export function Empresas() {
   async function salvar() {
     if (salvando) return;
     if (!form.nome.trim()) return avisoAtencao("Informe o nome da empresa.");
+    if (!editando && !form.plano) return avisoAtencao("Escolha o plano da empresa.");
+    if (form.plano && form.plano_funcoes.length === 0) return avisoAtencao("Libere ao menos uma função do plano.");
     const maxUsuarios = Math.floor(Number(form.max_usuarios));
     if (!editando && !(maxUsuarios >= 1)) return avisoAtencao("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
     if (editando && form.max_usuarios !== "" && !(maxUsuarios >= 1)) return avisoAtencao("A quantidade de usuários deve ser ao menos 1.");
@@ -117,6 +124,7 @@ export function Empresas() {
       max_usuarios: form.max_usuarios === "" ? undefined : maxUsuarios,
       data_vencimento: form.data_vencimento,
       tipo_vencimento: form.data_vencimento ? form.tipo_vencimento : "",
+      plano_funcoes: form.plano ? form.plano_funcoes : undefined,
     };
     if (!editando && criarAdmin) {
       if (!admin.nome.trim() || !admin.login.trim()) return avisoErro("Informe o nome e o login do administrador.");
@@ -218,6 +226,17 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
   }
 
   const alterar = <K extends keyof EmpresaForm>(campo: K, valor: EmpresaForm[K]) => setForm((atual) => ({ ...atual, [campo]: valor }));
+  /** Trocar o plano sugere os usuários inclusos nele e o tipo de vencimento; ajustar funções não mexe nisso. */
+  function alterarPlano(plano: string, plano_funcoes: string[]) {
+    setForm((atual) => {
+      const novo = { ...atual, plano, plano_funcoes };
+      if (plano === atual.plano) return novo;
+      const inclusos = catalogo.planos.find((p) => p.id === plano)?.usuarios_inclusos;
+      if (inclusos && inclusos >= (editando?.total_usuarios ?? 0)) novo.max_usuarios = String(inclusos);
+      if (plano) novo.tipo_vencimento = plano === "teste_gratis" ? "teste_gratis" : "pagamento";
+      return novo;
+    });
+  }
   const alterarAdmin = (campo: keyof AdminForm, valor: string) => setAdmin((atual) => ({ ...atual, [campo]: valor }));
 
   const camposAdmin = (
@@ -257,6 +276,7 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
                       <SortableTableHead<EmpresaCadastro> label="CNPJ" sortKey="cnpj" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.cnpj} />
                       <SortableTableHead<EmpresaCadastro> label="Cidade/UF" sortKey="cidade" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => `${e.cidade || ""} ${e.estado || ""}`} />
                       <SortableTableHead<EmpresaCadastro> label="E-mail" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={toggleSort} getValue={(e) => e.email} />
+                      <TableHead>Plano</TableHead>
                       <TableHead>Usuários</TableHead>
                       <TableHead>Vencimento</TableHead>
                       <TableHead>Ativa</TableHead>
@@ -270,6 +290,10 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
                         <TableCell>{empresa.cnpj ? formatarCNPJ(empresa.cnpj) : "-"}</TableCell>
                         <TableCell>{[empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-"}</TableCell>
                         <TableCell>{empresa.email || "-"}</TableCell>
+                        <TableCell>
+                          {empresa.plano ? catalogo.planos.find((p) => p.id === empresa.plano)?.nome ?? empresa.plano : <span className="text-xs text-muted-foreground">Sem plano (acesso a tudo)</span>}
+                          {empresa.plano_personalizado && <span className="block text-xs text-muted-foreground">ajustado</span>}
+                        </TableCell>
                         <TableCell>{empresa.max_usuarios == null ? `${empresa.total_usuarios ?? 0} (sem limite)` : `${empresa.total_usuarios ?? 0} / ${empresa.max_usuarios}`}</TableCell>
                         <TableCell>
                           {(() => {
@@ -312,6 +336,7 @@ Isso apaga usuários, cadastros, contratos, financeiro e todo o restante vincula
             {([["nome", "Nome fantasia"], ["razao_social", "Razão social"], ["cnpj", "CNPJ"], ["telefone", "Telefone"], ["email", "E-mail"], ["cidade", "Cidade"], ["estado", "UF"]] as [keyof EmpresaForm, string][]).map(([campo, label]) => (
               <div key={campo} className="space-y-2"><Label>{label}</Label><Input value={String(form[campo] ?? "")} onChange={(e) => alterar(campo, (campo === "cnpj" ? formatarCNPJ(e.target.value) : campo === "telefone" ? formatarTelefone(e.target.value) : e.target.value) as never)} /></div>
             ))}
+            <PlanoEmpresa catalogo={catalogo} plano={form.plano} funcoes={form.plano_funcoes} exigirPlano={!editando} onChange={alterarPlano} />
             <div className="space-y-2">
               <Label>Quantidade de usuários *</Label>
               <Input type="number" min={1} step={1} value={form.max_usuarios} onChange={(e) => alterar("max_usuarios", e.target.value as never)} placeholder="Ex.: 5" />

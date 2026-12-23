@@ -1,5 +1,9 @@
 package br.com.iloca.cadastros.services;
 
+import java.util.List;
+import io.micronaut.transaction.annotation.Transactional;
+import br.com.iloca.shared.security.Acao;
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.cadastros.common.parceiro.Parceiro;
 import br.com.iloca.cadastros.common.parceiro.ParceiroRequestDTO;
@@ -19,6 +23,45 @@ public class ParceiroService extends CrudService<Parceiro, Long, ParceiroRequest
     public ParceiroService(ParceiroRepository repository, Auditor auditor) {
         super(repository, auditor, "parceiros");
 
+    }
+
+    // Parceiros e fornecedores são o mesmo cadastro (tipo_cadastro), mas funções diferentes do plano.
+
+    /** Mesma regra do front: sem tipo (cadastro antigo) conta como parceiro. */
+    private static FuncaoPlano funcaoDo(String tipoCadastro) {
+        return tipoCadastro != null && "fornecedor".equalsIgnoreCase(tipoCadastro.trim()) ? FuncaoPlano.FORNECEDORES : FuncaoPlano.PARCEIROS;
+    }
+
+    @Override
+    @Transactional
+    public List<ParceiroResponseDTO> listar(Sessao sessao) {
+        return super.listar(sessao).stream().filter(p -> sessao.temFuncao(funcaoDo(p.tipoCadastro()))).toList();
+    }
+
+    @Override
+    @Transactional
+    public ParceiroResponseDTO buscar(Sessao sessao, Long id) {
+        ParceiroResponseDTO p = super.buscar(sessao, id);
+        sessao.exigirFuncao(funcaoDo(p.tipoCadastro()));
+        return p;
+    }
+
+    /** Confere o tipo gravado antes da alteração; o novo tipo é conferido em antesDeAtualizar. */
+    @Override
+    @Transactional
+    public ParceiroResponseDTO atualizar(Sessao sessao, Long id, ParceiroRequestDTO r) {
+        sessao.exigirFuncao(funcaoDo(carregar(sessao.exigir(recurso(), Acao.EDITAR), id).getTipoCadastro()));
+        return super.atualizar(sessao, id, r);
+    }
+
+    @Override
+    protected void antesDeAtualizar(Parceiro entidade, ParceiroRequestDTO r, Sessao sessao) {
+        sessao.exigirFuncao(funcaoDo(entidade.getTipoCadastro()));
+    }
+
+    @Override
+    protected void antesDeExcluir(Parceiro entidade, Sessao sessao) {
+        sessao.exigirFuncao(funcaoDo(entidade.getTipoCadastro()));
     }
 
     @Override
@@ -86,6 +129,7 @@ public class ParceiroService extends CrudService<Parceiro, Long, ParceiroRequest
 
     @Override
     protected void antesDeCriar(Parceiro entidade, ParceiroRequestDTO r, Sessao sessao) {
+        sessao.exigirFuncao(funcaoDo(entidade.getTipoCadastro()));
         if (entidade.getNome() == null || entidade.getNome().isBlank()) throw ApiException.invalido("Informe o campo nome.");
         if (entidade.getCnpj() == null || entidade.getCnpj().isBlank()) throw ApiException.invalido("Informe o campo cnpj.");
 

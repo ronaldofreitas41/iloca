@@ -20,6 +20,7 @@ import {
   Database,
   CircleHelp,
   CirclePlay,
+  Layers,
   Landmark,
   IdCardLanyard,
   UsersRound,
@@ -252,6 +253,12 @@ export const navGroups: { label: string; solo?: boolean; items: NavItem[] }[] =
           label: "Empresas",
           resource: "empresas",
           icon: Building2,
+        },
+        // só para o SUPER_ADMIN (ver sidebar); sem "resource" para não virar permissão que o cliente concede
+        {
+          href: "/planos",
+          label: "Planos",
+          icon: Layers,
         },
         {
           href: "/configuracoes",

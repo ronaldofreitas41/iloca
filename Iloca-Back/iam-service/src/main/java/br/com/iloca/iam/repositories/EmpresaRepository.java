@@ -15,6 +15,8 @@ public interface EmpresaRepository extends CrudRepository<Empresa, Long> {
     /** Empresas secundárias de um cliente. */
     List<Empresa> findByGrupoIdOrderById(Long grupoId);
 
+    long countByPlano(String plano);
+
     boolean existsByCnpjAndGrupoIdIsNull(String cnpj);
 
     boolean existsByCnpjAndGrupoIdIsNullAndIdNotEqual(String cnpj, Long id);

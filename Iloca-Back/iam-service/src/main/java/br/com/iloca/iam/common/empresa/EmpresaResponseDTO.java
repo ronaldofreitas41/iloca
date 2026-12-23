@@ -5,6 +5,7 @@ import io.micronaut.serde.annotation.Serdeable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Serdeable
 public record EmpresaResponseDTO(
@@ -32,4 +33,9 @@ public record EmpresaResponseDTO(
         @JsonProperty("tipo_vencimento") String tipoVencimento,
         /** "principal" (o cliente do sistema) ou "secundaria". */
         @JsonProperty("tipo") String tipo,
-        @JsonProperty("cor_texto_rodape") String corTextoRodape) {}
+        @JsonProperty("cor_texto_rodape") String corTextoRodape,
+        @JsonProperty("plano") String plano,
+        /** Funções efetivamente liberadas. */
+        @JsonProperty("plano_funcoes") List<String> planoFuncoes,
+        /** As funções foram ajustadas e não são mais as padrão do plano. */
+        @JsonProperty("plano_personalizado") boolean planoPersonalizado) {}

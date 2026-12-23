@@ -18,7 +18,7 @@ import {
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { PlanoManutencao, itensAVencer } from "@/components/modules/plano-manutencao";
-import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
+import { useFuncoesDoPlano, usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { deleteRegistro, formatarTelefone, mensagemErro, avisoAtencao, avisoErro } from "@/lib/utils";
 import { PlacaInput } from "@/components/ui/placa-input";
 import { Button } from "@/components/ui/button";
@@ -180,6 +180,14 @@ export default function AcompRevisaoPage() {
   const [plano, setPlano] = useState<ItemPlano[]>([]);
   const [planoDe, setPlanoDe] = useState<{ id: string | number; nome: string; km?: number | string | null; hr?: number | string | null } | null>(null);
   const [podeVerPlano, setPodeVerPlano] = useState(false);
+  const temFuncao = useFuncoesDoPlano();
+  const temFrota = temFuncao("revisao_frota");
+  const temTerceiro = temFuncao("revisao_terceiros");
+
+  // abre na aba que o plano da empresa inclui
+  useEffect(() => {
+    if (!temFrota && temTerceiro) setAba("terceiro");
+  }, [temFrota, temTerceiro]);
 
   useEffect(() => {
     setPodeVerPlano(usuarioPode(usuarioLogado(), "manutencao:ver"));
@@ -547,7 +555,7 @@ export default function AcompRevisaoPage() {
                 ["frota", "Acomp. Frota"],
                 ["terceiro", "Acomp. Terceiro"],
               ] as const
-            ).map(([valor, rotulo]) => (
+            ).filter(([valor]) => (valor === "frota" ? temFrota : temTerceiro)).map(([valor, rotulo]) => (
               <Button
                 key={valor}
                 type="button"

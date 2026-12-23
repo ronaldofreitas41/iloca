@@ -22,6 +22,8 @@ import { alternarTema, useTemaEscuro } from "@/lib/tema";
 import { Dado, Logo } from "@/components/brand/logo";
 import { normalizarPermissoes } from "@/lib/utils";
 import { navGroups } from "@/lib/common";
+import { planoTemFuncao, telaForaDoPlano } from "@/lib/planos";
+import { usuarioLogado } from "@/lib/permissoes-client";
 import { ehSuperAdmin, EVENTO_USUARIO } from "@/lib/sessao";
 import type { NavItemSidebar, UsuarioSidebar, SidebarProps, NavGroup } from "@/lib/types";
 
@@ -31,7 +33,7 @@ const TELAS_INDISPONIVEIS = new Set(["/fluxo"]);
 
 /**
  * Visibilidade dos itens do menu (o servidor continua sendo quem autoriza):
- * - SUPER_ADMIN só administra empresas (os clientes do sistema; os demais veem as empresas do próprio grupo);
+ * - SUPER_ADMIN só administra empresas e os planos delas (os clientes do sistema; os demais veem as empresas do próprio grupo);
  * - ADMIN vê tudo da própria empresa, mais Usuários e Auditoria;
  * - demais perfis veem somente os módulos que receberam.
  */
@@ -40,7 +42,9 @@ function usuarioPodeAcessar(item: NavItemSidebar, usuario: UsuarioSidebar | null
   const perfil = String(usuario.perfil ?? "").toUpperCase();
 
   if (TELAS_INDISPONIVEIS.has(item.href)) return false;
-  if (perfil === "SUPER_ADMIN") return item.resource === "empresas";
+  if (perfil === "SUPER_ADMIN") return item.resource === "empresas" || item.href === "/planos";
+  if (item.href === "/planos") return false;
+  if (telaForaDoPlano(item.href, usuario.bloqueios)) return false; // vale também para o ADMIN
   if (item.somenteAdmin || item.resource === "usuarios") return perfil === "ADMIN";
   if (!item.resource) return true;
   if (perfil === "ADMIN") return true;
@@ -80,19 +84,25 @@ export function Sidebar({
   const collapsed = collapsedProp ?? collapsedState;
 
   // Consultas: os atalhos vêm do cadastro editável da empresa.
-  const consultas = useConsultas(Boolean(usuario) && String(usuario?.perfil).toUpperCase() !== "SUPER_ADMIN");
+  const temConsultas = planoTemFuncao(usuario?.bloqueios, "consultas");
+  const consultas = useConsultas(Boolean(usuario) && temConsultas && String(usuario?.perfil).toUpperCase() !== "SUPER_ADMIN");
   const iconesConsultas = iconesDosAtalhos(consultas.dados.atalhos);
   // Consultas entra antes do último grupo (Configurações).
   const gruposFixos = navGroups as NavGroup[];
   const grupos: NavGroup[] = [
     ...gruposFixos.slice(0, -1),
-    {
-      label: "Consultas",
-      items: [
-        ...consultas.dados.atalhos.map((a, i) => ({ label: a.nome, href: a.url, icon: iconesConsultas[i] })),
-        { label: "Todas as consultas", href: "/consultas", icon: LayoutGrid },
-      ],
-    },
+    // os atalhos externos não têm tela própria: o grupo inteiro sai quando o plano não inclui Consultas
+    ...(temConsultas
+      ? [
+          {
+            label: "Consultas",
+            items: [
+              ...consultas.dados.atalhos.map((a, i) => ({ label: a.nome, href: a.url, icon: iconesConsultas[i] })),
+              { label: "Todas as consultas", href: "/consultas", icon: LayoutGrid },
+            ],
+          },
+        ]
+      : []),
     ...gruposFixos.slice(-1),
   ];
 
@@ -137,7 +147,7 @@ export function Sidebar({
 
   // Alerta de contas vencidas ou a vencer em 10 dias (a pagar e a receber).
   useEffect(() => {
-    if (logadoComoSuperAdmin()) return;
+    if (logadoComoSuperAdmin() || !planoTemFuncao(usuarioLogado()?.bloqueios, "contas_vencer")) return;
     let ativo = true;
     fetch("/api/contas-vencidas", { credentials: "include", semBarra: true })
       .then((resposta) => (resposta.ok ? resposta.json() : null))

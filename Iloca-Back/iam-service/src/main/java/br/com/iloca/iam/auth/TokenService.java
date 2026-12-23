@@ -1,6 +1,7 @@
 package br.com.iloca.iam.auth;
 
 import br.com.iloca.iam.common.usuario.Usuario;
+import br.com.iloca.shared.security.Sessao;
 import io.micronaut.context.annotation.Value;
 import io.micronaut.security.authentication.Authentication;
 import io.micronaut.security.token.generator.TokenGenerator;
@@ -46,7 +47,7 @@ public class TokenService {
         return relogio.instant().plus(DURACAO);
     }
 
-    public Emitido emitir(Usuario u, List<String> permissoes) {
+    public Emitido emitir(Usuario u, List<String> permissoes, List<String> bloqueios) {
         Instant expiraEm = expiracao();
         int segundos = (int) Math.max(1, Duration.between(relogio.instant(), expiraEm).getSeconds());
 
@@ -56,6 +57,7 @@ public class TokenService {
         claims.put("nome", u.getNome());
         claims.put("login", u.getLogin());
         claims.put("permissoes", permissoes);
+        claims.put(Sessao.CLAIM_BLOQUEIOS, bloqueios); // funções fora do plano da empresa
         Authentication auth = Authentication.build(String.valueOf(u.getId()), List.of(u.getPerfil()), claims);
         String token = generator.generateToken(auth, segundos)
                 .orElseThrow(() -> new IllegalStateException("Não foi possível gerar o token."));

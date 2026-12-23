@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.cadastros.common.equipamento.Equipamento;
 import br.com.iloca.cadastros.common.equipamento.VendaAtivoRequestDTO;
 import br.com.iloca.cadastros.common.implemento.Implemento;
@@ -47,6 +48,7 @@ public class VendaAtivoService {
     public void vender(Sessao s, Long id, VendaAtivoRequestDTO r) {
         Long tenant = s.exigir("frota", Acao.EDITAR);
         s.exigir("contas_receber", Acao.CRIAR);
+        s.exigirFuncao(FuncaoPlano.VENDA_ATIVO);
         Equipamento e = equipamentos.findByIdAndEmpresaId(id, tenant).orElseThrow(() -> ApiException.naoEncontrado("Veículo não encontrado."));
         if ("vendido".equalsIgnoreCase(e.getStatus())) throw ApiException.conflito("Este veículo já foi vendido.");
 

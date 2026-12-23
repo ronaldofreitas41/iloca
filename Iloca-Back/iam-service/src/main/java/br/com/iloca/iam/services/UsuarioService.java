@@ -12,6 +12,7 @@ import br.com.iloca.iam.repositories.PerfilRepository;
 import br.com.iloca.iam.repositories.UsuarioRepository;
 import br.com.iloca.shared.error.ApiException;
 import br.com.iloca.shared.kafka.Auditor;
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.shared.security.Perfis;
 import br.com.iloca.shared.security.Sessao;
 import br.com.iloca.shared.util.Json;
@@ -35,9 +36,11 @@ public class UsuarioService {
     private final Auditor auditor;
     private final Json json;
     private final EmpresaRepository empresas;
+    private final PlanoService planos;
 
     public UsuarioService(UsuarioRepository usuarios, PerfilRepository perfis, Auditor auditor, Json json,
-                          EmpresaRepository empresas) {
+                          EmpresaRepository empresas, PlanoService planos) {
+        this.planos = planos;
         this.empresas = empresas;
         this.usuarios = usuarios;
         this.perfis = perfis;
@@ -180,7 +183,21 @@ public class UsuarioService {
     }
 
     public UsuarioResponseDTO responder(Usuario u) {
+        return responder(u, null, null, null);
+    }
+
+    /** Usuário logado: leva também o que o plano da empresa dele não inclui. */
+    public UsuarioResponseDTO responderLogado(Usuario u) {
+        Empresa e = u.getEmpresaId() == null ? null : empresas.findById(u.getEmpresaId()).orElse(null);
+        if (e == null) return responder(u, null, List.of(), List.of());
+        List<String> bloqueios = planos.bloqueios(e);
+        return responder(u, e.getPlano(), bloqueios,
+                PermissoesCatalogo.todas().stream().filter(c -> !FuncaoPlano.permite(bloqueios, c)).toList());
+    }
+
+    private UsuarioResponseDTO responder(Usuario u, String plano, List<String> bloqueios, List<String> chavesBloqueadas) {
         return new UsuarioResponseDTO(u.getId(), u.getEmpresaId(), u.getNome(), u.getLogin(), u.getPerfil(),
-                permissoesDe(u), u.getAtivo(), u.getSenhaProvisoria(), u.getUltimoAcesso(), u.getCriadoEm());
+                permissoesDe(u), u.getAtivo(), u.getSenhaProvisoria(), u.getUltimoAcesso(), u.getCriadoEm(),
+                plano, bloqueios, chavesBloqueadas);
     }
 }

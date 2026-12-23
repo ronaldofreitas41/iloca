@@ -1,5 +1,6 @@
 package br.com.iloca.auditoria.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.auditoria.common.auditoria.AuditoriaPaginaDTO;
 import br.com.iloca.auditoria.common.auditoria.AuditoriaResponseDTO;
 import br.com.iloca.auditoria.common.auditoria.AutoriaDTO;
@@ -47,6 +48,7 @@ public class AuditoriaConsultaService {
         if (!s.admin() && !s.superAdmin()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "A auditoria é exclusiva para administradores.");
         }
+        if (!s.superAdmin()) s.exigirFuncao(FuncaoPlano.AUDITORIA);
         int lim = Math.min(Math.max(limite == null ? 50 : limite, 1), LIMITE_MAXIMO);
         int pag = Math.max(pagina == null ? 1 : pagina, 1);
 

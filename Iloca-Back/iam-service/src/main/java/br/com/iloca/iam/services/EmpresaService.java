@@ -4,6 +4,8 @@ import br.com.iloca.shared.util.Mascaras;
 import br.com.iloca.iam.common.empresa.Empresa;
 import br.com.iloca.iam.common.empresa.EmpresaRequestDTO;
 import br.com.iloca.iam.common.empresa.EmpresaResponseDTO;
+import br.com.iloca.iam.common.empresa.PlanoRequestDTO;
+import br.com.iloca.iam.common.empresa.PlanosCatalogoDTO;
 import br.com.iloca.iam.common.usuario.Usuario;
 import br.com.iloca.iam.auth.Senhas;
 import br.com.iloca.iam.kafka.event.EmpresaEventDTO;
@@ -41,9 +43,11 @@ public class EmpresaService {
     private final EmpresaProducer producer;
     private final Auditor auditor;
     private final EmpresaPurgeService purge;
+    private final PlanoService planos;
 
     public EmpresaService(EmpresaRepository empresas, UsuarioRepository usuarios, UsuarioService usuarioService,
-                          EmpresaProducer producer, Auditor auditor, EmpresaPurgeService purge) {
+                          EmpresaProducer producer, Auditor auditor, EmpresaPurgeService purge, PlanoService planos) {
+        this.planos = planos;
         this.purge = purge;
         this.empresas = empresas;
         this.usuarios = usuarios;
@@ -65,6 +69,34 @@ public class EmpresaService {
     }
 
     @Transactional
+    public PlanosCatalogoDTO planos(Sessao s) {
+        exigirSuperAdmin(s);
+        return planos.catalogo();
+    }
+
+    @Transactional
+    public PlanosCatalogoDTO.Plano criarPlano(Sessao s, PlanoRequestDTO r) {
+        exigirSuperAdmin(s);
+        PlanosCatalogoDTO.Plano p = planos.criar(r);
+        auditor.registrar(s, "CRIAR", "planos", p.id(), p.nome() + ": " + String.join(", ", p.funcoes()));
+        return p;
+    }
+
+    @Transactional
+    public PlanosCatalogoDTO.Plano atualizarPlano(Sessao s, String plano, PlanoRequestDTO r) {
+        exigirSuperAdmin(s);
+        PlanosCatalogoDTO.Plano p = planos.atualizar(plano, r);
+        auditor.registrar(s, "EDITAR", "planos", p.id(), p.nome() + ": " + String.join(", ", p.funcoes()));
+        return p;
+    }
+
+    @Transactional
+    public void excluirPlano(Sessao s, String plano) {
+        exigirSuperAdmin(s);
+        auditor.registrar(s, "EXCLUIR", "planos", plano, planos.excluir(plano));
+    }
+
+    @Transactional
     public EmpresaResponseDTO buscar(Sessao s, Long id) {
         exigirSuperAdmin(s);
         return responder(carregar(id));
@@ -83,8 +115,11 @@ public class EmpresaService {
         if (r.maxUsuarios() == null || r.maxUsuarios() < 1) {
             throw ApiException.invalido("Informe a quantidade de usuários da empresa (mínimo 1, já contando o administrador).");
         }
+        // sem plano a empresa teria acesso a tudo: na criação ele é obrigatório
+        if (r.plano() == null || r.plano().isBlank()) throw ApiException.invalido("Escolha o plano da empresa.");
         Empresa e = new Empresa();
         aplicar(e, r);
+        planos.aplicar(e, r);
         coresPadrao(e);
         validarCnpj(e.getCnpj(), null);
         Empresa salva = empresas.save(e);
@@ -105,10 +140,16 @@ public class EmpresaService {
             }
         }
         aplicar(e, r);
+        String planoAnterior = planos.descrever(e);
+        planos.aplicar(e, r);
+        String planoNovo = planos.descrever(e);
         validarCnpj(e.getCnpj(), id);
         Empresa salva = empresas.update(e);
         publicar(estavaAtiva != salva.getAtivo() ? (salva.getAtivo() ? "EMPRESA_ATIVADA" : "EMPRESA_INATIVADA") : "EMPRESA_ATUALIZADA", salva);
         auditor.registrar(s, "EDITAR", "empresas", id, salva.getNome());
+        if (!planoAnterior.equals(planoNovo)) {
+            auditor.registrar(s, "ALTERAR_PLANO", "empresas", id, salva.getNome() + ": " + planoAnterior + " -> " + planoNovo);
+        }
         return responder(salva);
     }
 
@@ -358,6 +399,7 @@ public class EmpresaService {
                 e.getCep(), e.getAtivo(), e.getLogo(), e.getCorPrimaria(), e.getCorSecundaria(), e.getCriadoEm(), e.getAtualizadoEm(),
                 e.getMaxUsuarios(), usuarios.countByEmpresaId(e.getId()),
                 e.getDataVencimento(), e.getTipoVencimento(), e.getGrupoId() == null ? "principal" : "secundaria",
-                e.getCorTextoRodape());
+                e.getCorTextoRodape(),
+                e.getPlano(), planos.liberadas(e), e.getPlanoFuncoes() != null);
     }
 }

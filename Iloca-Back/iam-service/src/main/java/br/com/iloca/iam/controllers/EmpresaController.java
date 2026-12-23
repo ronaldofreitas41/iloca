@@ -2,6 +2,8 @@ package br.com.iloca.iam.controllers;
 
 import br.com.iloca.iam.common.empresa.EmpresaRequestDTO;
 import br.com.iloca.iam.common.empresa.EmpresaResponseDTO;
+import br.com.iloca.iam.common.empresa.PlanoRequestDTO;
+import br.com.iloca.iam.common.empresa.PlanosCatalogoDTO;
 import br.com.iloca.iam.common.usuario.UsuarioRequestDTO;
 import br.com.iloca.iam.common.usuario.UsuarioResponseDTO;
 import br.com.iloca.iam.services.EmpresaService;
@@ -26,6 +28,29 @@ public class EmpresaController {
     @Get
     public Pagina<EmpresaResponseDTO> listar(Authentication auth) {
         return new Pagina<>(service.listar(Sessao.de(auth)), 1);
+    }
+
+    /** Planos e funções para o SUPER_ADMIN configurar as empresas. */
+    @Get("/planos")
+    public PlanosCatalogoDTO planos(Authentication auth) {
+        return service.planos(Sessao.de(auth));
+    }
+
+    @Post("/planos")
+    @Status(HttpStatus.CREATED)
+    public PlanosCatalogoDTO.Plano criarPlano(Authentication auth, @Body PlanoRequestDTO body) {
+        return service.criarPlano(Sessao.de(auth), body);
+    }
+
+    @Put("/planos/{plano}")
+    public PlanosCatalogoDTO.Plano atualizarPlano(Authentication auth, @PathVariable String plano, @Body PlanoRequestDTO body) {
+        return service.atualizarPlano(Sessao.de(auth), plano, body);
+    }
+
+    @Delete("/planos/{plano}")
+    public Mensagem excluirPlano(Authentication auth, @PathVariable String plano) {
+        service.excluirPlano(Sessao.de(auth), plano);
+        return new Mensagem("Plano excluído com sucesso.");
     }
 
     /** Dados da empresa do próprio usuário (logo, cores). */

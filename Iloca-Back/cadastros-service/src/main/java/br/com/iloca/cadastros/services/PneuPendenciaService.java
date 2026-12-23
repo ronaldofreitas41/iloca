@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendencia;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaRequestDTO;
 import br.com.iloca.cadastros.common.pneupendencia.PneuPendenciaResponseDTO;
@@ -33,6 +34,7 @@ public class PneuPendenciaService extends CrudService<PneuPendencia, Long, PneuP
     @Transactional
     public PneuResponseDTO entrada(Sessao sessao, Long id, PneuRequestDTO pneu) {
         Long tenant = sessao.exigir(recurso(), Acao.EDITAR);
+        exigirExtra(sessao, Acao.EDITAR);
         PneuPendencia pendencia = carregar(tenant, id);
         if (!"pendente".equals(pendencia.getStatus())) throw ApiException.invalido("Esta entrada já foi lançada.");
         PneuResponseDTO criado = pneus.criar(sessao, pneu);
@@ -41,6 +43,12 @@ public class PneuPendenciaService extends CrudService<PneuPendencia, Long, PneuP
         pendencia.setConcluidoEm(LocalDateTime.now());
         repository.update(pendencia);
         return criado;
+    }
+
+    /** Devolução de carcaças é uma função própria do plano, além do módulo pneus. */
+    @Override
+    protected void exigirExtra(Sessao sessao, Acao acao) {
+        sessao.exigirFuncao(FuncaoPlano.CARCACAS);
     }
 
     @Override

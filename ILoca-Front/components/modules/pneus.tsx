@@ -34,7 +34,7 @@ import {
 } from "@/lib/utils";
 import { gerarPdfRomaneio } from "@/lib/pdf/pdfRomaneio";
 import { escolherOrientacaoPdf } from "@/lib/pdf/orientacao";
-import { usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
+import { useFuncoesDoPlano, usuarioLogado, usuarioPode } from "@/lib/permissoes-client";
 import { useSortableData } from "@/components/ui/sortable-table";
 import {
   Table,
@@ -136,6 +136,7 @@ export function Pneus() {
   const [retorno, setRetorno] = useState<Record<string, RetornoItem>>({});
 
   useEffect(() => setUsuario(usuarioLogado()), []);
+  const temFuncao = useFuncoesDoPlano();
   const pode = (chave: string) => usuarioPode(usuario, chave);
   const podeMarca = usuarioPode(usuario, "pneus-editar");
 
@@ -382,7 +383,7 @@ export function Pneus() {
   const abas: [AbaPneus, string, number][] = [
     ["estoque", "Pneus", pneus.length],
     ...(pode("pneus:romaneio") ? [["romaneios", "Romaneios de reforma", romaneiosAbertos.length] as [AbaPneus, string, number]] : []),
-    ["pendencias", "Entradas pendentes", pendenciasAbertas.length],
+    ...(temFuncao("carcacas") ? [["pendencias", "Entradas pendentes", pendenciasAbertas.length] as [AbaPneus, string, number]] : []),
   ];
 
   return (

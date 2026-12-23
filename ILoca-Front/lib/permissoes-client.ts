@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { planoTemFuncao } from "./planos";
 import { normalizarPermissoes } from "./utils";
 import { ehAdmin } from "./sessao";
 import type { Usuario } from "./types";
@@ -28,7 +30,15 @@ function chaveDoServidor(chave: string) {
 /** ADMIN pode tudo na própria empresa; os demais só o que foi concedido em Permissões (inclusive excluir). */
 export function usuarioPode(usuario: Usuario | null, chave: string) {
   if (!usuario) return false;
+  if (usuario.chavesBloqueadas?.includes(chaveDoServidor(chave))) return false; // fora do plano da empresa
   if (ehAdmin(usuario)) return true;
   const permissoes = normalizarPermissoes(usuario.permissoes);
   return permissoes[chaveDoServidor(chave)] === true;
+}
+
+/** Diz se o plano da empresa inclui uma função. Antes de ler a sessão responde não, para nada piscar na tela. */
+export function useFuncoesDoPlano() {
+  const [bloqueios, setBloqueios] = useState<string[] | null>(null);
+  useEffect(() => setBloqueios(usuarioLogado()?.bloqueios ?? []), []);
+  return (funcao: string) => bloqueios !== null && planoTemFuncao(bloqueios, funcao);
 }

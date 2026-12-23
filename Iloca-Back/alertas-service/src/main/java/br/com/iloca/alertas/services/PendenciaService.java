@@ -1,5 +1,6 @@
 package br.com.iloca.alertas.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.alertas.clients.CadastrosClient;
 import br.com.iloca.alertas.clients.ComercialClient;
 import br.com.iloca.alertas.clients.FinanceiroClient;
@@ -72,7 +73,7 @@ public class PendenciaService {
         boolean verPneus = s.pode("pneus", Acao.VER);
         boolean verRevisao = s.pode("acomp_revisao", Acao.VER) && BlocosPendencias.liberado(s, "revisoes");
         boolean verAjudas = (s.pode("ajudas_motoristas", Acao.VER) || s.pode("corretores", Acao.VER)) && BlocosPendencias.liberado(s, "ajudas");
-        boolean verMedicoes = s.pode("medicoes", Acao.VER) && BlocosPendencias.liberado(s, "medicoes");
+        boolean verMedicoes = s.pode("medicoes", Acao.VER) && s.temFuncao(FuncaoPlano.CONTRATOS) && BlocosPendencias.liberado(s, "medicoes");
 
         boolean verOs = s.pode("manutencao", Acao.VER) && BlocosPendencias.liberado(s, "os");
 
@@ -100,7 +101,8 @@ public class PendenciaService {
         acesso.put("pneus", verPneus);
         CadastrosClient.Pneus p = pneus.join();
         return new PendenciasDTO(lista, medicoes.join(), contratos.join(), revisoes.join(), ajudas.join(), documentos.join(), seguros.join(),
-                p.pneus(), BlocosPendencias.liberado(s, "romaneios") ? p.romaneios() : List.of(), os.join(), acesso);
+                s.temFuncao(FuncaoPlano.CARCACAS) ? p.pneus() : List.of(),
+                s.temFuncao(FuncaoPlano.ROMANEIOS) && BlocosPendencias.liberado(s, "romaneios") ? p.romaneios() : List.of(), os.join(), acesso);
     }
 
     /** Ciclos fechados de contratos aprovados que ainda não têm medição. Se um dos serviços falhar, não alerta. */

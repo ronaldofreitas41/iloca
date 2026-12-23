@@ -1,5 +1,6 @@
 package br.com.iloca.operacao.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.operacao.common.revisao.Revisao;
 import br.com.iloca.operacao.common.revisao.RevisaoRequestDTO;
 import br.com.iloca.operacao.common.revisao.RevisaoResponseDTO;
@@ -71,7 +72,8 @@ public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO
     @Override
     @Transactional
     public List<RevisaoResponseDTO> listar(Sessao sessao) {
-        List<RevisaoResponseDTO> lista = super.listar(sessao);
+        List<RevisaoResponseDTO> lista = super.listar(sessao).stream()
+                .filter(r -> sessao.temFuncao(funcaoDo(r.equipamentoId(), r.observacoes()))).toList();
         Map<Long, PlanoManutencaoService.Proxima> proximas = plano.proximas(sessao.exigir(recurso(), Acao.VER));
         return lista.stream().map(r -> comPlano(r, proximas)).toList();
     }
@@ -80,6 +82,7 @@ public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO
     @Transactional
     public RevisaoResponseDTO buscar(Sessao sessao, Long id) {
         RevisaoResponseDTO r = super.buscar(sessao, id);
+        sessao.exigirFuncao(funcaoDo(r.equipamentoId(), r.observacoes()));
         return comPlano(r, plano.proximas(sessao.exigir(recurso(), Acao.VER)));
     }
 
@@ -113,7 +116,8 @@ public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO
     /** Acompanhamento da frota nunca é excluído: sai do painel só com a venda ou a exclusão do veículo. Terceiro pode. */
     @Override
     protected void antesDeExcluir(Revisao entidade, Sessao sessao) {
-        if (ehDaFrota(entidade)) {
+        exigirPlano(entidade, sessao);
+        if (ehDaFrota(entidade.getEquipamentoId(), entidade.getObservacoes())) {
             throw ApiException.conflito("Acompanhamento de veículo da frota não pode ser excluído. "
                     + "Ele sai do painel quando o veículo for vendido ou excluído.");
         }
@@ -123,17 +127,38 @@ public class RevisaoService extends CrudService<Revisao, Long, RevisaoRequestDTO
      * Origem "frota"; ou registro anterior ao campo origem (sem ele) ligado a um veículo e sem placa digitada,
      * que também é da frota cadastrada.
      */
-    private boolean ehDaFrota(Revisao entidade) {
-        Map<?, ?> dados = json.paraObjeto(entidade.getObservacoes()) instanceof Map<?, ?> m ? m : Map.of();
+    private boolean ehDaFrota(Long equipamentoId, String observacoes) {
+        Map<?, ?> dados = json.paraObjeto(observacoes) instanceof Map<?, ?> m ? m : Map.of();
         Object origem = dados.get("origem");
         if (origem != null && !String.valueOf(origem).isBlank()) return "frota".equals(origem);
         Object placaManual = dados.get("placaManual");
-        return entidade.getEquipamentoId() != null && (placaManual == null || String.valueOf(placaManual).isBlank());
+        return equipamentoId != null && (placaManual == null || String.valueOf(placaManual).isBlank());
     }
 
     @Override
     protected void antesDeCriar(Revisao entidade, RevisaoRequestDTO r, Sessao sessao) {
+        exigirPlano(entidade, sessao);
+    }
 
+    /** Confere a origem gravada antes da alteração; a nova é conferida em antesDeAtualizar. */
+    @Override
+    @Transactional
+    public RevisaoResponseDTO atualizar(Sessao sessao, Long id, RevisaoRequestDTO r) {
+        exigirPlano(carregar(sessao.exigir(recurso(), Acao.EDITAR), id), sessao);
+        return super.atualizar(sessao, id, r);
+    }
 
+    @Override
+    protected void antesDeAtualizar(Revisao entidade, RevisaoRequestDTO r, Sessao sessao) {
+        exigirPlano(entidade, sessao);
+    }
+
+    /** Frota própria e terceiros são funções diferentes do plano. */
+    private FuncaoPlano funcaoDo(Long equipamentoId, String observacoes) {
+        return ehDaFrota(equipamentoId, observacoes) ? FuncaoPlano.REVISAO_FROTA : FuncaoPlano.REVISAO_TERCEIROS;
+    }
+
+    private void exigirPlano(Revisao entidade, Sessao sessao) {
+        sessao.exigirFuncao(funcaoDo(entidade.getEquipamentoId(), entidade.getObservacoes()));
     }
 }

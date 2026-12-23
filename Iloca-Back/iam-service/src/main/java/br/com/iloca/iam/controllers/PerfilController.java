@@ -24,12 +24,12 @@ public class PerfilController {
         this.service = service;
     }
 
-    /** Todas as chaves de permissão que o ADMIN pode conceder. */
+    /** Chaves de permissão que o ADMIN pode conceder: só as que cabem no plano da empresa. */
     @Get("/catalogo")
     public List<String> catalogo(Authentication auth) {
         Sessao s = Sessao.de(auth);
         if (!s.admin()) throw new br.com.iloca.shared.error.ApiException(HttpStatus.FORBIDDEN, "Somente o administrador da empresa.");
-        return PermissoesCatalogo.todas();
+        return PermissoesCatalogo.todas().stream().filter(s::planoPermite).toList();
     }
 
     @Get

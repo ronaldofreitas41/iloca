@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { TELA_BLOQUEADA, telaForaDoPlano } from "@/lib/planos";
 
 /**
  * Controle de acesso às páginas.
@@ -18,15 +19,16 @@ import type { NextRequest } from "next/server";
 const COOKIE = "mh3_token";
 const MARCADOR = "mh3_ativa"; // criado no login, removido no logout (sobrevive ao vencimento do token)
 
-/** Lê o `exp` do JWT sem validar a assinatura (a assinatura é validada pelo back-end). */
-function sessaoAtiva(token: string | undefined) {
-  if (!token) return false;
+type Claims = { exp?: number; perfil?: string; bloqueios?: string[] };
+
+/** Lê o JWT sem validar a assinatura (a assinatura é validada pelo back-end). */
+function lerToken(token: string | undefined): Claims | null {
+  if (!token) return null;
   try {
     const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
-    return typeof exp === "number" && exp * 1000 > Date.now();
+    return JSON.parse(atob(payload)) as Claims;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -42,7 +44,8 @@ function paraLogin(request: NextRequest, { expirada, voltarPara }: { expirada: b
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const logado = sessaoAtiva(request.cookies.get(COOKIE)?.value);
+  const claims = lerToken(request.cookies.get(COOKIE)?.value);
+  const logado = typeof claims?.exp === "number" && claims.exp * 1000 > Date.now();
   const jaEntrou = Boolean(request.cookies.get(MARCADOR)?.value || request.cookies.get(COOKIE)?.value);
   const sessaoVencida = !logado && jaEntrou;
 
@@ -64,6 +67,16 @@ export function proxy(request: NextRequest) {
   // Todas as outras páginas (inclusive /dashboard) exigem login.
   if (!logado) {
     return paraLogin(request, { expirada: sessaoVencida, voltarPara: pathname + search });
+  }
+
+  // Módulo fora do plano da empresa: nem digitando o endereço a tela abre (e o back-end recusa os dados).
+  if (telaForaDoPlano(pathname, claims?.bloqueios)) {
+    return NextResponse.redirect(new URL(TELA_BLOQUEADA, request.url));
+  }
+
+  // Cadastro de planos: tela exclusiva do SUPER_ADMIN.
+  if (/^\/planos(\/|$)/.test(pathname) && claims?.perfil !== "SUPER_ADMIN") {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   // Páginas protegidas não ficam em cache: o botão "voltar" após o logout não mostra telas.

@@ -17,4 +17,8 @@ public record UsuarioResponseDTO(
         @JsonProperty("ativo") Boolean ativo,
         @JsonProperty("senha_provisoria") Boolean senhaProvisoria,
         @JsonProperty("ultimo_acesso") LocalDateTime ultimoAcesso,
-        @JsonProperty("criado_em") LocalDateTime criadoEm) {}
+        @JsonProperty("criado_em") LocalDateTime criadoEm,
+        /** Só no login e em /auth/me: plano da empresa, funções fora dele e as permissões que elas derrubam. */
+        @JsonProperty("plano") String plano,
+        @JsonProperty("bloqueios") List<String> bloqueios,
+        @JsonProperty("chaves_bloqueadas") List<String> chavesBloqueadas) {}

@@ -1,5 +1,6 @@
 package br.com.iloca.cadastros.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.cadastros.common.configuracao.Configuracao;
 import br.com.iloca.cadastros.common.configuracao.ConfiguracaoRequestDTO;
 import br.com.iloca.cadastros.common.configuracao.ConfiguracaoResponseDTO;
@@ -34,6 +35,7 @@ public class ConfiguracaoService extends CrudService<Configuracao, Long, Configu
     /** Os atalhos de Consultas aparecem no menu de todos da empresa: ler não exige permissão de Configurações. */
     @Transactional
     public ConsultasDTO consultas(Sessao sessao) {
+        sessao.exigirFuncao(FuncaoPlano.CONSULTAS);
         return new ConsultasDTO(configuracoes.findByEmpresaIdAndChave(sessao.tenant(), CHAVE_CONSULTAS)
                 .map(Configuracao::getValor).orElse(null));
     }
@@ -41,6 +43,7 @@ public class ConfiguracaoService extends CrudService<Configuracao, Long, Configu
     @Transactional
     public ConsultasDTO salvarConsultas(Sessao sessao, ConsultasDTO r) {
         Long tenant = sessao.exigir("configuracoes", Acao.EDITAR);
+        sessao.exigirFuncao(FuncaoPlano.CONSULTAS);
         if (r.valor() != null && r.valor().length() > 200_000) throw ApiException.invalido("O cadastro de consultas ficou grande demais.");
         Configuracao c = configuracoes.findByEmpresaIdAndChave(tenant, CHAVE_CONSULTAS).orElse(null);
         boolean nova = c == null;

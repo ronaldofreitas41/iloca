@@ -39,6 +39,9 @@ export function usuarioDaApi(u: UsuarioApi): UsuarioSessao {
     empresaId: u.empresa_id ?? null,
     permissoes: permissoesDeLista(u.permissoes),
     senhaProvisoria: u.senha_provisoria === true,
+    plano: u.plano ?? null,
+    bloqueios: u.bloqueios ?? [],
+    chavesBloqueadas: u.chaves_bloqueadas ?? [],
   };
 }
 

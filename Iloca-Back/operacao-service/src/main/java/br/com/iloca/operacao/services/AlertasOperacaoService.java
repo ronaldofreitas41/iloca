@@ -1,5 +1,6 @@
 package br.com.iloca.operacao.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.shared.report.ConsultaJdbc;
 import br.com.iloca.shared.security.Acao;
 import br.com.iloca.shared.security.Sessao;
@@ -118,6 +119,8 @@ public class AlertasOperacaoService {
     public List<Revisao> revisoes(Sessao s) {
         Long tenant = s.exigir("acomp_revisao", Acao.VER);
         List<Revisao> saida = new ArrayList<>();
+        boolean verFrota = s.temFuncao(FuncaoPlano.REVISAO_FROTA);
+        boolean verTerceiros = s.temFuncao(FuncaoPlano.REVISAO_TERCEIROS);
         var itensPlano = plano.calculados(tenant);
         // veículo com plano: o plano prevalece e alerta item a item (abaixo); o acompanhamento dele não alerta de novo
         java.util.Set<String> comPlano = new java.util.HashSet<>();
@@ -131,11 +134,15 @@ public class AlertasOperacaoService {
             Double kmAtual = null;
             Double hrAtual = null;
             String identificacao = null;
+            Object origem = obs instanceof Map<?, ?> m ? m.get("origem") : null;
             if (obs instanceof Map<?, ?> m) {
                 kmAtual = numero(m.get("kmAtual"));
                 hrAtual = numero(m.get("hrAtual"));
                 identificacao = texto(m.get("placaManual"));
             }
+            // mesma regra do RevisaoService: sem origem gravada, vale o vínculo com o veículo sem placa digitada
+            boolean daPropria = texto(origem) != null ? "frota".equals(origem) : r.get("equipamento_id") != null && identificacao == null;
+            if (daPropria ? !verFrota : !verTerceiros) continue; // fora do plano da empresa
             if (r.get("equipamento_id") != null) {
                 var daFrota = frota.get(Long.valueOf(String.valueOf(r.get("equipamento_id"))));
                 if (daFrota != null) {
@@ -152,6 +159,7 @@ public class AlertasOperacaoService {
         }
         // itens vencidos do plano de manutenção entram no mesmo bloco
         for (var i : itensPlano) {
+            if (!verFrota) break;
             if (!i.vencido() || i.adiado()) continue;
             saida.add(new Revisao("plano-" + i.id(), String.valueOf(i.equipamentoId()), i.nome(),
                     i.faltaKm() == null ? null : i.faltaKm().doubleValue(), i.faltaHr() == null ? null : i.faltaHr().doubleValue(), null));

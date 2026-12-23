@@ -1,5 +1,6 @@
 package br.com.iloca.auditoria.services;
 
+import br.com.iloca.shared.security.FuncaoPlano;
 import br.com.iloca.auditoria.common.auditoria.Auditoria;
 import br.com.iloca.auditoria.common.auditoria.AuditoriaResponseDTO;
 import br.com.iloca.auditoria.repositories.AuditoriaRepository;
@@ -44,6 +45,7 @@ public class AuditoriaService {
         if (!s.admin() && !s.superAdmin()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Somente administradores acessam a auditoria.");
         }
+        if (!s.superAdmin()) s.exigirFuncao(FuncaoPlano.AUDITORIA);
         List<Auditoria> base = s.superAdmin() ? repository.findTop500OrderByIdDesc()
                 : repository.findTop500ByEmpresaIdOrderByIdDesc(s.tenant());
         return base.stream()

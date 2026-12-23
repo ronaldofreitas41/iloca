@@ -23,6 +23,8 @@ export interface Usuario {
   login: string;
   perfil: string;
   empresaId?: number | null;
+  bloqueios?: string[];
+  chavesBloqueadas?: string[];
 }
 
 export interface ApiResponse {
@@ -607,6 +609,7 @@ export interface UsuarioSidebar {
   perfil: string;
   empresaId?: number | null;
   permissoes?: Record<string, boolean> | string[] | string | null;
+  bloqueios?: string[];
 }
 
 export interface SidebarProps {
@@ -795,6 +798,25 @@ export type EmpresaCadastro = {
   total_usuarios?: number | null;
   data_vencimento?: string | null;
   tipo_vencimento?: string | null;
+  plano?: string | null;
+  plano_funcoes?: string[] | null;
+  plano_personalizado?: boolean;
+};
+
+export type PlanoCatalogo = {
+  id: string;
+  nome: string;
+  usuarios_inclusos: number | null;
+  funcoes: string[];
+  /** Criado pelo SUPER_ADMIN (os demais são os planos padrão, fixos). */
+  personalizado: boolean;
+  /** Quantas empresas estão no plano. */
+  empresas: number;
+};
+/** GET /api/empresas/planos */
+export type PlanosCatalogo = {
+  planos: PlanoCatalogo[];
+  funcoes: { id: string; nome: string; grupo: string; disponivel: boolean }[];
 };
 
 export type EmpresaForm = {
@@ -809,6 +831,8 @@ export type EmpresaForm = {
   max_usuarios: string;
   data_vencimento: string;
   tipo_vencimento: string;
+  plano: string;
+  plano_funcoes: string[];
 };
 
 export type AdminForm = { nome: string; login: string; senha: string };
@@ -1756,6 +1780,11 @@ export interface UsuarioApi {
   /** Lista de chaves concedidas, ex.: ["clientes", "clientes:editar"]. */
   permissoes?: string[] | Permissoes | string | null;
   senha_provisoria?: boolean;
+  plano?: string | null;
+  /** Funções fora do plano da empresa. */
+  bloqueios?: string[] | null;
+  /** Chaves de permissão que essas funções derrubam (valem também para o ADMIN). */
+  chaves_bloqueadas?: string[] | null;
 }
 
 /** Usuário guardado no sessionStorage (formato que as telas já usam). */
@@ -1767,6 +1796,9 @@ export interface UsuarioSessao {
   empresaId: number | null;
   permissoes: Permissoes;
   senhaProvisoria: boolean;
+  plano: string | null;
+  bloqueios: string[];
+  chavesBloqueadas: string[];
 }
 
 // ---------- lib/use-autoria.ts ----------

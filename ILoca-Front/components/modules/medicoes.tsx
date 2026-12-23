@@ -1,5 +1,6 @@
 "use client";
 
+import { useFuncoesDoPlano } from "@/lib/permissoes-client";
 import { useEffect, useMemo, useState } from "react";
 import {
   Calculator,
@@ -341,6 +342,7 @@ export function Medicoes() {
   const campo = <K extends keyof FormState>(chave: K, valor: FormState[K]) =>
     setForm((atual) => ({ ...atual, [chave]: valor }));
 
+  const temFuncao = useFuncoesDoPlano();
   const ehParceria = form.modalidade === "parceria";
   const diasMes = Number(form.dias_mes) || 30;
 
@@ -1080,8 +1082,8 @@ export function Medicoes() {
                   <SelectValue placeholder="Frota cadastrada ou parceria" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="frota">Frota cadastrada (empresa do grupo)</SelectItem>
-                  <SelectItem value="parceria">Parceria (placa manual)</SelectItem>
+                  {temFuncao("medicoes_frota") && <SelectItem value="frota">Frota cadastrada (empresa do grupo)</SelectItem>}
+                  {temFuncao("medicoes_parceiros") && <SelectItem value="parceria">Parceria (placa manual)</SelectItem>}
                 </SelectContent>
               </Select>
             </div>

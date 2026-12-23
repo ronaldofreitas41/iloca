@@ -3,6 +3,8 @@ package br.com.iloca.iam.common.empresa;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.micronaut.serde.annotation.Serdeable;
 
+import java.util.List;
+
 @Serdeable
 public record EmpresaRequestDTO(
         @JsonProperty("nome") String nome,
@@ -23,4 +25,7 @@ public record EmpresaRequestDTO(
         @JsonProperty("max_usuarios") Integer maxUsuarios,
         @JsonProperty("data_vencimento") String dataVencimento,
         @JsonProperty("tipo_vencimento") String tipoVencimento,
-        @JsonProperty("cor_texto_rodape") String corTextoRodape) {}
+        @JsonProperty("cor_texto_rodape") String corTextoRodape,
+        @JsonProperty("plano") String plano,
+        /** Funções liberadas; ausente = as do plano. Só vale junto com "plano". */
+        @JsonProperty("plano_funcoes") List<String> planoFuncoes) {}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFuncoesDoPlano } from "@/lib/permissoes-client";
 import { PlanoNaOS, SELECAO_PLANO_VAZIA, type SelecaoPlano } from "@/components/modules/plano-manutencao";
 import { gerarRelatorioManutencao } from "@/lib/pdf/pdfRelatorioManutencao";
 import { BotaoCamera } from "@/components/ui/botao-camera";
@@ -220,6 +221,8 @@ export function Manutencoes() {
   const [estoqueSelecionado, setEstoqueSelecionado] = useState("");
   const [checklistSelecionado, setChecklistSelecionado] = useState("");
   const [itemChecklistManual, setItemChecklistManual] = useState("");
+
+  const temFuncao = useFuncoesDoPlano();
 
   const carregarEquipamentos = useCallback(async () => {
     setCarregandoEquipamentos(true);
@@ -1210,11 +1213,11 @@ export function Manutencoes() {
                   <Select value={form.tipo} onValueChange={(value) => mudarTipo(String(value ?? ""))}>
                     <SelectTrigger className="h-10 bg-muted/20"><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="PREVENTIVA">Plano de Manutenção</SelectItem>
-                      <SelectItem value="MANUTENÇÃO">Manutenção / Corretiva</SelectItem>
-                      <SelectItem value={TIPO_IMPLEMENTO}>Manutenção de implemento</SelectItem>
-                      <SelectItem value="TROCA DE PNEUS">Troca de pneus</SelectItem>
-                      <SelectItem value="DESPESA">Despesa</SelectItem>
+                      {temFuncao("os_plano") && <SelectItem value="PREVENTIVA">Plano de Manutenção</SelectItem>}
+                      {temFuncao("os_corretiva") && <SelectItem value="MANUTENÇÃO">Manutenção / Corretiva</SelectItem>}
+                      {temFuncao("implementos") && temFuncao("os_corretiva") && <SelectItem value={TIPO_IMPLEMENTO}>Manutenção de implemento</SelectItem>}
+                      {temFuncao("os_pneus") && <SelectItem value="TROCA DE PNEUS">Troca de pneus</SelectItem>}
+                      {temFuncao("os_despesas") && <SelectItem value="DESPESA">Despesa</SelectItem>}
                     </SelectContent>
                   </Select>
                 </div>

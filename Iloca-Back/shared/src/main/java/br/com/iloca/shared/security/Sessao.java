@@ -8,24 +8,37 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Dados do usuário autenticado, lidos exclusivamente das claims do JWT validado. */
-public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome, Set<String> permissoes) {
+/**
+ * Dados do usuário autenticado, lidos exclusivamente das claims do JWT validado.
+ * {@code bloqueios}: ids das funções ({@link FuncaoPlano}) fora do plano da empresa. Valem para todos os usuários
+ * dela, inclusive o ADMIN: a permissão individual só restringe, nunca amplia o plano.
+ */
+public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome, Set<String> permissoes, Set<String> bloqueios) {
+
+    public static final String CLAIM_BLOQUEIOS = "bloqueios";
+
+    public Sessao(Long usuarioId, Long empresaId, String perfil, String nome, Set<String> permissoes) {
+        this(usuarioId, empresaId, perfil, nome, permissoes, Set.of());
+    }
 
     public static Sessao de(Authentication auth) {
         if (auth == null) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Sessão expirada. Entre novamente.");
         }
         var attrs = auth.getAttributes();
-        Set<String> permissoes = new HashSet<>();
-        if (attrs.get("permissoes") instanceof Collection<?> lista) {
-            lista.forEach(p -> permissoes.add(String.valueOf(p)));
-        }
         return new Sessao(
                 numero(attrs.get("sub") != null ? attrs.get("sub") : auth.getName()),
                 numero(attrs.get("empresaId")),
                 String.valueOf(attrs.getOrDefault("perfil", "")),
                 String.valueOf(attrs.getOrDefault("nome", "")),
-                permissoes);
+                textos(attrs.get("permissoes")),
+                textos(attrs.get(CLAIM_BLOQUEIOS)));
+    }
+
+    private static Set<String> textos(Object valor) {
+        Set<String> saida = new HashSet<>();
+        if (valor instanceof Collection<?> lista) lista.forEach(p -> saida.add(String.valueOf(p)));
+        return saida;
     }
 
     private static Long numero(Object valor) {
@@ -58,8 +71,29 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
         };
     }
 
+    /** O plano da empresa inclui a função? */
+    public boolean temFuncao(FuncaoPlano funcao) {
+        return !bloqueios.contains(funcao.id());
+    }
+
+    /** O plano da empresa inclui a chave de permissão? */
+    public boolean planoPermite(String chave) {
+        return FuncaoPlano.permite(bloqueios, chave);
+    }
+
+    /** Recusa o que o plano não inclui e devolve o tenant da sessão. */
+    public Long exigirFuncao(FuncaoPlano funcao) {
+        Long tenant = tenant();
+        if (!temFuncao(funcao)) throw foraDoPlano(funcao.rotulo());
+        return tenant;
+    }
+
+    private static ApiException foraDoPlano(String oQue) {
+        return new ApiException(HttpStatus.FORBIDDEN, "O plano da empresa não inclui " + oQue + ". Fale com o suporte para contratar.");
+    }
+
     public boolean pode(String recurso, Acao acao) {
-        if (superAdmin()) return false;
+        if (superAdmin() || !planoPermite(chave(recurso, acao))) return false;
         if (admin()) return true;
         return permissoes.contains(chave(recurso, acao));
     }
@@ -69,13 +103,14 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
      * ADMIN pode todas; os demais só as concedidas em Permissões.
      */
     public boolean podeAcao(String chave) {
-        if (superAdmin()) return false;
+        if (superAdmin() || !planoPermite(chave)) return false;
         return admin() || permissoes.contains(chave);
     }
 
     /** Valida a ação específica no backend e devolve o tenant da sessão. */
     public Long exigirAcao(String chave, String oQue) {
         Long tenant = tenant();
+        if (!planoPermite(chave)) throw foraDoPlano("esta função");
         if (!podeAcao(chave)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Seu usuário não tem permissão para " + oQue + ". Peça ao administrador para liberar em Permissões.");
         }
@@ -85,6 +120,12 @@ public record Sessao(Long usuarioId, Long empresaId, String perfil, String nome,
     /** Valida a permissão no backend e devolve o tenant da sessão. */
     public Long exigir(String recurso, Acao acao) {
         Long tenant = tenant();
+        // na leitura, o texto é o que o front reconhece para não avisar a cada lista que a tela tenta carregar
+        if (!planoPermite(chave(recurso, acao))) {
+            throw acao == Acao.VER
+                    ? new ApiException(HttpStatus.FORBIDDEN, "O plano da empresa não tem permissão para acessar este módulo.")
+                    : foraDoPlano("este módulo");
+        }
         if (!pode(recurso, acao)) {
             String verbo = switch (acao) {
                 case VER -> "acessar";
