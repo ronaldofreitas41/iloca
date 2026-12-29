@@ -59,7 +59,7 @@ const CAMPOS: [keyof EmpresaGrupoForm, string, ((valor: string) => string)?][] =
 
 const cidadeUf = (empresa: EmpresaGrupo) => [empresa.cidade, empresa.estado].filter(Boolean).join("/") || "-";
 
-/** Empresas do grupo do cliente: a principal e as que servem para emitir propostas. */
+/** Empresas do grupo do cliente: a principal e as secundárias (propostas e veículos da frota). */
 export function EmpresasGrupo() {
   const [empresas, setEmpresas] = useState<EmpresaGrupo[]>([]);
   const [busca, setBusca] = useState("");
@@ -224,8 +224,8 @@ export function EmpresasGrupo() {
               <p className="mt-1 text-muted-foreground">É a empresa dona dos dados do sistema: medições, frota, financeiro, estoque, relatórios e demais módulos pertencem a ela. Ela também pode emitir propostas.</p>
             </div>
             <div className="rounded-xl border border-blue-300 bg-blue-50/60 p-4 text-sm">
-              <p className="font-semibold text-blue-800">Empresas para somente gerar propostas</p>
-              <p className="mt-1 text-muted-foreground">Servem apenas para gerar propostas (nome, logo e cores no PDF). Não recebem lançamentos de frota, medições ou financeiro.</p>
+              <p className="font-semibold text-blue-800">Empresas secundárias</p>
+              <p className="mt-1 text-muted-foreground">Servem para gerar propostas (nome, logo e cores no PDF) e podem ser escolhidas como a empresa de um veículo da frota. Não recebem medições nem lançamentos do financeiro.</p>
             </div>
           </div>
 
@@ -242,7 +242,7 @@ export function EmpresasGrupo() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" />
-                Empresas para somente gerar propostas ({filtradas.length})
+                Empresas secundárias ({filtradas.length})
               </CardTitle>
             </CardHeader>
             <CardContent>

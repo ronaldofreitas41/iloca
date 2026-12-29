@@ -607,8 +607,8 @@ export function Equipamentos() {
                     <SelectValue placeholder="Selecionar empresa" />
                   </SelectTrigger>
                   <SelectContent>
-                    {/* Só a empresa principal recebe veículos; a já escolhida num veículo antigo continua aparecendo. */}
-                    {empresas.filter((e) => e.tipo !== "secundaria" || String(e.id) === form.empresa_emitente_id).map((e) => (
+                    {/* Todas as empresas ativas do grupo; a já escolhida continua aparecendo mesmo se foi inativada. */}
+                    {empresas.filter((e) => e.ativo !== false || String(e.id) === form.empresa_emitente_id).map((e) => (
                       <SelectItem key={e.id} value={String(e.id)}>{e.razao_social || e.nome}</SelectItem>
                     ))}
                   </SelectContent>
