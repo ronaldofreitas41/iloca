@@ -800,11 +800,11 @@ export const AJUDA_TOPICOS: AjudaTopico[] = [
   {
     "g": "Configurações",
     "t": "Empresas",
-    "b": "Cadastre uma empresa principal responsável pelas operações do iLoca. Cadastre empresas adicionais para emissão de propostas com razão social, CNPJ, telefone, cidade e logomarca próprios.",
+    "b": "Cadastre uma empresa principal responsável pelas operações do iLoca. Cadastre empresas adicionais para vincular veículos da frota e emitir propostas com razão social, CNPJ, telefone, cidade e logomarca próprios.",
     "q": [
       {
         "t": "Qual a diferença entre empresa principal e adicional?",
-        "b": "A principal movimenta o iLoca. As adicionais podem emitir propostas com seus próprios dados e logomarca. Selecione a emitente correta antes de gerar documento."
+        "b": "A principal movimenta o iLoca. As adicionais podem emitir propostas com seus próprios dados e logomarca e ser escolhidas como a empresa de um veículo da frota. Selecione a emitente correta antes de gerar documento."
       }
     ],
     "id": "t28",

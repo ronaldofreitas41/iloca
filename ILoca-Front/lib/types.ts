@@ -841,7 +841,7 @@ export type UsuarioEmpresa = { id: number; nome: string; login: string; perfil?:
 
 // ---------- components/modules/equipamentos.tsx ----------
 
-export type EmpresaEquipamento = { id: string | number; nome: string; razao_social?: string | null; tipo?: string | null };
+export type EmpresaEquipamento = { id: string | number; nome: string; razao_social?: string | null; tipo?: string | null; ativo?: boolean | null };
 
 export type Implemento = {
   id: string | number;
@@ -1840,7 +1840,7 @@ export type EmpresaGrupoForm = {
   ativo: boolean;
 };
 
-/** Empresa do grupo de um cliente: a principal ou uma secundária (só para propostas). */
+/** Empresa do grupo de um cliente: a principal ou uma secundária (propostas e veículos da frota). */
 export type EmpresaGrupo = { id: string | number; tipo: "principal" | "secundaria" } & {
   [Campo in keyof EmpresaGrupoForm]?: EmpresaGrupoForm[Campo] | null;
 } & { nome: string };
